@@ -5106,7 +5106,7 @@ class StatusCommentTest(unittest.TestCase):
             ),
             (
                 status_run("build", "fix-pending", f"opened {pr_url}"),
-                "rivet-wait",
+                "rivet-idle",
                 f"Rivet opened [a pull request]({pr_url}); a review run takes it next",
                 None,
                 "Triage ✓ → Approval ✓ → Build ✓ → Review ● → Land ○",
@@ -5175,23 +5175,19 @@ class StatusCommentTest(unittest.TestCase):
                     self.assertEqual(moves, [])
                 self.assertIn(f"`{progress}`", lines)
                 self.assertIn('<br clear="left">', lines)
+                tries = "review round 1" if r["kind"] == "review" else "attempt 1 of 2"
                 self.assertTrue(
-                    lines[-1].startswith(
-                        "<sub>Updated 2026-10-21 14:00 · attempt 1 of "
-                    )
+                    lines[-1].startswith(f"<sub>Updated 2026-10-21 14:00 · {tries} ·")
                 )
 
     def test_the_report_and_history_sit_in_their_own_details(self):
-        report = (
-            f"{STATUS}\n## Verdict\n {backlog.AGENT_MARKER}\n**Feedback read to:** x\n"
-        )
+        report = "## Verdict\n**Feedback read to:** x\n"
         body = body_of(
             status_run("triage", "needs-approval", "plan\nposted"),
             status_run("build", "fix-pending", "x" * 300, key="o/r#5:build"),
             report=report,
         )
-        self.assertEqual(body.count(STATUS), 1)
-        self.assertNotIn(backlog.AGENT_MARKER, body)
+        self.assertTrue(body.startswith(STATUS))
         self.assertIn(
             "<details open><summary>Latest report</summary>\n\n## Verdict\n**Feedback read to:** x\n\n</details>",
             body,
@@ -5265,8 +5261,7 @@ class StatusCommentTest(unittest.TestCase):
         }
         for error in (
             RuntimeError("gh api: HTTP 502\nbad gateway"),
-            SystemExit("gh missing"),
-            subprocess.CalledProcessError(1, "gh"),
+            FileNotFoundError("gh"),
             ValueError("not json"),
         ):
             with (
@@ -5352,6 +5347,68 @@ class StatusCommentTest(unittest.TestCase):
             cli(path, "finish", "o/r#5:triage", "failed", "card moves not applied")
             self.assertNotIn("threads", json.loads(path.read_text()))
             self.assertFalse(Path(d, "bin", "calls").exists())
+
+    def test_a_report_that_is_not_a_file_never_loses_the_finish(self):
+        with tempfile.TemporaryDirectory() as d:
+            path, cpath = Path(d, "ledger.json"), Path(d, "c.json")
+            cpath.write_text(json.dumps(snap(backlog_repo(issue(5)), cards=[asked(5)])))
+            cli(path, "plan", str(cpath), "th")
+            cli(path, "start", "o/r#5:triage", "task-1")
+            Path(d, "secret").write_text("TOKEN-abc")
+            Path(d, "work", "o-r-5-triage.report.md").symlink_to(Path(d, "secret"))
+            cli(path, "finish", "o/r#5:triage", "needs-approval", "plan posted")
+            ledger = json.loads(path.read_text())
+            self.assertEqual(
+                ledger["tasks"]["o/r#5:triage"]["status"], "needs-approval"
+            )
+            self.assertIsNone(ledger["threads"]["o/r#5"]["report"])
+            Path(d, "work", "o-r-5-triage.report.md").mkdir()
+            with mock.patch("sys.stderr", new_callable=io.StringIO):
+                backlog.track_run(ledger, "o/r#5:triage", Path(d, "work"))
+
+    def test_the_ledger_lock_is_free_while_the_status_comment_is_written(self):
+        with tempfile.TemporaryDirectory() as d:
+            path, cpath = Path(d, "ledger.json"), Path(d, "c.json")
+            cpath.write_text(json.dumps(snap(backlog_repo(issue(5)), cards=[asked(5)])))
+            cli(path, "plan", str(cpath), "th")
+            env = cli_env(path)
+            gh = Path(d, "bin", "gh")
+            gh.write_text(
+                f"#!{sys.executable}\n"
+                "import fcntl\n"
+                f"f = open({str(path.with_suffix('.lock'))!r}, 'a')\n"
+                "try:\n"
+                "    fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)\n"
+                "    said = 'free'\n"
+                "except OSError:\n"
+                "    said = 'locked'\n"
+                f"open({str(Path(d, 'bin', 'calls'))!r}, 'a').write(said + '\\n')\n"
+                "print('{\"id\": 7}')\n"
+            )
+            subprocess.run(
+                [sys.executable, SCRIPT, "start", "o/r#5:triage", "task-1"],
+                env=env,
+                check=True,
+                capture_output=True,
+            )
+            self.assertEqual(Path(d, "bin", "calls").read_text(), "free\n")
+            self.assertEqual(
+                json.loads(path.read_text())["threads"]["o/r#5"]["comment"], 7
+            )
+
+    def test_a_new_status_comment_is_posted_once_even_when_github_errs(self):
+        thread = {
+            "comment": None,
+            "runs": [status_run("pr", "running")],
+            "report": None,
+        }
+        failed = subprocess.CompletedProcess([], 1, "", "gh: HTTP 502 bad gateway")
+        with (
+            mock.patch.object(backlog.subprocess, "run", return_value=failed) as run,
+            mock.patch("sys.stderr", new_callable=io.StringIO),
+        ):
+            backlog.upsert_status("o/r", 7, thread, NOW)
+        self.assertEqual(run.call_count, 1)
 
     def test_plan_drops_a_report_left_by_an_earlier_run(self):
         with tempfile.TemporaryDirectory() as d:

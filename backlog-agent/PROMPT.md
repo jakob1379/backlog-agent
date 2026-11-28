@@ -200,10 +200,11 @@ To start a task:
    - `task: "Read and follow /home/jsg/Documents/jsg/backlog-agent/backlog-agent/CHILD.md exactly. Task: <the task object as JSON>"`,
      followed by `Handoff from earlier agents in this run:` and every `HANDOFF:`
      block collected so far this run, when there is one.
-2. Once `delegate_task` returns a `taskId`, run `$B start '<key>' <taskId>`. If
-   `delegate_task` fails, release the claim with `$B finish '<key>' failed -`
-   and the error as the note, list the key under **Failed to start**, and start
-   the next task right away.
+2. Once `delegate_task` returns a `taskId`, run
+   `export GH_TOKEN=$(cat ~/.config/backlog-agent/gh-token); $B start '<key>' <taskId>`
+   with `allowed_domains: ["api.github.com"]`. If `delegate_task` fails, release
+   the claim with `$B finish '<key>' failed -` and the error as the note, list
+   the key under **Failed to start**, and start the next task right away.
 
 When `dispatch` is empty, go straight to step 4.
 

@@ -744,7 +744,7 @@ def states():
 
 def badges():
     motion = {"idle": "", "work": "", "wait": "bob", "happy": "hop", "alarm": "shake"}
-    for kind in CREW:
+    for kind in ("patch", "probe", "rivet"):
         for st, mv in motion.items():
             body = bot(kind, 84, 124, 1.1, {st: ""}, motion=mv, spin=st != "idle")
             yield f"{kind}-{st}.svg", frame(168, 144, BOT_DEFS, BOT_CSS, body)

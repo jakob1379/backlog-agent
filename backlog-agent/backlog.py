@@ -230,9 +230,13 @@ def track_run(ledger: dict, key: str, work: Path) -> tuple[str, int, dict] | Non
     else:
         runs.append(run)
     report = lock_path(work, key).with_suffix(".report.md")
-    if entry["status"] != "running" and report.exists():
-        thread["report"] = report.read_text(errors="replace")
-        report.unlink()
+    if entry["status"] != "running":
+        try:
+            if report.is_file() and not report.is_symlink():
+                thread["report"] = report.read_text(errors="replace")
+            report.unlink(missing_ok=True)
+        except OSError as e:
+            print(f"report for {key} not read: {e}", file=sys.stderr)
     return repo, number, thread
 
 
@@ -253,6 +257,7 @@ STAGE_AT = {"needs-approval": 1, "fix-pending": 3, "land": 2, "landed": 2}
 BADGE_STATES = {
     "running": "work",
     "failed": "idle",
+    "fix-pending": "idle",
     "blocked": "alarm",
     "done": "happy",
     "not-actionable": "happy",
@@ -342,10 +347,14 @@ def status_body(thread: dict, now: datetime) -> str:
         f" {r['kind']}: {r['status']}" + (f" — {short(r['note'])}" if r["note"] else "")
         for r in runs
     ]
-    limit = REVIEW_ROUNDS if kind == "review" else MAX_ATTEMPTS
+    tries = (
+        f"review round {run['attempt']}"
+        if kind == "review"
+        else f"attempt {run['attempt']} of {MAX_ATTEMPTS}"
+    )
     footer = (
-        f"<sub>Updated {now.astimezone(TZ):%Y-%m-%d %H:%M} · attempt"
-        f" {run['attempt']} of {limit} · this comment is edited in place</sub>"
+        f"<sub>Updated {now.astimezone(TZ):%Y-%m-%d %H:%M} · {tries}"
+        " · this comment is edited in place</sub>"
     )
     runs_said = f"{len(runs)} run{'s' * (len(runs) != 1)}"
     tail = [
@@ -357,11 +366,7 @@ def status_body(thread: dict, now: datetime) -> str:
         "",
         footer,
     ]
-    report = "\n".join(
-        ln
-        for ln in (thread.get("report") or "").strip().splitlines()
-        if not ln.lstrip().startswith((STATUS_MARKER, AGENT_MARKER))
-    )
+    report = (thread.get("report") or "").strip()
     if report:
         cut = "\n\n_Report cut to fit one comment._"
         room = COMMENT_LIMIT - len("\n".join(head + tail)) - len(cut) - 100
@@ -402,9 +407,11 @@ def upsert_status(repo: str, number: int, thread: dict, now: datetime) -> None:
                 except RuntimeError as e:
                     if "HTTP 404" not in str(e):
                         raise
-            made = gh("api", f"repos/{repo}/issues/{number}/comments", "-F", body)
+            made = gh(
+                "api", f"repos/{repo}/issues/{number}/comments", "-F", body, tries=1
+            )
             thread["comment"] = made["id"]
-    except (*UNREAD, SystemExit, subprocess.CalledProcessError) as e:
+    except UNREAD as e:
         print(
             f"status comment for {repo}#{number} not updated: {short(str(e), 300)}",
             file=sys.stderr,
@@ -1682,10 +1689,10 @@ QUERY = """{ nodes(ids: %s) { ... on Repository {
           firstPatchedVersion { identifier } } } } } } }"""
 
 
-def gh(*args: str):
-    for attempt in range(3):
+def gh(*args: str, tries: int = 3):
+    for attempt in range(tries):
         r = subprocess.run(["gh", *args], capture_output=True, text=True, check=False)
-        if not r.returncode or attempt == 2:
+        if not r.returncode or attempt == tries - 1:
             break
         if "rate limit" in r.stderr:
             time.sleep(60)
@@ -2145,10 +2152,19 @@ def main() -> None:
     # Concurrent runs share the ledger; flock is released even if the process dies.
     with open(LEDGER.with_suffix(".lock"), "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        locked(args)
+        tracked = locked(args)
+    if not tracked:
+        return
+    repo, number, thread = tracked
+    upsert_status(repo, number, thread, datetime.now(UTC))
+    with open(LEDGER.with_suffix(".lock"), "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        ledger = load_ledger(LEDGER)
+        thread_of(ledger, repo, number)["comment"] = thread["comment"]
+        save_ledger(LEDGER, ledger)
 
 
-def locked(args: argparse.Namespace) -> None:
+def locked(args: argparse.Namespace) -> tuple[str, int, dict] | None:
     now = datetime.now(UTC)
     ledger = load_ledger(LEDGER)
     if args.cmd == "running":
@@ -2205,9 +2221,7 @@ def locked(args: argparse.Namespace) -> None:
     started = args.cmd != "plan" and ledger["tasks"].get(args.key, {}).get("task_id")
     tracked = track_run(ledger, args.key, WORK) if started else None
     save_ledger(LEDGER, ledger)
-    if tracked:
-        upsert_status(*tracked, now)
-        save_ledger(LEDGER, ledger)
+    return tracked
 
 
 if __name__ == "__main__":

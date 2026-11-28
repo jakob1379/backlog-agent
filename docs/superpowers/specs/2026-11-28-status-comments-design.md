@@ -62,15 +62,22 @@ or the agent's own.
 | anything else         | none      |          |                                           |
 
 **State.** `running` → working. `needs-approval`, `needs-repro`,
-`unable-to-fix`, `fix-pending`, `no-land`, `land` → waiting on the owner (a
-`land` verdict reads "lands no sooner than <finished + LAND_DELAY> if the land
-gate still passes", with how to stop it). `not-actionable`, `done` and a landed
-PR → clean. `blocked` → blocked. `failed` that will retry → idle, "retrying next
-hour".
+`unable-to-fix`, `no-land`, `land` → waiting on the owner (a `land` verdict
+reads "lands no sooner than <finished + LAND_DELAY> if the land gate still
+passes", with how to stop it). A review that fails its last round waits on the
+owner too, since no review run follows. `fix-pending` → idle: a review run takes
+the pull request next, so the owner has nothing to do yet. `not-actionable`,
+`done` and a landed PR → clean. `blocked` → blocked, with its note as the
+owner's move. `failed` that will retry → idle, "retrying next hour".
+
+The comment changes only at `start`, `finish` and `land`. When `plan` marks a
+task blocked, when the land gate refuses a PR, or when a PR lands, the issue's
+own comment does not follow; the PR's comment and the board show it.
 
 **Badges.** `generate.py` also writes
-`docs/readme/badges/<scrubber>-<state>.svg` for every scrubber and `idle`,
-`work`, `wait`, `happy`, `alarm`. Comments embed them from
+`docs/readme/badges/<scrubber>-<state>.svg` for Patch, Probe and Rivet, the
+scrubbers that own a thread, and `idle`, `work`, `wait`, `happy`, `alarm`.
+Comments embed them from
 `https://raw.githubusercontent.com/jakob1379/backlog-agent/main/docs/readme/badges/`
 (the repo is public and raw serves `image/svg+xml`).
 
@@ -83,9 +90,11 @@ previous report. A review run's report is the verdict comment it used to post,
 **Ledger.** `ledger["threads"]["<repo>#<n>"]` holds `comment` (its id), `runs`
 (key, kind, started, finished, status, note) and `report`.
 
-**Writes.** `start` and `finish` update the thread and upsert the comment: PATCH
-by id, POST when there is no id or the PATCH 404s. `land` updates a landed PR to
-clean. A failure prints one line to stderr and moves on.
+**Writes.** `start` and `finish` update the thread under the ledger lock, then
+upsert the comment after releasing it: PATCH by id, POST when there is no id or
+the PATCH 404s. The POST is tried once, since a retry after a lost reply posts a
+second comment. `land` updates a landed PR to clean. A failure prints one line
+to stderr and moves on. A report that is not a regular file is skipped.
 
 **Layout.** Badge, a one-line headline, a "Your move" quote when waiting, the
 progress line in a code span, the latest report in an open `<details>`, history
