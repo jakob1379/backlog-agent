@@ -5497,6 +5497,7 @@ class StatusCommentTest(unittest.TestCase):
             "~~~~python\ncode",
             "````\nx\n```\nstill code",
             "```\n" + "y\n" * 70000,
+            "```lang`bad\n~~~\ncontent",
         ):
             with self.subTest(report[:12]):
                 body = body_of(status_run("triage", "needs-approval"), report=report)
@@ -5504,9 +5505,8 @@ class StatusCommentTest(unittest.TestCase):
                 fences = [
                     ln for ln in inside.splitlines() if ln.startswith(("```", "~~~"))
                 ]
-                self.assertEqual(
-                    fences[-1], report.split("\n")[0].removesuffix("python")
-                )
+                opener = report.split("\n")[0].removesuffix("python")
+                self.assertEqual(fences[-1], "~~~" if "`bad" in opener else opener)
                 self.assertLessEqual(len(body), backlog.COMMENT_LIMIT)
 
     def test_plan_blocking_a_finished_task_updates_its_status(self):
@@ -5553,6 +5553,22 @@ class StatusCommentTest(unittest.TestCase):
             backlog.upsert_status("o/r", 7, thread, NOW)
         self.assertEqual(run.call_count, 1)
         self.assertEqual(thread["comment"], backlog.LOST)
+
+    def test_a_creation_reply_that_says_nothing_usable_marks_the_comment_lost(self):
+        for out in ("", "not json", "{}"):
+            with self.subTest(out):
+                thread = {
+                    "comment": None,
+                    "runs": [status_run("pr", "running")],
+                    "report": None,
+                }
+                said = subprocess.CompletedProcess([], 0, out, "")
+                with (
+                    mock.patch.object(backlog.subprocess, "run", return_value=said),
+                    mock.patch("sys.stderr", new_callable=io.StringIO),
+                ):
+                    backlog.upsert_status("o/r", 7, thread, NOW)
+                self.assertEqual(thread["comment"], backlog.LOST)
 
     def test_a_comment_whose_creation_reply_was_lost_is_found_and_edited(self):
         def found(*comments):

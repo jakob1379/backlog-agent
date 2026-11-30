@@ -404,7 +404,8 @@ def status_body(thread: dict, now: datetime) -> str:
             if not m:
                 continue
             if not fence:
-                fence = m[1]
+                if not (m[1][0] == "`" and "`" in m[2]):
+                    fence = m[1]
             elif m[1][0] == fence[0] and len(m[1]) >= len(fence) and not m[2].strip():
                 fence = ""
         report += (f"\n{fence}" if fence else "") + cut
@@ -470,11 +471,11 @@ def upsert_status(repo: str, number: int, thread: dict, now: datetime) -> None:
                 made = gh(
                     "api", f"repos/{repo}/issues/{number}/comments", "-F", body, tries=1
                 )
-            except RuntimeError as e:
-                if "HTTP 4" not in str(e):
+                thread["comment"] = made["id"]
+            except UNREAD as e:
+                if not (isinstance(e, RuntimeError) and "HTTP 4" in str(e)):
                     thread["comment"] = LOST
                 raise
-            thread["comment"] = made["id"]
     except UNREAD as e:
         print(
             f"status comment for {repo}#{number} not updated: {short(str(e), 300)}",
