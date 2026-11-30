@@ -5,6 +5,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 import urllib.error
 from datetime import UTC, datetime, timedelta
@@ -5362,7 +5363,12 @@ class StatusCommentTest(unittest.TestCase):
                 ledger["tasks"]["o/r#5:triage"]["status"], "needs-approval"
             )
             self.assertIsNone(ledger["threads"]["o/r#5"]["report"])
-            Path(d, "work", "o-r-5-triage.report.md").mkdir()
+            report = Path(d, "work", "o-r-5-triage.report.md")
+            os.link(Path(d, "secret"), report)
+            backlog.track_run(ledger, "o/r#5:triage", Path(d, "work"))
+            self.assertIsNone(ledger["threads"]["o/r#5"]["report"])
+            report.unlink(missing_ok=True)
+            report.mkdir()
             with mock.patch("sys.stderr", new_callable=io.StringIO):
                 backlog.track_run(ledger, "o/r#5:triage", Path(d, "work"))
 
@@ -5392,6 +5398,55 @@ class StatusCommentTest(unittest.TestCase):
                 capture_output=True,
             )
             self.assertEqual(Path(d, "bin", "calls").read_text(), "free\n")
+            self.assertEqual(
+                json.loads(path.read_text())["threads"]["o/r#5"]["comment"], 7
+            )
+
+    def test_a_finish_during_starts_post_edits_the_same_comment(self):
+        with tempfile.TemporaryDirectory() as d:
+            path, cpath = Path(d, "ledger.json"), Path(d, "c.json")
+            cpath.write_text(json.dumps(snap(backlog_repo(issue(5)), cards=[asked(5)])))
+            cli(path, "plan", str(cpath), "th")
+            env = cli_env(path)
+            calls, first, done = Path(d, "calls"), Path(d, "first"), Path(d, "done")
+            finish = [sys.executable, str(SCRIPT), "finish", "o/r#5:triage"]
+            Path(d, "bin", "gh").write_text(
+                f"#!{sys.executable}\n"
+                "import os, subprocess, sys, time\n"
+                "body = open([a for a in sys.argv if a.startswith('body=@')][0][6:]).read()\n"
+                "head = [ln for ln in body.splitlines() if ln.startswith('**')][0]\n"
+                f"with open({str(calls)!r}, 'a') as f:\n"
+                "    f.write(' '.join(x for x in sys.argv[1:] if not x.startswith('body=')) + ' | ' + head + '\\n')\n"
+                f"if not os.path.exists({str(first)!r}):\n"
+                f"    open({str(first)!r}, 'w').close()\n"
+                f"    cmd = {finish!r} + ['needs-approval', 'plan posted']\n"
+                "    subprocess.Popen(['sh', '-c', '\"$@\"; touch ' + "
+                f"{str(done)!r}, 'sh', *cmd], start_new_session=True,\n"
+                "    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n"
+                "    time.sleep(1)\n"
+                "    print('{\"id\": 7}')\n"
+                "else:\n"
+                "    print('{\"id\": 8}')\n"
+            )
+            subprocess.run(
+                [sys.executable, SCRIPT, "start", "o/r#5:triage", "task-1"],
+                env=env,
+                check=True,
+                capture_output=True,
+            )
+            for _ in range(200):
+                if done.exists():
+                    break
+                time.sleep(0.1)
+            said = calls.read_text().splitlines()
+            self.assertEqual(
+                [ln.split(" | ")[0] for ln in said],
+                [
+                    "api repos/o/r/issues/5/comments -F",
+                    "api -X PATCH repos/o/r/issues/comments/7 -F",
+                ],
+            )
+            self.assertTrue(said[-1].endswith("**Probe is waiting on you**"))
             self.assertEqual(
                 json.loads(path.read_text())["threads"]["o/r#5"]["comment"], 7
             )

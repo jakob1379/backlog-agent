@@ -90,11 +90,14 @@ previous report. A review run's report is the verdict comment it used to post,
 **Ledger.** `ledger["threads"]["<repo>#<n>"]` holds `comment` (its id), `runs`
 (key, kind, started, finished, status, note) and `report`.
 
-**Writes.** `start` and `finish` update the thread under the ledger lock, then
-upsert the comment after releasing it: PATCH by id, POST when there is no id or
-the PATCH 404s. The POST is tried once, since a retry after a lost reply posts a
-second comment. `land` updates a landed PR to clean. A failure prints one line
-to stderr and moves on. A report that is not a regular file is skipped.
+**Writes.** `start`, `finish` and `land` update the thread under the ledger
+lock, then release it and upsert the comment: PATCH by id, POST when there is no
+id or the PATCH 404s. Upserts take a separate status lock and render from the
+ledger's latest state, so overlapping runs on one thread edit one comment in
+order. The comment id is written back only when it changed. The POST is tried
+once, since a retry after a lost reply posts a second comment. A failure prints
+one line to stderr and moves on. A report that is not a single-link regular file
+is skipped.
 
 **Layout.** Badge, a one-line headline, a "Your move" quote when waiting, the
 progress line in a code span, the latest report in an open `<details>`, history

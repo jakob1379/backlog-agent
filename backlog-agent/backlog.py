@@ -5,6 +5,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -213,6 +214,10 @@ def thread_of(ledger: dict, repo: str, number: int) -> dict:
     )
 
 
+def no_follow(path: str, flags: int) -> int:
+    return os.open(path, flags | os.O_NOFOLLOW)
+
+
 def track_run(ledger: dict, key: str, work: Path) -> tuple[str, int, dict] | None:
     if not (where := thread_for(key)):
         return None
@@ -233,7 +238,10 @@ def track_run(ledger: dict, key: str, work: Path) -> tuple[str, int, dict] | Non
     if entry["status"] != "running":
         try:
             if report.is_file() and not report.is_symlink():
-                thread["report"] = report.read_text(errors="replace")
+                with open(report, "rb", opener=no_follow) as f:
+                    st = os.fstat(f.fileno())
+                    if stat.S_ISREG(st.st_mode) and st.st_nlink == 1:
+                        thread["report"] = f.read().decode(errors="replace")
             report.unlink(missing_ok=True)
         except OSError as e:
             print(f"report for {key} not read: {e}", file=sys.stderr)
@@ -1310,7 +1318,6 @@ def land(
             "attempt": entry["attempts"],
         }
     )
-    upsert_status(name, number, thread, now)
     return {**task, "sha": sha}
 
 
@@ -2152,19 +2159,30 @@ def main() -> None:
     # Concurrent runs share the ledger; flock is released even if the process dies.
     with open(LEDGER.with_suffix(".lock"), "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        tracked = locked(args)
-    if not tracked:
-        return
-    repo, number, thread = tracked
-    upsert_status(repo, number, thread, datetime.now(UTC))
-    with open(LEDGER.with_suffix(".lock"), "w") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        ledger = load_ledger(LEDGER)
-        thread_of(ledger, repo, number)["comment"] = thread["comment"]
-        save_ledger(LEDGER, ledger)
+        threads = locked(args)
+    for repo, number in threads or ():
+        publish_status(repo, number)
 
 
-def locked(args: argparse.Namespace) -> tuple[str, int, dict] | None:
+def publish_status(repo: str, number: int) -> None:
+    # One writer at a time renders from the ledger's latest state, so overlapping runs never post twice.
+    with open(LEDGER.with_suffix(".status.lock"), "w") as status:
+        fcntl.flock(status, fcntl.LOCK_EX)
+        with open(LEDGER.with_suffix(".lock"), "w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            thread = thread_of(load_ledger(LEDGER), repo, number)
+        known = thread["comment"]
+        upsert_status(repo, number, thread, datetime.now(UTC))
+        if thread["comment"] == known:
+            return
+        with open(LEDGER.with_suffix(".lock"), "w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            ledger = load_ledger(LEDGER)
+            thread_of(ledger, repo, number)["comment"] = thread["comment"]
+            save_ledger(LEDGER, ledger)
+
+
+def locked(args: argparse.Namespace) -> list[tuple[str, int]] | None:
     now = datetime.now(UTC)
     ledger = load_ledger(LEDGER)
     if args.cmd == "running":
@@ -2187,7 +2205,7 @@ def locked(args: argparse.Namespace) -> tuple[str, int, dict] | None:
                 save_ledger(LEDGER, ledger)
         finally:
             print(json.dumps(result, indent=2))
-        return
+        return [(t["repo"], t["pr"]) for t in result["landed"]]
     if args.cmd == "plan":
         busy, stale = sweep_locks(WORK, now)
         result = plan(
@@ -2221,7 +2239,7 @@ def locked(args: argparse.Namespace) -> tuple[str, int, dict] | None:
     started = args.cmd != "plan" and ledger["tasks"].get(args.key, {}).get("task_id")
     tracked = track_run(ledger, args.key, WORK) if started else None
     save_ledger(LEDGER, ledger)
-    return tracked
+    return tracked and [tracked[:2]]
 
 
 if __name__ == "__main__":
