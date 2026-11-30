@@ -927,9 +927,12 @@ whether work is moving.
   whose text reaches a child. It does not limit what a steered child could do on
   GitHub. A review child reads feedback and holds that token, which is why it
   never merges and why code checks the land gate's rules.
-- **Review runs and the land gate (2026-11-27).** The feature has not run yet:
-  no review run has started and nothing has landed. Still unverified: whether
-  the token can resolve a review thread, how the auto mode classifier treats the
-  `land` command (it has refused a child's immediate merge), and whether
-  `mergeStateStatus` reads `CLEAN` on the owner's rulesets. Where it does not,
-  the gate holds every pull request as `merge state <state>`.
+- **Review runs and the land gate (2026-11-27).** The agent's own runs have not
+  used it yet: as of 2026-11-30 its ledger records no review run and no landing.
+  On 2026-11-28, before #3 merged, the owner tested it live in
+  `backlog-agent-land-test`: #2, #4 and #6 there carry verdicts written by hand,
+  with no review run, and were merged, and #7 reverted #6. Still unverified:
+  whether the token can resolve a review thread, how the auto mode classifier
+  treats the `land` command (it has refused a child's immediate merge), and
+  whether `mergeStateStatus` reads `CLEAN` on the owner's rulesets. Where it
+  does not, the gate holds every pull request as `merge state <state>`.
