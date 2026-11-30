@@ -398,8 +398,10 @@ whether work is moving.
   `needs-approval`, `needs-repro`, `unable-to-fix` or `not-actionable`, and the
   note names every pull request URL. Plans, questions and diagnoses go on the
   GitHub issue as comments. A triage, build, review or dependency `pr` child
-  also writes a report file before its result line, and `finish` shows it in the
-  thread's status comment
+  also writes a report file before its result line, except a review run that
+  fails before it reads the pull request, which keeps the previous report and
+  its `**Feedback read to:**` line. `finish` shows the report in the thread's
+  status comment
   ([status comments design](2026-11-28-status-comments-design.md)): one comment
   per issue or pull request, edited in place when a run starts and ends, showing
   the scrubber's state, the owner's next move, the card's progress, the latest

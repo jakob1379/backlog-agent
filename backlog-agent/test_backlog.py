@@ -3751,14 +3751,16 @@ REQUIRES_CI = [
 
 
 def fake_gh(replies):
-    if not any("/comments" in needle for needle in replies):
-        replies = {"/comments": {"id": 7}, **replies}
     replies.setdefault("rules/branches", [])
     calls = []
 
     def answer(cmd, **_):
         line = " ".join(cmd)
-        calls.append(line)
+        calls.append(
+            " ".join(
+                Path(a[6:]).read_text() if a.startswith("body=@") else a for a in cmd
+            )
+        )
         for needle, reply in replies.items():
             if needle in line:
                 if isinstance(reply, list) and needle.startswith("-F number="):
@@ -4443,7 +4445,9 @@ class LandCommandTest(unittest.TestCase):
         paths = [self.dir / n for n in ("ledger.json", "c.json", "plan.json")]
         for path, content in zip(paths, (L, c, decided)):
             path.write_text(json.dumps(content))
-        patched, self.calls = fake_gh({**GREEN_CHECKS, **replies})
+        patched, self.calls = fake_gh(
+            {"/comments": {"id": 7}, **GREEN_CHECKS, **replies}
+        )
         self.out = io.StringIO()
         with (
             patched,
@@ -4479,7 +4483,9 @@ class LandCommandTest(unittest.TestCase):
             (thread["runs"][-1]["status"], thread["runs"][-1]["note"]),
             ("landed", "merged as m9"),
         )
-        self.assertTrue(any("repos/o/r/issues/12/comments" in c for c in self.calls))
+        (posted,) = [c for c in self.calls if "repos/o/r/issues/12/comments" in c]
+        self.assertIn("**Done: merged as m9**", posted)
+        self.assertIn("rivet-happy.svg", posted)
 
     def test_a_merge_that_succeeds_is_recorded_with_its_merge_commit(self):
         out = self.land(cleared(), {PR_READ: [STILL_OPEN, NOW_MERGED], MERGE: ""})
@@ -5450,6 +5456,65 @@ class StatusCommentTest(unittest.TestCase):
             self.assertEqual(
                 json.loads(path.read_text())["threads"]["o/r#5"]["comment"], 7
             )
+
+    def test_a_report_stays_until_the_finish_is_saved(self):
+        with tempfile.TemporaryDirectory() as d:
+            path, cpath = Path(d, "ledger.json"), Path(d, "c.json")
+            cpath.write_text(json.dumps(snap(backlog_repo(issue(5)), cards=[asked(5)])))
+            cli(path, "plan", str(cpath), "th")
+            cli(path, "start", "o/r#5:triage", "task-1")
+            report = Path(d, "work", "o-r-5-triage.report.md")
+            report.write_text("## Plan\n")
+            env = cli_env(path)
+            os.chmod(d, 0o555)
+            try:
+                failed = subprocess.run(
+                    [
+                        sys.executable,
+                        SCRIPT,
+                        "finish",
+                        "o/r#5:triage",
+                        "needs-approval",
+                        "x",
+                    ],
+                    env=env,
+                    capture_output=True,
+                    check=False,
+                )
+            finally:
+                os.chmod(d, 0o755)
+            self.assertNotEqual(failed.returncode, 0)
+            self.assertTrue(report.exists())
+
+    def test_plan_blocking_a_finished_task_updates_its_status(self):
+        with tempfile.TemporaryDirectory() as d:
+            path, cpath = Path(d, "ledger.json"), Path(d, "c.json")
+            cpath.write_text(json.dumps(cands(repo(prs=[pr(1)]))))
+            cli(path, "plan", str(cpath), "th")
+            cli(path, "start", "o/r#1", "task-1")
+            cli(path, "finish", "o/r#1", "done", "rebased")
+            ledger = json.loads(path.read_text())
+            ledger["tasks"]["o/r#1"]["finished"] = "2026-01-01T00:00:00+00:00"
+            path.write_text(json.dumps(ledger))
+            cli(path, "plan", str(cpath), "th")
+            thread = json.loads(path.read_text())["threads"]["o/r#1"]
+            self.assertEqual(
+                (thread["runs"][-1]["status"], thread["runs"][-1]["note"]),
+                ("blocked", backlog.STALE_NOTE),
+            )
+            calls = Path(d, "bin", "calls").read_text().splitlines()
+            self.assertEqual(
+                calls[-1].split(" -F ")[0], "api -X PATCH repos/o/r/issues/comments/7"
+            )
+
+    def test_a_long_history_still_fits_one_comment(self):
+        runs = [
+            {**status_run("review", "no-land", "x" * 300), "attempt": i}
+            for i in range(2000)
+        ]
+        body = body_of(*runs, report="r" * 70000)
+        self.assertLessEqual(len(body), backlog.COMMENT_LIMIT)
+        self.assertIn("History (2000 runs)", body)
 
     def test_a_new_status_comment_is_posted_once_even_when_github_errs(self):
         thread = {

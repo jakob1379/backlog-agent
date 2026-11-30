@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import argparse
+import contextlib
 import fcntl
 import json
 import os
@@ -214,6 +215,10 @@ def thread_of(ledger: dict, repo: str, number: int) -> dict:
     )
 
 
+def report_path(work: Path, key: str) -> Path:
+    return lock_path(work, key).with_suffix(".report.md")
+
+
 def no_follow(path: str, flags: int) -> int:
     return os.open(path, flags | os.O_NOFOLLOW)
 
@@ -234,7 +239,7 @@ def track_run(ledger: dict, key: str, work: Path) -> tuple[str, int, dict] | Non
         runs[-1] = run
     else:
         runs.append(run)
-    report = lock_path(work, key).with_suffix(".report.md")
+    report = report_path(work, key)
     if entry["status"] != "running":
         try:
             if report.is_file() and not report.is_symlink():
@@ -242,7 +247,6 @@ def track_run(ledger: dict, key: str, work: Path) -> tuple[str, int, dict] | Non
                     st = os.fstat(f.fileno())
                     if stat.S_ISREG(st.st_mode) and st.st_nlink == 1:
                         thread["report"] = f.read().decode(errors="replace")
-            report.unlink(missing_ok=True)
         except OSError as e:
             print(f"report for {key} not read: {e}", file=sys.stderr)
     return repo, number, thread
@@ -253,6 +257,7 @@ BADGE_URL = (
     "https://raw.githubusercontent.com/jakob1379/backlog-agent/main/docs/readme/badges"
 )
 COMMENT_LIMIT = 65000
+HISTORY_RUNS = 50
 SCRUBBERS = {"triage": "Probe", "build": "Rivet", "review": "Rivet", "pr": "Patch"}
 ISSUE_STAGES = ("Triage", "Approval", "Build", "Review", "Land")
 STAGES = {
@@ -353,8 +358,10 @@ def status_body(thread: dict, now: datetime) -> str:
         f"- {local(r['started'], '%m-%d %H:%M')}–"
         f"{local(r['finished'], '%H:%M') if r['finished'] else '…'}"
         f" {r['kind']}: {r['status']}" + (f" — {short(r['note'])}" if r["note"] else "")
-        for r in runs
+        for r in runs[-HISTORY_RUNS:]
     ]
+    if len(runs) > HISTORY_RUNS:
+        history.insert(0, f"- … {len(runs) - HISTORY_RUNS} earlier runs")
     tries = (
         f"review round {run['attempt']}"
         if kind == "review"
@@ -379,7 +386,6 @@ def status_body(thread: dict, now: datetime) -> str:
         cut = "\n\n_Report cut to fit one comment._"
         room = COMMENT_LIMIT - len("\n".join(head + tail)) - len(cut) - 100
         if len(report) > room:
-            # shortcut: a history too long for one comment still overflows, cap runs if that happens
             report = report[: max(room, 0)]
             if sum(ln.lstrip().startswith("```") for ln in report.splitlines()) % 2:
                 report += "\n```"
@@ -2217,11 +2223,13 @@ def locked(args: argparse.Namespace) -> list[tuple[str, int]] | None:
         )
         for t in result["dispatch"]:
             write_lock(WORK, t["key"], ledger["tasks"][t["key"]])
-            lock_path(WORK, t["key"]).with_suffix(".report.md").unlink(missing_ok=True)
+            report_path(WORK, t["key"]).unlink(missing_ok=True)
         print(json.dumps({**result, "stale_locks": stale}, indent=2))
+        changed = [b["key"] for b in result["newly_blocked"]]
     elif args.cmd == "start":
         assign(ledger, args.key, args.task_id)
         write_lock(WORK, args.key, ledger["tasks"][args.key])
+        changed = [args.key]
     else:
         entry = ledger["tasks"].get(args.key)
         if (
@@ -2236,10 +2244,15 @@ def locked(args: argparse.Namespace) -> list[tuple[str, int]] | None:
         note = sys.stdin.read().strip() if args.note == "-" else args.note
         print(finish(ledger, args.key, args.status, note, now))
         release(WORK, args.key)
-    started = args.cmd != "plan" and ledger["tasks"].get(args.key, {}).get("task_id")
-    tracked = track_run(ledger, args.key, WORK) if started else None
+        changed = [args.key]
+    started = [k for k in changed if ledger["tasks"].get(k, {}).get("task_id")]
+    tracked = [t for k in started if (t := track_run(ledger, k, WORK))]
     save_ledger(LEDGER, ledger)
-    return tracked and [tracked[:2]]
+    for k in started:
+        if ledger["tasks"][k]["status"] != "running":
+            with contextlib.suppress(OSError):
+                report_path(WORK, k).unlink(missing_ok=True)
+    return [t[:2] for t in tracked]
 
 
 if __name__ == "__main__":
