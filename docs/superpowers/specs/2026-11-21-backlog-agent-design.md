@@ -834,24 +834,29 @@ whether work is moving.
   linking by hand (Settings → Integrations → GitHub), and its `repo: <name>`
   label added to JGA by the owner, since the agent can't create labels: on
   2026-11-24 `apply` created the card for backlog-agent#1 without its `repo`
-  label and listed `repo: backlog-agent` in `missing_labels`. One-way only
-  governs where issues are created: updates to a synced issue are meant to go
-  both ways, so a card the sync made, moved to Done or Canceled, should close
-  its GitHub issue, and comments in its synced thread should reach GitHub.
-  Neither has been seen yet. Closing a card has not closed its issue so far: on
-  2026-11-23 `apply` moved the cards for homelab#3 and jakob1379.github.io#6 to
-  Canceled and both issues stayed open, so a not-actionable issue stays open on
-  GitHub until the owner closes it. The sync makes no cards for issues that
-  existed before a repo was linked, which is why `plan` creates them. Linear
-  also posts link-back comments on GitHub issues in private repos; they are not
-  the owner's, so the trust rule ignores them. Still unverified: how the sync's
-  own moves appear in a card's history, and whether closing a GitHub issue moves
-  its card to Done. By 2026-11-23 the sync had made no card and no move on JGA.
-  It made its first on 2026-11-26: AMAS#4, #5 and #6, filed by a scan at 20:05,
-  had cards (JGA-294 to JGA-296) by the 20:52 run, inside the hour in which
-  `plan` creates none. They sat in Backlog with neither `kind: backlog` nor
-  `repo: AMAS`, so `plan` added both. So the sync's cards land in Backlog
-  unlabelled, and the next `plan` labels them like its own.
+  label and listed `repo: backlog-agent` in `missing_labels`. The same happened
+  on 2026-11-30 for `backlog-agent-land-test`, a public throwaway repo the owner
+  made on 2026-11-28 with the land topic for a live test of the land gate:
+  `apply` created JGA-307 for its #8 without `repo: backlog-agent-land-test`,
+  and the sync had made no card for #8 in the two days since it was filed, so
+  the repo looks unlinked. One-way only governs where issues are created:
+  updates to a synced issue are meant to go both ways, so a card the sync made,
+  moved to Done or Canceled, should close its GitHub issue, and comments in its
+  synced thread should reach GitHub. Neither has been seen yet. Closing a card
+  has not closed its issue so far: on 2026-11-23 `apply` moved the cards for
+  homelab#3 and jakob1379.github.io#6 to Canceled and both issues stayed open,
+  so a not-actionable issue stays open on GitHub until the owner closes it. The
+  sync makes no cards for issues that existed before a repo was linked, which is
+  why `plan` creates them. Linear also posts link-back comments on GitHub issues
+  in private repos; they are not the owner's, so the trust rule ignores them.
+  Still unverified: how the sync's own moves appear in a card's history, and
+  whether closing a GitHub issue moves its card to Done. By 2026-11-23 the sync
+  had made no card and no move on JGA. It made its first on 2026-11-26: AMAS#4,
+  #5 and #6, filed by a scan at 20:05, had cards (JGA-294 to JGA-296) by the
+  20:52 run, inside the hour in which `plan` creates none. They sat in Backlog
+  with neither `kind: backlog` nor `repo: AMAS`, so `plan` added both. So the
+  sync's cards land in Backlog unlabelled, and the next `plan` labels them like
+  its own.
 - **What the first live run showed (2026-11-23).** A label-only move sends the
   card's current status, and Linear records no status change for it: the 72
   relabelled cards show only the label change, so the agent does not become the
