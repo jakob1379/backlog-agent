@@ -37,8 +37,9 @@ thread, so they get none. It shows the scrubber and its state, what the owner
 must do next, how far the card has come, the latest report and the run history.
 It starts with `<!-- backlog-agent:status -->`, and no rule reads it as the
 owner's word, since it is posted with the owner's token. Only a review run reads
-one line of it, the feedback its last report read to. _Avoid_: bot comment,
-sticky comment, verdict comment
+one line of it, `**Feedback read to:**`, which marks the newest feedback its
+last report covered, so the next run answers only what came after. _Avoid_: bot
+comment, sticky comment, verdict comment
 
 **Report file**: The markdown a child with a thread writes to
 `work/<slug>.report.md` before its result line. `finish` puts it in the status

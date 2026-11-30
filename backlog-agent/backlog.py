@@ -246,7 +246,9 @@ def track_run(ledger: dict, key: str, work: Path) -> tuple[str, int, dict] | Non
                 with open(report, "rb", opener=no_follow) as f:
                     st = os.fstat(f.fileno())
                     if stat.S_ISREG(st.st_mode) and st.st_nlink == 1:
-                        thread["report"] = f.read().decode(errors="replace")
+                        thread["report"] = f.read(4 * COMMENT_LIMIT).decode(
+                            errors="replace"
+                        )
         except OSError as e:
             print(f"report for {key} not read: {e}", file=sys.stderr)
     return repo, number, thread
@@ -385,11 +387,18 @@ def status_body(thread: dict, now: datetime) -> str:
     if report:
         cut = "\n\n_Report cut to fit one comment._"
         room = COMMENT_LIMIT - len("\n".join(head + tail)) - len(cut) - 100
-        if len(report) > room:
-            report = report[: max(room, 0)]
-            if sum(ln.lstrip().startswith("```") for ln in report.splitlines()) % 2:
-                report += "\n```"
-            report += cut
+        cut = cut if len(report) > room else ""
+        report = report[: max(room, 0)]
+        fence = ""
+        for ln in report.splitlines():
+            m = re.match(r" {0,3}(`{3,}|~{3,})(.*)", ln)
+            if not m:
+                continue
+            if not fence:
+                fence = m[1]
+            elif m[1][0] == fence[0] and len(m[1]) >= len(fence) and not m[2].strip():
+                fence = ""
+        report += (f"\n{fence}" if fence else "") + cut
         head += [
             "<details open><summary>Latest report</summary>",
             "",
@@ -827,7 +836,7 @@ def backlog_work(
                 if origins.get(ref) == "finding" and not unlocked(ref):
                     origins[ref] = "topup"
                 if origins.get(ref) not in ("owner", "finding"):
-                    outcome = "needs-approval"
+                    outcome = e["status"] = "needs-approval"
             op = outcome_op(c, outcome)
             if op:
                 ops.append(op)
@@ -2213,6 +2222,7 @@ def locked(args: argparse.Namespace) -> list[tuple[str, int]] | None:
             print(json.dumps(result, indent=2))
         return [(t["repo"], t["pr"]) for t in result["landed"]]
     if args.cmd == "plan":
+        was = {k: e["status"] for k, e in ledger["tasks"].items()}
         busy, stale = sweep_locks(WORK, now)
         result = plan(
             json.loads(args.candidates.read_text()),
@@ -2225,7 +2235,11 @@ def locked(args: argparse.Namespace) -> list[tuple[str, int]] | None:
             write_lock(WORK, t["key"], ledger["tasks"][t["key"]])
             report_path(WORK, t["key"]).unlink(missing_ok=True)
         print(json.dumps({**result, "stale_locks": stale}, indent=2))
-        changed = [b["key"] for b in result["newly_blocked"]]
+        changed = [
+            k
+            for k, e in ledger["tasks"].items()
+            if was.get(k, e["status"]) != e["status"]
+        ]
     elif args.cmd == "start":
         assign(ledger, args.key, args.task_id)
         write_lock(WORK, args.key, ledger["tasks"][args.key])

@@ -70,10 +70,12 @@ the pull request next, so the owner has nothing to do yet. `not-actionable`,
 `done` and a landed PR → clean. `blocked` → blocked, with its note as the
 owner's move. `failed` that will retry → idle, "retrying next hour".
 
-The comment changes at `start`, `finish`, `land`, and when `plan` marks a
-finished task blocked. When the land gate refuses a PR, or when a PR lands, the
-issue's own comment does not follow; the PR's comment and the board show it.
-History keeps the last 50 runs, so the comment always fits GitHub's limit.
+The comment changes at `start`, `finish`, `land`, and when `plan` changes a
+finished task's status: blocking it, or turning a top-up `fix-pending` into
+`needs-approval`. When the land gate refuses a PR the comment does not change;
+the run's report lists the refusal. When a PR lands, only the PR's comment
+changes, not its issue's. History keeps the last 50 runs, so the comment always
+fits GitHub's limit.
 
 **Badges.** `generate.py` also writes
 `docs/readme/badges/<scrubber>-<state>.svg` for Patch, Probe and Rivet, the

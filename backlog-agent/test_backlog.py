@@ -685,6 +685,10 @@ class TriagePlanTest(unittest.TestCase):
         self.assertEqual(
             plan(c, L, NOW)["card_ops"], [mv(1, "Needs approval"), mv(2, "In Review")]
         )
+        self.assertEqual(
+            [L["tasks"][f"o/r#{n}:triage"]["status"] for n in (1, 2)],
+            ["needs-approval", "fix-pending"],
+        )
 
     def test_an_owner_reply_after_the_agents_last_comment_retriages(self):
         L = empty()
@@ -5465,26 +5469,45 @@ class StatusCommentTest(unittest.TestCase):
             cli(path, "start", "o/r#5:triage", "task-1")
             report = Path(d, "work", "o-r-5-triage.report.md")
             report.write_text("## Plan\n")
-            env = cli_env(path)
-            os.chmod(d, 0o555)
-            try:
-                failed = subprocess.run(
-                    [
-                        sys.executable,
-                        SCRIPT,
-                        "finish",
-                        "o/r#5:triage",
-                        "needs-approval",
-                        "x",
-                    ],
-                    env=env,
-                    capture_output=True,
-                    check=False,
-                )
-            finally:
-                os.chmod(d, 0o755)
-            self.assertNotEqual(failed.returncode, 0)
+            argv = ["backlog.py", "finish", "o/r#5:triage", "needs-approval", "x"]
+            with (
+                mock.patch.object(backlog, "LEDGER", path),
+                mock.patch.object(backlog, "WORK", Path(d, "work")),
+                mock.patch.object(backlog, "save_ledger", side_effect=OSError("full")),
+                mock.patch.object(sys, "argv", argv),
+                mock.patch("sys.stdout", new_callable=io.StringIO),
+                self.assertRaises(OSError),
+            ):
+                backlog.main()
             self.assertTrue(report.exists())
+
+    def test_a_huge_report_is_read_only_as_far_as_a_comment_can_show(self):
+        with tempfile.TemporaryDirectory() as d:
+            path, cpath = Path(d, "ledger.json"), Path(d, "c.json")
+            cpath.write_text(json.dumps(snap(backlog_repo(issue(5)), cards=[asked(5)])))
+            cli(path, "plan", str(cpath), "th")
+            cli(path, "start", "o/r#5:triage", "task-1")
+            Path(d, "work", "o-r-5-triage.report.md").write_text("x" * 2_000_000)
+            cli(path, "finish", "o/r#5:triage", "needs-approval", "x")
+            report = json.loads(path.read_text())["threads"]["o/r#5"]["report"]
+            self.assertEqual(len(report), 4 * backlog.COMMENT_LIMIT)
+
+    def test_an_unclosed_fence_of_any_kind_is_closed_before_the_history(self):
+        for report in (
+            "~~~~python\ncode",
+            "````\nx\n```\nstill code",
+            "```\n" + "y\n" * 70000,
+        ):
+            with self.subTest(report[:12]):
+                body = body_of(status_run("triage", "needs-approval"), report=report)
+                inside = body.split("<details open>")[1].split("</details>")[0]
+                fences = [
+                    ln for ln in inside.splitlines() if ln.startswith(("```", "~~~"))
+                ]
+                self.assertEqual(
+                    fences[-1], report.split("\n")[0].removesuffix("python")
+                )
+                self.assertLessEqual(len(body), backlog.COMMENT_LIMIT)
 
     def test_plan_blocking_a_finished_task_updates_its_status(self):
         with tempfile.TemporaryDirectory() as d:
