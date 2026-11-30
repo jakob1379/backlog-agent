@@ -427,9 +427,16 @@ Never close, edit or relabel the issue; the card's move does the rest.
    ai-job-search-reflex's app lives only on `feat/reflex-ui`, 289 commits ahead
    of `master`. Then find the branch with `git log --all --oneline -S '<term>'`,
    read it with `git show origin/<branch>:<path>`, and name that branch in your
-   comment. Reproduce and diagnose before proposing anything. For a bug, follow
-   `mattpocock-skills:diagnosing-bugs` in `$CLONE`; the feedback loop is a
-   command that shows the reported behaviour. For a feature, find the code it
+   comment. Work can also exist only on this machine, staged but not committed,
+   in a T3 worktree under `/home/jsg/.t3/worktrees/<repo name>/`: on 2026-11-30
+   backlog-agent#5 depended on an App migration that existed only as staged
+   changes there. Before you decide something hasn't been started, run
+   `git -C <dir> branch --show-current` and
+   `git -C <dir> --no-optional-locks status --short` in each directory there,
+   read what it holds without changing it, and name the worktree and its branch
+   in your comment. Reproduce and diagnose before proposing anything. For a bug,
+   follow `mattpocock-skills:diagnosing-bugs` in `$CLONE`; the feedback loop is
+   a command that shows the reported behaviour. For a feature, find the code it
    would change. Base what you post on how the code behaves, not on the issue's
    wording.
 2. End with exactly one of these outcomes:
