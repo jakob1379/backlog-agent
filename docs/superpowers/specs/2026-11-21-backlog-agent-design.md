@@ -834,8 +834,10 @@ whether work is moving.
   linking by hand (Settings → Integrations → GitHub), and its `repo: <name>`
   label added to JGA by the owner, since the agent can't create labels: on
   2026-11-24 `apply` created the card for backlog-agent#1 without its `repo`
-  label and listed `repo: backlog-agent` in `missing_labels`. The same happened
-  on 2026-11-30 for `backlog-agent-land-test`, a public throwaway repo the owner
+  label and listed `repo: backlog-agent` in `missing_labels`. It was still
+  missing on 2026-11-30, when `apply` moved JGA-308 for backlog-agent#5 and
+  created JGA-309 for its pull request #6, both without it. The same happened on
+  2026-11-30 for `backlog-agent-land-test`, a public throwaway repo the owner
   made on 2026-11-28 with the land topic for a live test of the land gate:
   `apply` created JGA-307 for its #8 without `repo: backlog-agent-land-test`,
   and the sync had made no card for #8 in the two days since it was filed, so
