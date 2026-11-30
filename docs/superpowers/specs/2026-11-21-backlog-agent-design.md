@@ -865,7 +865,11 @@ whether work is moving.
   card's last mover. The app actor can run `issueCreate` and
   `attachmentLinkURL`. It cannot create labels or statuses, so `apply` leaves a
   label the board lacks off the card and lists it in `missing_labels` for the
-  owner to add; the next `plan` adds it once it exists.
+  owner to add; the next `plan` adds it once it exists. Until it does, `plan`
+  emits the same move every run and `apply` lists it under `applied`, though it
+  only resends the card's current status: on 2026-11-30 the runs kept moving
+  JGA-308 to Needs info and JGA-307 to Backlog, where both already were, for
+  `repo: backlog-agent` and `repo: backlog-agent-land-test`.
 - **Linear's rate limit on links.** Linear allows 20 attachment links a minute
   and answers HTTP 429 past that. The first board sync on 2026-11-23 had 53
   creates and failed partway on it, so the Linear module now waits a minute on a
