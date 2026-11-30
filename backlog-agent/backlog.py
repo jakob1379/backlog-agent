@@ -260,6 +260,13 @@ BADGE_URL = (
 )
 COMMENT_LIMIT = 65000
 HISTORY_RUNS = 50
+LOST = "lost"
+STATUS_QUERY = """query($owner: String!, $name: String!, $number: Int!) {
+  viewer { login }
+  repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) {
+    ... on Issue { comments(last: 100) { nodes { databaseId author { login } body } } }
+    ... on PullRequest { comments(last: 100) { nodes { databaseId author { login } body } } }
+  } } }"""
 SCRUBBERS = {"triage": "Probe", "build": "Rivet", "review": "Rivet", "pr": "Patch"}
 ISSUE_STAGES = ("Triage", "Approval", "Build", "Review", "Land")
 STAGES = {
@@ -386,7 +393,9 @@ def status_body(thread: dict, now: datetime) -> str:
     report = (thread.get("report") or "").strip()
     if report:
         cut = "\n\n_Report cut to fit one comment._"
-        room = COMMENT_LIMIT - len("\n".join(head + tail)) - len(cut) - 100
+        fences = re.findall(r"^ {0,3}(`{3,}|~{3,})", report, re.MULTILINE)
+        longest = max(map(len, fences), default=0)
+        room = COMMENT_LIMIT - len("\n".join(head + tail)) - len(cut) - longest - 101
         cut = cut if len(report) > room else ""
         report = report[: max(room, 0)]
         fence = ""
@@ -410,29 +419,61 @@ def status_body(thread: dict, now: datetime) -> str:
     return "\n".join(head + tail) + "\n"
 
 
+def find_status(repo: str, number: int) -> int | None:
+    owner, name = repo.split("/")
+    reply = gh(
+        "api",
+        "graphql",
+        "-f",
+        f"query={STATUS_QUERY}",
+        "-f",
+        f"owner={owner}",
+        "-f",
+        f"name={name}",
+        "-F",
+        f"number={number}",
+    )["data"]
+    viewer = reply["viewer"]["login"]
+    found = [
+        c["databaseId"]
+        for c in reply["repository"]["issueOrPullRequest"]["comments"]["nodes"]
+        if login(c) == viewer and c["body"].lstrip().startswith(STATUS_MARKER)
+    ]
+    return found[-1] if found else None
+
+
 def upsert_status(repo: str, number: int, thread: dict, now: datetime) -> None:
     try:
         with tempfile.NamedTemporaryFile("w", suffix=".md") as f:
             f.write(status_body(thread, now))
             f.flush()
             body = f"body=@{f.name}"
-            if thread["comment"]:
+            comment = thread["comment"]
+            if comment == LOST:
+                comment = find_status(repo, number)
+            if comment:
                 try:
                     gh(
                         "api",
                         "-X",
                         "PATCH",
-                        f"repos/{repo}/issues/comments/{thread['comment']}",
+                        f"repos/{repo}/issues/comments/{comment}",
                         "-F",
                         body,
                     )
+                    thread["comment"] = comment
                     return
                 except RuntimeError as e:
                     if "HTTP 404" not in str(e):
                         raise
-            made = gh(
-                "api", f"repos/{repo}/issues/{number}/comments", "-F", body, tries=1
-            )
+            try:
+                made = gh(
+                    "api", f"repos/{repo}/issues/{number}/comments", "-F", body, tries=1
+                )
+            except RuntimeError as e:
+                if "HTTP 4" not in str(e):
+                    thread["comment"] = LOST
+                raise
             thread["comment"] = made["id"]
     except UNREAD as e:
         print(

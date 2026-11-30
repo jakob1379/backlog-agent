@@ -5285,7 +5285,7 @@ class StatusCommentTest(unittest.TestCase):
                 self.assertTrue(
                     line.startswith("status comment for o/r#7 not updated: ")
                 )
-        self.assertIsNone(thread["comment"])
+        self.assertEqual(thread["comment"], backlog.LOST)
 
     def test_a_comment_is_edited_by_id_and_posted_again_once_it_is_gone(self):
         thread = {"comment": 3, "runs": [status_run("pr", "running")], "report": None}
@@ -5552,6 +5552,58 @@ class StatusCommentTest(unittest.TestCase):
         ):
             backlog.upsert_status("o/r", 7, thread, NOW)
         self.assertEqual(run.call_count, 1)
+        self.assertEqual(thread["comment"], backlog.LOST)
+
+    def test_a_comment_whose_creation_reply_was_lost_is_found_and_edited(self):
+        def found(*comments):
+            nodes = [
+                {"databaseId": i, "author": {"login": who}, "body": body}
+                for i, who, body in comments
+            ]
+            return {
+                "data": {
+                    "viewer": {"login": OWNER},
+                    "repository": {
+                        "issueOrPullRequest": {"comments": {"nodes": nodes}}
+                    },
+                }
+            }
+
+        cases = [
+            (
+                found((5, OWNER, f"{STATUS}\nold"), (6, "intruder", STATUS)),
+                {"comments/5": {"id": 5}},
+                "gh api -X PATCH repos/o/r/issues/comments/5",
+                5,
+            ),
+            (
+                found((6, "intruder", STATUS), (8, OWNER, "a plain reply")),
+                {"issues/7/comments": {"id": 9}},
+                "gh api repos/o/r/issues/7/comments",
+                9,
+            ),
+        ]
+        for reply, more, write, kept in cases:
+            with self.subTest(write):
+                thread = {
+                    "comment": backlog.LOST,
+                    "runs": [status_run("pr", "running")],
+                    "report": None,
+                }
+                patched, calls = fake_gh({"graphql": reply, **more})
+                with patched:
+                    backlog.upsert_status("o/r", 7, thread, NOW)
+                self.assertEqual(
+                    [c.split(" -F ")[0].split(" -f ")[0] for c in calls],
+                    ["gh api graphql", write],
+                )
+                self.assertEqual(thread["comment"], kept)
+
+    def test_a_long_unclosed_fence_still_fits_one_comment(self):
+        report = "`" * 3000 + "\n" + "x\n" * 40000
+        body = body_of(status_run("triage", "needs-approval"), report=report)
+        self.assertLessEqual(len(body), backlog.COMMENT_LIMIT)
+        self.assertIn("\n" + "`" * 3000 + "\n", body.split("<details open>")[1])
 
     def test_plan_drops_a_report_left_by_an_earlier_run(self):
         with tempfile.TemporaryDirectory() as d:

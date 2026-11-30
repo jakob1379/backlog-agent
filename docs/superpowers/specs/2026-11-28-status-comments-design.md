@@ -98,9 +98,11 @@ lock, then release it and upsert the comment: PATCH by id, POST when there is no
 id or the PATCH 404s. Upserts take a separate status lock and render from the
 ledger's latest state, so overlapping runs on one thread edit one comment in
 order. The comment id is written back only when it changed. The POST is tried
-once, since a retry after a lost reply posts a second comment. A failure prints
-one line to stderr and moves on. A report that is not a single-link regular file
-is skipped.
+once, since a retry after a lost reply posts a second comment. A POST that fails
+without a 4xx marks the thread `lost`; the next upsert looks for the owner's
+status comment among the thread's last 100 comments and edits it, and posts only
+if there is none. A failure prints one line to stderr and moves on. A report
+that is not a single-link regular file is skipped.
 
 **Layout.** Badge, a one-line headline, a "Your move" quote when waiting, the
 progress line in a code span, the latest report in an open `<details>`, history
