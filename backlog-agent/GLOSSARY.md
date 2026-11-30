@@ -113,9 +113,8 @@ _Avoid_: proposal, draft issue
 ## Review and landing
 
 **Agent pull request**: An open pull request the agent opened for a backlog
-issue. Its author is the owner, since the agent posts with the owner's token,
-its head branch is in the same repo and named
-`backlog-agent/…-<issue number>-build` or
+issue. Its author is `jgalabs-backlog-agent`, the agent's GitHub App, its head
+branch is in the same repo and named `backlog-agent/…-<issue number>-build` or
 `backlog-agent/…-<issue number>-triage`, and it links an issue. Only these get
 review runs and only these can land. _Avoid_: bot pull request, automated pull
 request

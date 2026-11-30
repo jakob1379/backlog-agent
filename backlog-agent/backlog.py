@@ -41,7 +41,6 @@ SCAN_ACTIVE_WITHIN = timedelta(days=30)
 SCAN_OPEN_LIMIT = 3
 ISSUE_PAGE = 100
 SYNC_GRACE = timedelta(hours=1)
-TOKEN_WARN = timedelta(days=7)
 REASONS = ("needs-repro", "unable-to-fix", "failed")
 OUTCOMES = {
     "fix-pending": "In Review",
@@ -1404,16 +1403,6 @@ def plan(
     )
     if announce_cap:
         ledger["cap_announced"] = today
-    expires = candidates.get("token_expires")
-    rotate_token = (
-        expires
-        if expires
-        and datetime.fromisoformat(expires) - now < TOKEN_WARN
-        and ledger.get("rotation_announced") != today
-        else None
-    )
-    if rotate_token:
-        ledger["rotation_announced"] = today
     dispatch = []
     for t in ready[:slots]:
         start(ledger, t["key"], "", now, thread_id)
@@ -1430,7 +1419,6 @@ def plan(
         "running": running,
         "used_today": used,
         "announce_cap": announce_cap,
-        "rotate_token": rotate_token,
         "resolved": resolved,
         "newly_blocked": newly_blocked,
         "lands": lands,
@@ -1441,13 +1429,13 @@ def plan(
 
 
 AGENT_MARKER = "<!-- backlog-agent -->"
+AGENT = "jgalabs-backlog-agent"
 ISSUE_REF = r"(?:https://github\.com/)?([\w.-]+/[\w.-]+)(?:#|/issues/)(\d+)\b"
 OPT_IN_TOPIC = "backlog-agent"
 
-QUERY = """query($endCursor: String) { viewer { login
-  repositories(first: 10, after: $endCursor, ownerAffiliations: OWNER, isArchived: false) {
-    pageInfo { hasNextPage endCursor }
-    nodes {
+REPOS = "installation/repositories?per_page=100"
+REPOS_PER_QUERY = 10
+QUERY = """{ nodes(ids: %s) { ... on Repository {
       nameWithOwner isFork owner { login }
       repositoryTopics(first: 20) { nodes { topic { name } } }
       defaultBranchRef { name target { oid ... on Commit { committedDate } } }
@@ -1467,7 +1455,7 @@ QUERY = """query($endCursor: String) { viewer { login
         securityVulnerability {
           severity vulnerableVersionRange
           package { name ecosystem }
-          firstPatchedVersion { identifier } } } } } } } }"""
+          firstPatchedVersion { identifier } } } } } } }"""
 
 
 def gh(*args: str):
@@ -1530,20 +1518,29 @@ def login(node: dict) -> str:
     return (node["author"] or {}).get("login", "ghost")
 
 
+def by_agent(node: dict, owner: str) -> bool:
+    return login(node) == AGENT or (
+        login(node) == owner and node["body"].lstrip().startswith(AGENT_MARKER)
+    )
+
+
+def author(node: dict, owner: str) -> str:
+    return owner if login(node) == AGENT else login(node)
+
+
 def issue_record(i: dict, owner: str) -> dict:
     return {
         "number": i["number"],
         "title": i["title"],
-        "author": login(i),
-        "by_agent": login(i) == owner and i["body"].lstrip().startswith(AGENT_MARKER),
+        "author": author(i, owner),
+        "by_agent": by_agent(i, owner),
         "created_at": i["createdAt"],
         "labels": [lb["name"] for lb in i["labels"]["nodes"]],
         "comments": [
             {
-                "author": login(c),
+                "author": author(c, owner),
                 "created_at": c["createdAt"],
-                "by_agent": login(c) == owner
-                and c["body"].lstrip().startswith(AGENT_MARKER),
+                "by_agent": by_agent(c, owner),
             }
             for c in i["comments"]["nodes"]
         ],
@@ -1580,9 +1577,9 @@ def other_pr_record(name: str, p: dict) -> dict:
     }
 
 
-def is_agent_pr(name: str, p: dict, record: dict, owner: str) -> bool:
+def is_agent_pr(name: str, p: dict, record: dict) -> bool:
     return bool(
-        login(p) == owner
+        login(p) == AGENT
         and not p["isCrossRepository"]
         and re.fullmatch(AGENT_BRANCH, p["headRefName"])
         and issue_links(name, record)
@@ -1613,7 +1610,7 @@ def is_feedback(c: dict, owner: str, opens_thread: bool = False) -> bool:
         and not text.startswith(AGENT_MARKER)
         and (
             (kind == "User" and author.get("login") == owner)
-            or (kind == "Bot" and opens_thread)
+            or (kind == "Bot" and opens_thread and author.get("login") != AGENT)
         )
     )
 
@@ -1752,38 +1749,32 @@ def reverted_prs(repo: str, landed: list[dict]) -> list[int]:
     )
 
 
-def token_expiry() -> str | None:
-    r = subprocess.run(
-        ["gh", "api", "--include", "rate_limit"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    m = re.search(
-        r"^github-authentication-token-expiration: (.+?)\s*$",
-        r.stdout,
-        re.IGNORECASE | re.MULTILINE,
-    )
-    if not m:
-        return None
-    return (
-        datetime.strptime(m[1], "%Y-%m-%d %H:%M:%S %Z").replace(tzinfo=UTC).isoformat()
-    )
-
-
 def collect(landed: list[dict] | tuple = ()) -> dict:
     generated = datetime.now(UTC).isoformat()
     # shortcut: first 50 PRs / 100 alerts per repo, paginate those if a repo ever exceeds them
-    pages = gh("api", "graphql", "--paginate", "--slurp", "-f", f"query={QUERY}")
-    owner = pages[0]["data"]["viewer"]["login"]
+    installed = [
+        r
+        for page in gh("api", "--paginate", "--slurp", REPOS)
+        for r in page["repositories"]
+        if not r["archived"]
+    ]
+    owner = installed[0]["owner"]["login"] if installed else ""
+    ids = [r["node_id"] for r in installed]
+    nodes = [
+        n
+        for i in range(0, len(ids), REPOS_PER_QUERY)
+        for n in gh(
+            "api",
+            "graphql",
+            "-f",
+            f"query={QUERY % json.dumps(ids[i : i + REPOS_PER_QUERY])}",
+        )["data"]["nodes"]
+        if n
+    ]
     repos, needs_review_open = [], 0
-    for node in (
-        n for page in pages for n in page["data"]["viewer"]["repositories"]["nodes"]
-    ):
+    for node in nodes:
         topics = {t["topic"]["name"] for t in node["repositoryTopics"]["nodes"]}
-        if node["owner"]["login"] != owner or (
-            node["isFork"] and OPT_IN_TOPIC not in topics
-        ):
+        if node["isFork"] and OPT_IN_TOPIC not in topics:
             continue
         name, branch = node["nameWithOwner"], node["defaultBranchRef"]
         required = required_checks(name, branch["name"]) if branch else []
@@ -1792,7 +1783,7 @@ def collect(landed: list[dict] | tuple = ()) -> dict:
         rest = [p for p in all_prs if login(p) != "dependabot"]
         others = [other_pr_record(name, p) for p in rest]
         for p, o in zip(rest, others):
-            if is_agent_pr(name, p, o, owner):
+            if is_agent_pr(name, p, o):
                 try:
                     o.update(pr_detail(name, p["number"], owner))
                 except UNREAD as e:
@@ -1852,7 +1843,6 @@ def collect(landed: list[dict] | tuple = ()) -> dict:
         "needs_review_open": needs_review_open,
         "owner": owner,
         "repos": repos,
-        "token_expires": token_expiry(),
     }
 
 

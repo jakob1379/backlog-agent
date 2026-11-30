@@ -274,36 +274,6 @@ class PlanTest(unittest.TestCase):
         self.assertEqual((first["dispatch"], first["announce_cap"]), ([], True))
         self.assertEqual((second["dispatch"], second["announce_cap"]), ([], False))
 
-    def test_a_token_near_expiry_is_announced_once_a_day(self):
-        soon = (NOW + timedelta(days=3)).isoformat()
-        c = dict(cands(repo()), token_expires=soon)
-        L = empty()
-        self.assertEqual(plan(c, L, NOW)["rotate_token"], soon)
-        self.assertIsNone(plan(c, L, NOW)["rotate_token"])
-        self.assertEqual(plan(c, L, NOW + timedelta(days=1))["rotate_token"], soon)
-        later = dict(c, token_expires=(NOW + timedelta(days=30)).isoformat())
-        self.assertIsNone(plan(later, empty(), NOW)["rotate_token"])
-        self.assertIsNone(plan(cands(repo()), empty(), NOW)["rotate_token"])
-
-    def test_token_expiry_is_read_from_githubs_header(self):
-        reply = subprocess.CompletedProcess(
-            [],
-            0,
-            "HTTP/2.0 200 OK\r\n"
-            "Github-Authentication-Token-Expiration: 2026-12-20 09:18:09 UTC\r\n"
-            "\r\n{}",
-            "",
-        )
-        with mock.patch("subprocess.run", return_value=reply):
-            self.assertEqual(backlog.token_expiry(), "2026-12-20T09:18:09+00:00")
-        with mock.patch(
-            "subprocess.run",
-            return_value=subprocess.CompletedProcess(
-                [], 0, "HTTP/2.0 200 OK\r\n\r\n{}", ""
-            ),
-        ):
-            self.assertIsNone(backlog.token_expiry())
-
     def test_resolved_and_stale_done(self):
         L = empty()
         for key in ["o/r#1", "o/r#2", "o/r#3"]:
@@ -1241,6 +1211,32 @@ class ScanPlanTest(unittest.TestCase):
         self.assertTrue(by_agent("\n <!-- backlog-agent -->\nx"))
         self.assertFalse(by_agent("see <!-- backlog-agent -->"))
         self.assertFalse(by_agent("<!-- backlog-agent -->\nx", author="mallory"))
+        self.assertTrue(by_agent("no marker", author=backlog.AGENT))
+
+    def test_the_agents_issue_and_comment_keep_the_owners_place(self):
+        node = {
+            "number": 1,
+            "title": "t",
+            "body": "x",
+            "createdAt": "2026-10-01T00:00:00Z",
+            "author": {"login": backlog.AGENT},
+            "labels": {"nodes": []},
+            "comments": {
+                "nodes": [
+                    {
+                        "author": {"login": backlog.AGENT},
+                        "createdAt": "2026-10-02T00:00:00Z",
+                        "body": "y",
+                    }
+                ]
+            },
+        }
+        record = backlog.issue_record(node, OWNER)
+        self.assertEqual((record["author"], record["by_agent"]), (OWNER, True))
+        self.assertEqual(
+            {k: record["comments"][0][k] for k in ("author", "by_agent")},
+            {"author": OWNER, "by_agent": True},
+        )
 
     def test_sweep_keeps_the_clone_of_a_task_on_a_repo_with_a_dot_in_its_name(self):
         with tempfile.TemporaryDirectory() as d:
@@ -3737,10 +3733,11 @@ class GhRateLimitTest(unittest.TestCase):
 
 ME = {"__typename": "User", "login": OWNER}
 BOT = {"__typename": "Bot", "login": "reviewbot"}
+AGENT = {"__typename": "Bot", "login": backlog.AGENT}
 EVE = {"__typename": "User", "login": "eve"}
 AGENT_BRANCH = "backlog-agent/o-r-1-build"
 PR_READ = "-F number=12"
-REPOS_READ = "viewer {"
+REPOS_READ = "nodes(ids:"
 HISTORY_READ = "history("
 REQUIRES_CI = [
     {
@@ -3753,7 +3750,6 @@ REQUIRES_CI = [
 def fake_gh(replies):
     replies = dict(replies)
     replies.setdefault("rules/branches", [])
-    replies.setdefault("rate_limit", "")
     calls = []
 
     def answer(cmd, **_):
@@ -3911,6 +3907,10 @@ class PullRequestReadTest(unittest.TestCase):
                 pull(threads=[thread(said(BOT, body=marked))]),
                 None,
             ),
+            "the agent's own thread without the marker": (
+                pull(threads=[thread(said(AGENT))]),
+                None,
+            ),
             "the empty review a thread reply leaves": (
                 pull(reviews=[said(ME, body="")]),
                 None,
@@ -4013,7 +4013,9 @@ class PullRequestReadTest(unittest.TestCase):
         self.assertEqual(len([c for c in detail(merged)[1] if PR_READ in c]), 1)
 
 
-def pr_node(number=12, author=OWNER, branch=AGENT_BRANCH, fork=False, closes=(1,)):
+def pr_node(
+    number=12, author=backlog.AGENT, branch=AGENT_BRANCH, fork=False, closes=(1,)
+):
     return {
         "number": number,
         "title": f"PR {number}",
@@ -4051,10 +4053,19 @@ def repo_node(name="o/r", topics=(), prs=(), issues=(), more_prs=0):
     }
 
 
-def viewer(*repos, login=OWNER):
-    return [
-        {"data": {"viewer": {"login": login, "repositories": {"nodes": list(repos)}}}}
+def installed(*repos, archived=()):
+    listed = [
+        {
+            "node_id": r["nameWithOwner"],
+            "owner": {"login": r["owner"]["login"]},
+            "archived": r in archived,
+        }
+        for r in [*repos, *archived]
     ]
+    return {
+        backlog.REPOS: [{"repositories": listed}],
+        REPOS_READ: {"data": {"nodes": list(repos)}},
+    }
 
 
 def commit(message, branch=None):
@@ -4078,11 +4089,11 @@ def collected(replies, *args):
 
 
 class CollectTest(unittest.TestCase):
-    def test_the_owners_issue_linked_pull_request_on_an_agent_branch_is_read_in_full(
+    def test_the_agents_issue_linked_pull_request_on_an_agent_branch_is_read_in_full(
         self,
     ):
         replies = {
-            REPOS_READ: viewer(repo_node(prs=[pr_node()])),
+            **installed(repo_node(prs=[pr_node()])),
             PR_READ: [pull(labels={"nodes": [{"name": "agent:hold"}]})],
             "pulls/12/files": [{"filename": "a.py"}],
         }
@@ -4093,7 +4104,7 @@ class CollectTest(unittest.TestCase):
                 {
                     "number": 12,
                     "title": "PR 12",
-                    "author": OWNER,
+                    "author": backlog.AGENT,
                     "draft": False,
                     "created_at": "2026-10-01T00:00:00Z",
                     "labels": ["agent:hold"],
@@ -4120,14 +4131,14 @@ class CollectTest(unittest.TestCase):
     def test_a_list_of_open_pull_requests_cut_short_is_marked(self):
         for more, cut in ((0, False), (1, True)):
             with self.subTest(more):
-                snapshot, _ = collected({REPOS_READ: viewer(repo_node(more_prs=more))})
+                snapshot, _ = collected({**installed(repo_node(more_prs=more))})
                 self.assertIs(snapshot["repos"][0]["prs_cut"], cut)
 
     def test_an_agent_pull_request_that_cannot_be_read_keeps_its_place_and_cannot_land(
         self,
     ):
         for unread in (gh_error("HTTP 502: Bad Gateway"), "not json"):
-            replies = {REPOS_READ: viewer(repo_node(prs=[pr_node()])), PR_READ: unread}
+            replies = {**installed(repo_node(prs=[pr_node()])), PR_READ: unread}
             with mock.patch("sys.stderr", io.StringIO()) as err:
                 snapshot, _ = collected(replies)
             (pr,) = snapshot["repos"][0]["other_prs"]
@@ -4149,7 +4160,7 @@ class CollectTest(unittest.TestCase):
         ]:
             with self.subTest(base):
                 replies = {
-                    REPOS_READ: viewer(repo_node(prs=[pr_node()])),
+                    **installed(repo_node(prs=[pr_node()])),
                     PR_READ: [pull(headRefOid=HEAD, baseRefName=base)],
                     "pulls/12/files": [],
                 }
@@ -4162,6 +4173,7 @@ class CollectTest(unittest.TestCase):
     def test_any_other_pull_request_gets_its_head_and_no_review(self):
         others = {
             "someone else's": pr_node(author="eve"),
+            "the owner's": pr_node(author=OWNER),
             "from a fork": pr_node(fork=True),
             "on the owner's own branch": pr_node(branch="fix/typo"),
             "on a branch that only starts like the agent's": pr_node(
@@ -4174,7 +4186,7 @@ class CollectTest(unittest.TestCase):
         }
         for name, node in others.items():
             with self.subTest(name):
-                snapshot, _ = collected({REPOS_READ: viewer(repo_node(prs=[node]))})
+                snapshot, _ = collected({**installed(repo_node(prs=[node]))})
                 (got,) = snapshot["repos"][0]["other_prs"]
                 self.assertEqual((got["head"], "review" in got), ("h0", False))
 
@@ -4183,7 +4195,7 @@ class CollectTest(unittest.TestCase):
     ):
         node = {**pr_node(closes=()), "body": "Part of o/other#3"}
         replies = {
-            REPOS_READ: viewer(repo_node(prs=[node])),
+            **installed(repo_node(prs=[node])),
             PR_READ: [pull()],
             "pulls/12/files": [],
         }
@@ -4193,13 +4205,12 @@ class CollectTest(unittest.TestCase):
     def test_a_repo_lands_only_with_the_topic_and_never_the_agents_own_repos(self):
         topics = ["backlog-agent-land"]
         replies = {
-            REPOS_READ: viewer(
+            **installed(
                 repo_node("jakob1379/x", topics),
                 repo_node("jakob1379/y", ["backlog-agent"]),
                 repo_node("jakob1379/backlog-agent", topics),
                 repo_node("jakob1379/nix-config", topics),
                 repo_node("jakob1379/converge-review", topics),
-                login="jakob1379",
             )
         }
         snapshot, _ = collected(replies)
@@ -4222,7 +4233,7 @@ class CollectTest(unittest.TestCase):
             landing(16, "aaa111", repo="o/elsewhere"),
         ]
         replies = {
-            REPOS_READ: viewer(repo_node()),
+            **installed(repo_node()),
             "since=2026-10-19T12:00:00+00:00": history(
                 commit('Revert "fix"\n\nThis reverts commit abc123.'),
                 commit('Revert "feat" (#20)', "revert-14-backlog-agent/o-r-2-build"),
@@ -4236,7 +4247,7 @@ class CollectTest(unittest.TestCase):
 
     def test_a_revert_past_the_first_hundred_commits_still_pauses(self):
         replies = {
-            REPOS_READ: viewer(repo_node()),
+            **installed(repo_node()),
             HISTORY_READ: history(*[commit("feat: n")] * 100)
             + history(commit("This reverts commit abc123.")),
         }
@@ -4253,7 +4264,7 @@ class CollectTest(unittest.TestCase):
         for name, (merge_commit, reverts, expected) in cases.items():
             with self.subTest(name):
                 replies = {
-                    REPOS_READ: viewer(repo_node()),
+                    **installed(repo_node()),
                     PR_READ: [pull(state="MERGED", mergeCommit=merge_commit)],
                     HISTORY_READ: history(
                         commit(f'Revert "fix (#12)"\n\nThis reverts commit {reverts}.')
@@ -4265,7 +4276,7 @@ class CollectTest(unittest.TestCase):
     def test_a_landing_already_reverted_is_not_looked_for_again(self):
         old = landing(12, "abc123", at="2026-09-01T12:00:00+00:00")
         replies = {
-            REPOS_READ: viewer(repo_node()),
+            **installed(repo_node()),
             HISTORY_READ: history(commit("This reverts commit abc123.")),
         }
         for name, paused in [("still paused", True), ("pause lifted", False)]:
@@ -4276,8 +4287,20 @@ class CollectTest(unittest.TestCase):
                 (read,) = [c for c in calls if HISTORY_READ in c]
                 self.assertIn("since=2026-10-20T12:00:00+00:00", read)
 
+    def test_collect_reads_the_installations_unarchived_repos_and_its_owner(self):
+        replies = installed(
+            repo_node("jakob1379/x"), archived=[repo_node("jakob1379/old")]
+        )
+        snapshot, calls = collected(replies)
+        self.assertEqual(
+            (snapshot["owner"], [r["repo"] for r in snapshot["repos"]]),
+            ("jakob1379", ["jakob1379/x"]),
+        )
+        (read,) = [c for c in calls if REPOS_READ in c]
+        self.assertNotIn("jakob1379/old", read)
+
     def test_a_repo_without_a_landing_costs_no_history_read(self):
-        replies = {REPOS_READ: viewer(repo_node("o/r"), repo_node("o/quiet"))}
+        replies = {**installed(repo_node("o/r"), repo_node("o/quiet"))}
         for args in ((), ([landing(16, "aaa111", repo="o/elsewhere")],)):
             snapshot, calls = collected(replies, *args)
             self.assertEqual([r["reverted"] for r in snapshot["repos"]], [[], []])
@@ -4285,7 +4308,7 @@ class CollectTest(unittest.TestCase):
 
     def test_the_collect_command_reads_the_landings_from_the_ledger(self):
         replies = {
-            REPOS_READ: viewer(repo_node()),
+            **installed(repo_node()),
             HISTORY_READ: history(commit("This reverts commit abc123.")),
         }
         patched, _ = fake_gh(replies)
@@ -4321,7 +4344,7 @@ class CollectTest(unittest.TestCase):
                 ]
             },
         }
-        snapshot, _ = collected({REPOS_READ: viewer(repo_node(issues=[node]))})
+        snapshot, _ = collected({**installed(repo_node(issues=[node]))})
         info = card(
             1,
             "Needs info",
