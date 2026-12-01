@@ -437,8 +437,11 @@ Never close, edit or relabel the issue; the card's move does the rest.
    in your comment. Reproduce and diagnose before proposing anything. For a bug,
    follow `mattpocock-skills:diagnosing-bugs` in `$CLONE`; the feedback loop is
    a command that shows the reported behaviour. For a feature, find the code it
-   would change. Base what you post on how the code behaves, not on the issue's
-   wording.
+   would change. To see how a third-party tool works, read its source with
+   `gh api repos/<owner>/<repo>/contents/<path> -H 'Accept: application/vnd.github.raw'`:
+   the auto mode classifier refuses installing it (`npm i`) during triage as
+   "Undermining Oversight" (backlog-agent#7). Base what you post on how the code
+   behaves, not on the issue's wording.
 2. End with exactly one of these outcomes:
    - `fix-pending`: only when `origin` is `owner` or `finding`, the issue is a
      bug you reproduced, and the fix is small. Commit it with a test that failed
