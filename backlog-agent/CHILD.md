@@ -440,8 +440,13 @@ Never close, edit or relabel the issue; the card's move does the rest.
    would change. To see how a third-party tool works, read its source with
    `gh api repos/<owner>/<repo>/contents/<path> -H 'Accept: application/vnd.github.raw'`:
    the auto mode classifier refuses installing it (`npm i`) during triage as
-   "Undermining Oversight" (backlog-agent#7). Base what you post on how the code
-   behaves, not on the issue's wording.
+   "Undermining Oversight" (backlog-agent#7). To read a skill nix-config ships,
+   read the installed copy in `~/.claude/skills/<name>/` instead of building the
+   skills. It can lag nix-config's default branch, so compare each file you rely
+   on (`git hash-object <file>`) with
+   `gh api repos/jakob1379/nix-config/contents/dotfiles/skills/<name>/<path> --jq .sha`,
+   and name the `dotfiles/skills/` path in your comment. Base what you post on
+   how the code behaves, not on the issue's wording.
 2. End with exactly one of these outcomes:
    - `fix-pending`: only when `origin` is `owner` or `finding`, the issue is a
      bug you reproduced, and the fix is small. Commit it with a test that failed
