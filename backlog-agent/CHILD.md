@@ -165,6 +165,12 @@ other Dependabot PR when you add nothing to it (bank-focus#16).
 - **Auto-merge lane** needs all of these:
   - the task's `has_ci` is true
   - every required check is green on the final head commit
+  - those checks saw the current default branch: after `git fetch` in the clone,
+    `git merge-base --is-ancestor origin/<default> HEAD` succeeds, or the
+    ruleset sets `strict_required_status_checks_policy`. Otherwise run the
+    required checks locally on the PR merged into the current default branch,
+    and treat a failure as **Red**. waytorandr's ruleset isn't strict: #131's
+    `check` finished before #130 merged, and #132 ran `just ci` on that merge
   - your commits change only dependency declarations (the dependency sections of
     `pyproject.toml`, `package.json`, `flake.nix`, `Cargo.toml`, `go.mod`, …)
     and lockfiles
