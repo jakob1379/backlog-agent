@@ -838,28 +838,29 @@ whether work is moving.
   missing on 2026-11-30, when `apply` moved JGA-308 for backlog-agent#5 and
   created JGA-309 for its pull request #6, both without it, and on 2026-12-01,
   when `apply` moved JGA-311 for backlog-agent#7 to In Progress and then Needs
-  approval without it. The same happened on 2026-11-30 for
-  `backlog-agent-land-test`, a public throwaway repo the owner made on
-  2026-11-28 with the land topic for a live test of the land gate: `apply`
-  created JGA-307 for its #8 without `repo: backlog-agent-land-test`, and the
-  sync had made no card for #8 in the two days since it was filed, so the repo
-  looks unlinked. One-way only governs where issues are created: updates to a
-  synced issue are meant to go both ways, so a card the sync made, moved to Done
-  or Canceled, should close its GitHub issue, and comments in its synced thread
-  should reach GitHub. Neither has been seen yet. Closing a card has not closed
-  its issue so far: on 2026-11-23 `apply` moved the cards for homelab#3 and
-  jakob1379.github.io#6 to Canceled and both issues stayed open, so a
-  not-actionable issue stays open on GitHub until the owner closes it. The sync
-  makes no cards for issues that existed before a repo was linked, which is why
-  `plan` creates them. Linear also posts link-back comments on GitHub issues in
-  private repos; they are not the owner's, so the trust rule ignores them. Still
-  unverified: how the sync's own moves appear in a card's history, and whether
-  closing a GitHub issue moves its card to Done. By 2026-11-23 the sync had made
-  no card and no move on JGA. It made its first on 2026-11-26: AMAS#4, #5 and
-  #6, filed by a scan at 20:05, had cards (JGA-294 to JGA-296) by the 20:52 run,
-  inside the hour in which `plan` creates none. They sat in Backlog with neither
-  `kind: backlog` nor `repo: AMAS`, so `plan` added both. So the sync's cards
-  land in Backlog unlabelled, and the next `plan` labels them like its own.
+  approval without it, and on 2026-12-02, when the runs kept re-sending those
+  moves. The same happened on 2026-11-30 for `backlog-agent-land-test`, a public
+  throwaway repo the owner made on 2026-11-28 with the land topic for a live
+  test of the land gate: `apply` created JGA-307 for its #8 without
+  `repo: backlog-agent-land-test`, and the sync had made no card for #8 in the
+  two days since it was filed, so the repo looks unlinked. One-way only governs
+  where issues are created: updates to a synced issue are meant to go both ways,
+  so a card the sync made, moved to Done or Canceled, should close its GitHub
+  issue, and comments in its synced thread should reach GitHub. Neither has been
+  seen yet. Closing a card has not closed its issue so far: on 2026-11-23
+  `apply` moved the cards for homelab#3 and jakob1379.github.io#6 to Canceled
+  and both issues stayed open, so a not-actionable issue stays open on GitHub
+  until the owner closes it. The sync makes no cards for issues that existed
+  before a repo was linked, which is why `plan` creates them. Linear also posts
+  link-back comments on GitHub issues in private repos; they are not the
+  owner's, so the trust rule ignores them. Still unverified: how the sync's own
+  moves appear in a card's history, and whether closing a GitHub issue moves its
+  card to Done. By 2026-11-23 the sync had made no card and no move on JGA. It
+  made its first on 2026-11-26: AMAS#4, #5 and #6, filed by a scan at 20:05, had
+  cards (JGA-294 to JGA-296) by the 20:52 run, inside the hour in which `plan`
+  creates none. They sat in Backlog with neither `kind: backlog` nor
+  `repo: AMAS`, so `plan` added both. So the sync's cards land in Backlog
+  unlabelled, and the next `plan` labels them like its own.
 - **What the first live run showed (2026-11-23).** A label-only move sends the
   card's current status, and Linear records no status change for it: the 72
   relabelled cards show only the label change, so the agent does not become the
@@ -871,7 +872,7 @@ whether work is moving.
   only resends the card's current status: on 2026-11-30 the runs kept moving
   JGA-308 to Needs info and JGA-307 to Backlog, where both already were, for
   `repo: backlog-agent` and `repo: backlog-agent-land-test`, and on 2026-12-01
-  they still did.
+  and 2026-12-02 they still did, with JGA-311 kept in Needs approval.
 - **Linear's rate limit on links.** Linear allows 20 attachment links a minute
   and answers HTTP 429 past that. The first board sync on 2026-11-23 had 53
   creates and failed partway on it, so the Linear module now waits a minute on a
