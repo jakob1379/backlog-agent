@@ -265,7 +265,8 @@ means GitHub is still computing it, so query again a few seconds later.
 - **Green but not merged**: read `gh pr view <pr> --json autoMergeRequest`. A
   green Dependabot auto-merge workflow run doesn't mean auto-merge is on: its
   `Enable auto-merge` step is skipped for a null `update-type`, as on grouped uv
-  bumps (jakob1379.github.io#46).
+  bumps (jakob1379.github.io#46) and on bumps of a commit SHA, such as a pinned
+  GitHub Action or a flake input (waytorandr#126, #128 and #129).
   - Auto-merge on: comment `@dependabot rebase` once.
   - Auto-merge off, and the PR qualifies: enable it.
   - Auto-merge off, and the PR doesn't qualify: put it in the review lane.
