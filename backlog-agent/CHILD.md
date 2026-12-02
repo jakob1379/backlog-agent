@@ -145,7 +145,10 @@ and the vocabulary in
    `sens-o-matic.prefect.io`; the sandbox refuses it and nothing breaks, so
    don't declare it (#233). No workflow there reads `docker-compose.yml`, so a
    green `Test` checks nothing about an image bump in it; say so in the PR
-   comment (#232).
+   comment (#232). waytorandr's `just ci` is `check` plus `smoke-release`, and
+   from a cold store it runs past the 600 s timeout, mostly in `build-release`'s
+   `nix build`: run `just check` and `just smoke-release` under `nix develop -c`
+   as two foreground commands (#132).
 
 Done when: the clone exists and you can name the command that reproduces each
 required check.
