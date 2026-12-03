@@ -4360,7 +4360,8 @@ class CollectTest(unittest.TestCase):
         threads["o/r#7"] = {"ended": {**merged, "reason": "COMPLETED"}}
         still = {"data": {"repository": {"issueOrPullRequest": {"closed": False}}}}
         _, calls = collected({"closedAt": still, **replies}, (), threads)
-        self.assertEqual(len([c for c in calls if "closedAt" in c]), 2)
+        read = [c.rsplit("number=", 1)[1] for c in calls if "closedAt" in c]
+        self.assertEqual(read, ["6", "7"])
 
     def test_collect_reads_the_installations_unarchived_repos_and_its_owner(self):
         replies = installed(
