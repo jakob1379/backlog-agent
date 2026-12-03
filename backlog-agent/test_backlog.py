@@ -5,6 +5,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 import urllib.error
 from datetime import UTC, datetime, timedelta
@@ -683,6 +684,10 @@ class TriagePlanTest(unittest.TestCase):
         )
         self.assertEqual(
             plan(c, L, NOW)["card_ops"], [mv(1, "Needs approval"), mv(2, "In Review")]
+        )
+        self.assertEqual(
+            [L["tasks"][f"o/r#{n}:triage"]["status"] for n in (1, 2)],
+            ["needs-approval", "fix-pending"],
         )
 
     def test_an_owner_reply_after_the_agents_last_comment_retriages(self):
@@ -3099,15 +3104,33 @@ class ReviewFixTest(unittest.TestCase):
 SCRIPT = Path(__file__).with_name("backlog.py")
 
 
-def cli(ledger_path, *args):
-    env = {
+NO_COMMENTS = {
+    "data": {"repository": {"issueOrPullRequest": {"comments": {"nodes": []}}}}
+}
+GH_STUB = f"""#!/bin/sh
+[ "$2" = graphql ] && echo '{json.dumps(NO_COMMENTS)}' && exit
+echo "$@" >> "$(dirname "$0")/calls"
+echo '{{"id": 7}}'
+"""
+
+
+def cli_env(ledger_path):
+    stub = Path(ledger_path).with_name("bin")
+    stub.mkdir(exist_ok=True)
+    (stub / "gh").write_text(GH_STUB)
+    (stub / "gh").chmod(0o755)
+    return {
         **os.environ,
+        "PATH": f"{stub}{os.pathsep}{os.environ['PATH']}",
         "BACKLOG_LEDGER": str(ledger_path),
         "BACKLOG_WORK": str(Path(ledger_path).with_name("work")),
     }
+
+
+def cli(ledger_path, *args):
     return subprocess.run(
         [sys.executable, SCRIPT, *args],
-        env=env,
+        env=cli_env(ledger_path),
         capture_output=True,
         text=True,
         check=True,
@@ -3242,11 +3265,7 @@ class CliTest(unittest.TestCase):
     def test_start_rejects_a_key_that_is_not_claimed(self):
         with tempfile.TemporaryDirectory() as d:
             path = Path(d, "ledger.json")
-            env = {
-                **os.environ,
-                "BACKLOG_LEDGER": str(path),
-                "BACKLOG_WORK": str(Path(path).with_name("work")),
-            }
+            env = cli_env(path)
             r = subprocess.run(
                 [sys.executable, SCRIPT, "start", "o/r#1", "t"],
                 env=env,
@@ -3273,11 +3292,7 @@ class CliTest(unittest.TestCase):
             path, cpath = Path(d, "ledger.json"), Path(d, "c.json")
             # Many candidates make each plan slow enough for the runs to overlap.
             cpath.write_text(json.dumps(cands(repo(prs=[pr(n) for n in range(5000)]))))
-            env = {
-                **os.environ,
-                "BACKLOG_LEDGER": str(path),
-                "BACKLOG_WORK": str(Path(path).with_name("work")),
-            }
+            env = cli_env(path)
             procs = [
                 subprocess.Popen(
                     [sys.executable, SCRIPT, "plan", str(cpath), f"th{n}"],
@@ -3300,11 +3315,7 @@ class CliTest(unittest.TestCase):
             L = empty()
             start(L, "o/r#1", "t", NOW)
             path.write_text(json.dumps(L))
-            env = {
-                **os.environ,
-                "BACKLOG_LEDGER": str(path),
-                "BACKLOG_WORK": str(Path(path).with_name("work")),
-            }
+            env = cli_env(path)
             note = "it's $(rm -rf /) `x`"
             subprocess.run(
                 [sys.executable, SCRIPT, "finish", "o/r#1", "done", "-"],
@@ -3748,13 +3759,16 @@ REQUIRES_CI = [
 
 
 def fake_gh(replies):
-    replies = dict(replies)
     replies.setdefault("rules/branches", [])
     calls = []
 
     def answer(cmd, **_):
         line = " ".join(cmd)
-        calls.append(line)
+        calls.append(
+            " ".join(
+                Path(a[6:]).read_text() if a.startswith("body=@") else a for a in cmd
+            )
+        )
         for needle, reply in replies.items():
             if needle in line:
                 if isinstance(reply, list) and needle.startswith("-F number="):
@@ -4287,6 +4301,68 @@ class CollectTest(unittest.TestCase):
                 (read,) = [c for c in calls if HISTORY_READ in c]
                 self.assertIn("since=2026-10-20T12:00:00+00:00", read)
 
+    def test_threads_that_left_the_open_lists_are_read_for_how_they_ended(self):
+        def reply(**found):
+            found = {"closed": True, "closedAt": "2026-10-21T11:00:00Z", **found}
+            return {"data": {"repository": {"issueOrPullRequest": found}}}
+
+        def closed_by(closer):
+            return {"timelineItems": {"nodes": [{"closer": closer}]}}
+
+        merged = {"url": "https://github.com/o/r/pull/12", "mergeCommit": {"oid": "m9"}}
+        end = {"at": "2026-10-21T11:00:00Z", "reason": None, "pr": None, "sha": None}
+        by_pr = {"pr": merged["url"], "sha": "m9"}
+        gone = "gh: Could not resolve to an issue or pull request with the number of 5."
+        cases = {
+            "merged": (reply(**merged), {**end, **by_pr}),
+            "closed unmerged": (
+                reply(url=merged["url"], mergeCommit=None),
+                {**end, "pr": merged["url"]},
+            ),
+            "issue closed by a pull request": (
+                reply(stateReason="COMPLETED", **closed_by(merged)),
+                {**end, **by_pr, "reason": "COMPLETED"},
+            ),
+            "issue closed by hand": (
+                reply(stateReason="NOT_PLANNED", **closed_by(None)),
+                {**end, "reason": "NOT_PLANNED"},
+            ),
+            "issue closed by a bare commit": (
+                reply(stateReason="COMPLETED", **closed_by({})),
+                {**end, "reason": "COMPLETED"},
+            ),
+            "still open past the first page": (reply(closed=False), None),
+            "deleted": (gh_error(gone), {**end, "at": "1970-01-01T00:00:00+00:00"}),
+            "unreadable": (gh_error("HTTP 502"), None),
+        }
+        for name, (found, expected) in cases.items():
+            with self.subTest(name), mock.patch("sys.stderr", io.StringIO()):
+                snapshot, _ = collected(
+                    {"closedAt": found, **installed(repo_node())}, (), {"o/r#5": {}}
+                )
+                self.assertEqual(snapshot["ended"].get("o/r#5"), expected)
+
+    def test_only_threads_that_can_have_a_new_ending_are_read(self):
+        long_ago = {"at": "2026-01-01T00:00:00Z", "sha": None, "reason": None}
+        merged = {"at": datetime.now(UTC).isoformat(), "sha": "m9", "reason": None}
+        threads = {
+            "o/r#12": {},
+            "o/r#5": {"ended": merged},
+            "o/r#6": {"ended": long_ago},
+            "o/gone#1": {},
+        }
+        replies = installed(repo_node(prs=[pr_node(branch="x")]))
+        _, calls = collected(replies, (), threads)
+        self.assertEqual([c for c in calls if "closedAt" in c], [])
+
+        yesterday = (datetime.now(UTC) - timedelta(days=1)).isoformat()
+        threads["o/r#6"] = {"ended": {**long_ago, "at": yesterday}}
+        threads["o/r#7"] = {"ended": {**merged, "reason": "COMPLETED"}}
+        still = {"data": {"repository": {"issueOrPullRequest": {"closed": False}}}}
+        _, calls = collected({"closedAt": still, **replies}, (), threads)
+        read = [c.rsplit("number=", 1)[1] for c in calls if "closedAt" in c]
+        self.assertEqual(read, ["6", "7"])
+
     def test_collect_reads_the_installations_unarchived_repos_and_its_owner(self):
         replies = installed(
             repo_node("jakob1379/x"), archived=[repo_node("jakob1379/old")]
@@ -4439,7 +4515,9 @@ class LandCommandTest(unittest.TestCase):
         paths = [self.dir / n for n in ("ledger.json", "c.json", "plan.json")]
         for path, content in zip(paths, (L, c, decided)):
             path.write_text(json.dumps(content))
-        patched, self.calls = fake_gh({**GREEN_CHECKS, **replies})
+        patched, self.calls = fake_gh(
+            {"/comments": {"id": 7}, **GREEN_CHECKS, **replies}
+        )
         self.out = io.StringIO()
         with (
             patched,
@@ -4466,6 +4544,21 @@ class LandCommandTest(unittest.TestCase):
         merged = [int(c.split()[3]) for c in self.merges()]
         self.assertEqual(merged, [t["pr"] for t in out["landed"]])
         return merged, [t["why"] for t in out["refused"]]
+
+    def test_a_landed_pull_request_says_so_in_its_status_comment_right_away(self):
+        L = cleared()
+        runs = [status_run("review", "land", key=REVIEW)]
+        L["threads"] = {"o/r#12": {"comment": 7, "runs": runs, "report": None}}
+        self.land(
+            L, {PR_READ: [STILL_OPEN, NOW_MERGED], MERGE: "", "comments/7": {"id": 7}}
+        )
+        (edited,) = [c for c in self.calls if "PATCH repos/o/r/issues/comments/7" in c]
+        self.assertIn(
+            "**All review findings were answered. Landed as"
+            " [`m9`](https://github.com/o/r/commit/m9).**",
+            edited,
+        )
+        self.assertIn("rivet-happy.svg", edited)
 
     def test_a_merge_that_succeeds_is_recorded_with_its_merge_commit(self):
         out = self.land(cleared(), {PR_READ: [STILL_OPEN, NOW_MERGED], MERGE: ""})
@@ -4993,6 +5086,666 @@ class LandCommandTest(unittest.TestCase):
                 self.assertEqual(
                     (lands(result), why(result)), ([], [(12, "merge not made")])
                 )
+
+
+STATUS = backlog.STATUS_MARKER
+
+
+def status_run(kind, status, note="", attempt=1, key="o/r#5:triage"):
+    return {
+        "key": key,
+        "kind": kind,
+        "started": "2026-10-21T10:00:00+00:00",
+        "finished": None if status == "running" else "2026-10-21T10:30:00+00:00",
+        "status": status,
+        "note": note,
+        "attempt": attempt,
+    }
+
+
+def body_of(*runs, report=None):
+    return backlog.status_body(
+        {"comment": None, "runs": list(runs), "report": report}, NOW
+    )
+
+
+def raw_comment(body, at, author=OWNER):
+    return {
+        "author": {"login": author},
+        "createdAt": at,
+        "body": body,
+    }
+
+
+def raw_issue(*comments):
+    return {
+        "number": 5,
+        "title": "t",
+        "body": "b",
+        "createdAt": "2026-09-01T00:00:00Z",
+        "author": {"login": OWNER},
+        "labels": {"nodes": []},
+        "comments": {"nodes": list(comments)},
+    }
+
+
+class StatusCommentTest(unittest.TestCase):
+    def test_a_key_names_the_thread_its_status_comment_lives_on(self):
+        cases = {
+            "o/r#5:triage": ("o/r", 5, "triage"),
+            "o/r#5:build": ("o/r", 5, "build"),
+            "o/r#12:review": ("o/r", 12, "review"),
+            "o/r#7": ("o/r", 7, "pr"),
+            "o/r:fix-main": None,
+            "o/r:add-ci": None,
+            "o/r:scan": None,
+            "o/r:dep:pip:requests": None,
+        }
+        for key, expected in cases.items():
+            with self.subTest(key):
+                self.assertEqual(backlog.thread_for(key), expected)
+
+    def test_each_state_shows_its_badge_headline_move_and_progress(self):
+        pr_url = "https://github.com/o/r/pull/12"
+        cases = [
+            (
+                status_run("triage", "running"),
+                "probe-work",
+                "Probe is triaging this issue",
+                None,
+                "Triage ● → Approval ○ → Build ○ → Review ○ → Land ○",
+            ),
+            (
+                status_run("triage", "needs-approval"),
+                "probe-wait",
+                "Probe is waiting on you",
+                "drag the card to **Approved** in Linear",
+                "Triage ✓ → Approval ● → Build ○ → Review ○ → Land ○",
+            ),
+            (
+                status_run("triage", "needs-repro", "which version?"),
+                "probe-wait",
+                "Probe is waiting on you",
+                "Reply on this issue.",
+                "Triage ● → Approval ○ → Build ○ → Review ○ → Land ○",
+            ),
+            (
+                status_run("triage", "not-actionable", "duplicate of #3"),
+                "probe-happy",
+                "Done: duplicate of #3",
+                None,
+                "Triage ✓ → Approval ○ → Build ○ → Review ○ → Land ○",
+            ),
+            (
+                status_run("build", "running"),
+                "rivet-work",
+                "Rivet is building the approved plan",
+                None,
+                "Triage ✓ → Approval ✓ → Build ● → Review ○ → Land ○",
+            ),
+            (
+                status_run("build", "fix-pending", f"opened {pr_url}"),
+                "rivet-idle",
+                f"Rivet opened [a pull request]({pr_url}); progress continues there",
+                None,
+                "Triage ✓ → Approval ✓ → Build ✓ → Review ● → Land ○",
+            ),
+            (
+                status_run("build", "blocked", "tests need a database"),
+                "rivet-alarm",
+                "Rivet is blocked",
+                "tests need a database",
+                "Triage ✓ → Approval ✓ → Build ✗ → Review ○ → Land ○",
+            ),
+            (
+                status_run("build", "failed", "crashed"),
+                "rivet-idle",
+                "Rivet hit an error and is retrying next hour",
+                None,
+                "Triage ✓ → Approval ✓ → Build ● → Review ○ → Land ○",
+            ),
+            (
+                status_run("review", "no-land", f"not_trivial {HEAD}"),
+                "rivet-wait",
+                "Rivet is waiting on your review",
+                "Review the pull request.",
+                "Build ✓ → Review ● → Land ○",
+            ),
+            (
+                status_run("review", "land", f"clean {HEAD}"),
+                "rivet-wait",
+                "Rivet cleared this pull request to land",
+                "Lands no sooner than 2026-10-22 12:30 if the land gate still passes. To stop it: add the `agent:hold` label",
+                "Build ✓ → Review ✓ → Land ●",
+            ),
+            (
+                status_run("pr", "running"),
+                "patch-work",
+                "Patch is updating this pull request",
+                None,
+                "Update ● → Review ○ → Land ○",
+            ),
+            (
+                status_run("pr", "done", "rebased"),
+                "patch-happy",
+                "Done: rebased",
+                None,
+                "Update ✓ → Review ○ → Land ○",
+            ),
+        ]
+        for r, badge, headline, move, progress in cases:
+            with self.subTest(f"{r['kind']} {r['status']}"):
+                lines = body_of(r).splitlines()
+                self.assertEqual(lines[0], STATUS)
+                self.assertIn(f'src="{backlog.BADGE_URL}/{badge}.svg"', lines[1])
+                self.assertIn(f"**{headline}**", lines)
+                moves = [ln for ln in lines if ln.startswith("> **Your move:** ")]
+                if move:
+                    (said_,) = moves
+                    self.assertIn(move, said_)
+                else:
+                    self.assertEqual(moves, [])
+                self.assertIn(f"`{progress}`", lines)
+                self.assertIn('<br clear="left">', lines)
+                tries = "review round 1" if r["kind"] == "review" else "attempt 1 of 2"
+                self.assertTrue(
+                    lines[-1].startswith(f"<sub>Updated 2026-10-21 14:00 · {tries} ·")
+                )
+
+    def test_an_ended_thread_is_short_whatever_its_last_run_said(self):
+        pr_url = "https://github.com/o/r/pull/12"
+        landed = {"pr": pr_url, "sha": "c" * 40, "reason": None}
+        by_hand = {"pr": None, "sha": None, "reason": None}
+        commit_link = f"[`ccccccc`](https://github.com/o/r/commit/{'c' * 40})"
+        cases = [
+            ("review", "land", landed, "happy", f"Landed as {commit_link}."),
+            ("review", "no-land", landed, "happy", f"Landed as {commit_link}."),
+            ("review", "running", landed, "happy", f"Landed as {commit_link}."),
+            ("pr", "blocked", landed, "happy", f"Landed as {commit_link}."),
+            ("review", "no-land", by_hand, "idle", "Closed without merging."),
+            (
+                "build",
+                "fix-pending",
+                {**landed, "reason": "COMPLETED"},
+                "happy",
+                f"Done. Fixed by [#12]({pr_url}), landed as {commit_link}.",
+            ),
+            (
+                "triage",
+                "needs-approval",
+                {**by_hand, "reason": "NOT_PLANNED"},
+                "idle",
+                "Closed as not planned.",
+            ),
+            (
+                "triage",
+                "needs-repro",
+                {**by_hand, "reason": "COMPLETED"},
+                "happy",
+                "Closed as completed.",
+            ),
+        ]
+        for kind, status, end, robot, headline in cases:
+            with self.subTest(f"{kind} {status} {headline}"):
+                thread = {
+                    "comment": 7,
+                    "runs": [status_run(kind, status)],
+                    "report": "the report",
+                    "ended": {"at": "2026-10-21T11:00:00Z", **end},
+                }
+                body = backlog.status_body(thread, NOW)
+                answered = "All review findings were answered. " * (status == "land")
+                self.assertIn(f"**{answered}{headline}**", body.splitlines())
+                self.assertIn(f'-{robot}.svg"', body)
+                self.assertNotIn("Your move", body)
+                self.assertIn("<details><summary>Latest report</summary>", body)
+                self.assertEqual("Land ✓`" in body, bool(end["sha"]))
+
+    def test_a_verdict_the_land_gate_holds_asks_the_owner_to_merge(self):
+        thread = {
+            "comment": 7,
+            "runs": [status_run("review", "land", f"clean {HEAD}")],
+            "report": None,
+            "held": "shadow",
+        }
+        body = backlog.status_body(thread, NOW)
+        self.assertIn("**Rivet is waiting on your review**", body)
+        self.assertIn("merge it yourself: the land gate holds it (shadow).", body)
+        self.assertNotIn("Lands no sooner", body)
+
+    def test_the_report_and_history_sit_in_their_own_details(self):
+        report = "## Verdict\n**Feedback read to:** x\n"
+        body = body_of(
+            status_run("triage", "needs-approval", "plan\nposted"),
+            status_run("build", "fix-pending", "x" * 300, key="o/r#5:build"),
+            report=report,
+        )
+        self.assertTrue(body.startswith(STATUS))
+        self.assertIn(
+            "<details open><summary>Latest report</summary>\n\n## Verdict\n**Feedback read to:** x\n\n</details>",
+            body,
+        )
+        history = body.split("History (2 runs)</summary>\n\n")[1].split(
+            "\n\n</details>"
+        )[0]
+        first, second = history.splitlines()
+        self.assertEqual(
+            first, "- 10-21 12:00–12:30 triage: needs-approval — plan posted"
+        )
+        self.assertTrue(
+            second.startswith("- 10-21 12:00–12:30 build: fix-pending — xxx")
+        )
+        self.assertTrue(second.endswith("x…"))
+        self.assertIn("History (1 run)", body_of(status_run("pr", "running")))
+        self.assertNotIn("Latest report", body_of(status_run("pr", "running")))
+
+    def test_a_report_too_long_for_one_comment_is_cut(self):
+        body = body_of(status_run("review", "no-land"), report="y" * 100_000)
+        self.assertLess(len(body), 65_000)
+        self.assertIn("_Report cut to fit one comment._", body)
+        self.assertTrue(body.rstrip().endswith("this comment is edited in place</sub>"))
+
+    def test_a_status_comment_neither_is_nor_hides_the_owners_reply_on_an_issue(self):
+        agent = raw_comment(f"{backlog.AGENT_MARKER}\nplan", "2026-10-21T09:00:00Z")
+        status = raw_comment(
+            f"\n{STATUS}\nstatus", "2026-10-21T11:00:00Z", backlog.AGENT
+        )
+        record = backlog.issue_record(raw_issue(agent, status), OWNER)
+        self.assertFalse(backlog.owner_replied(record, [], OWNER))
+        reply = raw_comment("here is the repro", "2026-10-21T10:00:00Z")
+        record = backlog.issue_record(raw_issue(agent, reply, status), OWNER)
+        self.assertTrue(backlog.owner_replied(record, [], OWNER))
+
+    def test_a_status_comment_on_a_pull_request_is_never_feedback(self):
+        edited = "2026-10-21T13:00:00Z"
+        status = said(
+            AGENT, "2026-10-21T13:00:00Z", body=f"{STATUS}\nRivet", edited=edited
+        )
+        review = review_of(pull(comments=[status]))
+        self.assertEqual(
+            (review["feedback_at"], review["owner_feedback_at"], review["unresolved"]),
+            (None, None, 0),
+        )
+        fields = {
+            k: review[k] for k in ("feedback_at", "owner_feedback_at", "unresolved")
+        }
+        self.assertEqual(
+            rounds(plan(reviewable(agent_pr(**fields)), reviewed(), LATER)), []
+        )
+        self.assertEqual(
+            lands(plan(landable(agent_pr(**fields)), cleared(), DUE)), [12]
+        )
+        owner = review_of(pull(comments=[said(ME, edited)]))
+        fields = {
+            k: owner[k] for k in ("feedback_at", "owner_feedback_at", "unresolved")
+        }
+        self.assertEqual(
+            rounds(plan(reviewable(agent_pr(**fields)), reviewed(), LATER)),
+            [(REVIEW, 2)],
+        )
+        self.assertEqual(lands(plan(landable(agent_pr(**fields)), cleared(), DUE)), [])
+
+    def test_a_failed_github_call_prints_one_line_and_never_raises(self):
+        thread = {
+            "comment": None,
+            "runs": [status_run("pr", "running")],
+            "report": None,
+        }
+        for error in (
+            RuntimeError("gh api: HTTP 502\nbad gateway"),
+            FileNotFoundError("gh"),
+            ValueError("not json"),
+        ):
+            with (
+                self.subTest(repr(error)),
+                mock.patch.object(backlog, "gh", side_effect=error),
+                mock.patch("sys.stderr", new_callable=io.StringIO) as err,
+            ):
+                backlog.upsert_status("o/r", 7, thread, NOW)
+                (line,) = err.getvalue().splitlines()
+                self.assertTrue(
+                    line.startswith("status comment for o/r#7 not updated: ")
+                )
+
+    def test_a_comment_is_edited_by_id_and_posted_again_once_it_is_gone(self):
+        thread = {"comment": 3, "runs": [status_run("pr", "running")], "report": None}
+        patched, calls = fake_gh(
+            {
+                "graphql": NO_COMMENTS,
+                "comments/3": gh_error("gh: Not Found (HTTP 404)"),
+                "issues/7/comments": {"id": 9},
+            }
+        )
+        with patched:
+            backlog.upsert_status("o/r", 7, thread, NOW)
+        self.assertEqual(thread["comment"], 9)
+        self.assertEqual(
+            [c.split(" -F ")[0].split(" -f ")[0] for c in calls],
+            [
+                "gh api -X PATCH repos/o/r/issues/comments/3",
+                "gh api graphql",
+                "gh api repos/o/r/issues/7/comments",
+            ],
+        )
+        patched, calls = fake_gh({"comments/9": {"id": 9}})
+        with patched:
+            backlog.upsert_status("o/r", 7, thread, NOW)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(thread["comment"], 9)
+
+    def test_start_and_finish_post_then_edit_the_status_and_keep_the_report(self):
+        with tempfile.TemporaryDirectory() as d:
+            path, cpath = Path(d, "ledger.json"), Path(d, "c.json")
+            cpath.write_text(json.dumps(snap(backlog_repo(issue(5)), cards=[asked(5)])))
+            cli(path, "plan", str(cpath), "th")
+            cli(path, "start", "o/r#5:triage", "task-1")
+            report = Path(d, "work", "o-r-5-triage.report.md")
+            report.write_text("## Plan\nship it\n")
+            cli(path, "finish", "o/r#5:triage", "needs-approval", "plan posted")
+            thread = json.loads(path.read_text())["threads"]["o/r#5"]
+            self.assertEqual(thread["comment"], 7)
+            self.assertEqual(thread["report"], "## Plan\nship it\n")
+            self.assertEqual(
+                [(r["key"], r["status"], r["note"]) for r in thread["runs"]],
+                [("o/r#5:triage", "needs-approval", "plan posted")],
+            )
+            self.assertFalse(report.exists())
+            calls = Path(d, "bin", "calls").read_text().splitlines()
+            self.assertEqual(
+                [c.split(" -F ")[0] for c in calls],
+                [
+                    "api repos/o/r/issues/5/comments",
+                    "api -X PATCH repos/o/r/issues/comments/7",
+                ],
+            )
+
+    def test_a_failed_last_review_round_waits_on_the_owner_instead_of_retrying(self):
+        run = {**status_run("review", "failed", "crashed"), "attempt": 3}
+        body = body_of(run)
+        self.assertIn("Rivet is waiting on your review", body)
+        self.assertNotIn("retrying", body)
+
+    def test_a_report_cut_inside_a_code_block_closes_it(self):
+        report = "```\n" + "line\n" * 20000
+        body = body_of(status_run("triage", "needs-approval"), report=report)
+        self.assertLessEqual(len(body), backlog.COMMENT_LIMIT)
+        cut = body.split("<details open>")[1].split("_Report cut")[0]
+        self.assertEqual(cut.count("```") % 2, 0)
+
+    def test_a_task_released_before_it_started_posts_no_status(self):
+        with tempfile.TemporaryDirectory() as d:
+            path, cpath = Path(d, "ledger.json"), Path(d, "c.json")
+            cpath.write_text(json.dumps(snap(backlog_repo(issue(5)), cards=[asked(5)])))
+            cli(path, "plan", str(cpath), "th")
+            cli(path, "finish", "o/r#5:triage", "failed", "card moves not applied")
+            self.assertNotIn("threads", json.loads(path.read_text()))
+            self.assertFalse(Path(d, "bin", "calls").exists())
+
+    def test_a_report_that_is_not_a_file_never_loses_the_finish(self):
+        with tempfile.TemporaryDirectory() as d:
+            path, cpath = Path(d, "ledger.json"), Path(d, "c.json")
+            cpath.write_text(json.dumps(snap(backlog_repo(issue(5)), cards=[asked(5)])))
+            cli(path, "plan", str(cpath), "th")
+            cli(path, "start", "o/r#5:triage", "task-1")
+            Path(d, "secret").write_text("TOKEN-abc")
+            Path(d, "work", "o-r-5-triage.report.md").symlink_to(Path(d, "secret"))
+            cli(path, "finish", "o/r#5:triage", "needs-approval", "plan posted")
+            ledger = json.loads(path.read_text())
+            self.assertEqual(
+                ledger["tasks"]["o/r#5:triage"]["status"], "needs-approval"
+            )
+            self.assertIsNone(ledger["threads"]["o/r#5"]["report"])
+            report = Path(d, "work", "o-r-5-triage.report.md")
+            os.link(Path(d, "secret"), report)
+            backlog.track_run(ledger, "o/r#5:triage", Path(d, "work"))
+            self.assertIsNone(ledger["threads"]["o/r#5"]["report"])
+            report.unlink(missing_ok=True)
+            report.mkdir()
+            with mock.patch("sys.stderr", new_callable=io.StringIO):
+                backlog.track_run(ledger, "o/r#5:triage", Path(d, "work"))
+
+    def test_the_ledger_lock_is_free_while_the_status_comment_is_written(self):
+        with tempfile.TemporaryDirectory() as d:
+            path, cpath = Path(d, "ledger.json"), Path(d, "c.json")
+            cpath.write_text(json.dumps(snap(backlog_repo(issue(5)), cards=[asked(5)])))
+            cli(path, "plan", str(cpath), "th")
+            env = cli_env(path)
+            gh = Path(d, "bin", "gh")
+            gh.write_text(
+                f"#!{sys.executable}\n"
+                "import fcntl, sys\n"
+                f"if 'graphql' in sys.argv: sys.exit(print({json.dumps(NO_COMMENTS)!r}))\n"
+                f"f = open({str(path.with_suffix('.lock'))!r}, 'a')\n"
+                "try:\n"
+                "    fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)\n"
+                "    said = 'free'\n"
+                "except OSError:\n"
+                "    said = 'locked'\n"
+                f"open({str(Path(d, 'bin', 'calls'))!r}, 'a').write(said + '\\n')\n"
+                "print('{\"id\": 7}')\n"
+            )
+            subprocess.run(
+                [sys.executable, SCRIPT, "start", "o/r#5:triage", "task-1"],
+                env=env,
+                check=True,
+                capture_output=True,
+            )
+            self.assertEqual(Path(d, "bin", "calls").read_text(), "free\n")
+            self.assertEqual(
+                json.loads(path.read_text())["threads"]["o/r#5"]["comment"], 7
+            )
+
+    def test_a_finish_during_starts_post_edits_the_same_comment(self):
+        with tempfile.TemporaryDirectory() as d:
+            path, cpath = Path(d, "ledger.json"), Path(d, "c.json")
+            cpath.write_text(json.dumps(snap(backlog_repo(issue(5)), cards=[asked(5)])))
+            cli(path, "plan", str(cpath), "th")
+            env = cli_env(path)
+            calls, first, done = Path(d, "calls"), Path(d, "first"), Path(d, "done")
+            finish = [sys.executable, str(SCRIPT), "finish", "o/r#5:triage"]
+            Path(d, "bin", "gh").write_text(
+                f"#!{sys.executable}\n"
+                "import os, subprocess, sys, time\n"
+                f"if 'graphql' in sys.argv: sys.exit(print({json.dumps(NO_COMMENTS)!r}))\n"
+                "body = open([a for a in sys.argv if a.startswith('body=@')][0][6:]).read()\n"
+                "head = [ln for ln in body.splitlines() if ln.startswith('**')][0]\n"
+                f"with open({str(calls)!r}, 'a') as f:\n"
+                "    f.write(' '.join(x for x in sys.argv[1:] if not x.startswith('body=')) + ' | ' + head + '\\n')\n"
+                f"if not os.path.exists({str(first)!r}):\n"
+                f"    open({str(first)!r}, 'w').close()\n"
+                f"    cmd = {finish!r} + ['needs-approval', 'plan posted']\n"
+                "    subprocess.Popen(['sh', '-c', '\"$@\"; touch ' + "
+                f"{str(done)!r}, 'sh', *cmd], start_new_session=True,\n"
+                "    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n"
+                "    time.sleep(1)\n"
+                "    print('{\"id\": 7}')\n"
+                "else:\n"
+                "    print('{\"id\": 8}')\n"
+            )
+            subprocess.run(
+                [sys.executable, SCRIPT, "start", "o/r#5:triage", "task-1"],
+                env=env,
+                check=True,
+                capture_output=True,
+            )
+            for _ in range(200):
+                if done.exists():
+                    break
+                time.sleep(0.1)
+            said = calls.read_text().splitlines()
+            self.assertEqual(
+                [ln.split(" | ")[0] for ln in said],
+                [
+                    "api repos/o/r/issues/5/comments -F",
+                    "api -X PATCH repos/o/r/issues/comments/7 -F",
+                ],
+            )
+            self.assertTrue(said[-1].endswith("**Probe is waiting on you**"))
+            self.assertEqual(
+                json.loads(path.read_text())["threads"]["o/r#5"]["comment"], 7
+            )
+
+    def test_a_report_stays_until_the_finish_is_saved(self):
+        with tempfile.TemporaryDirectory() as d:
+            path, cpath = Path(d, "ledger.json"), Path(d, "c.json")
+            cpath.write_text(json.dumps(snap(backlog_repo(issue(5)), cards=[asked(5)])))
+            cli(path, "plan", str(cpath), "th")
+            cli(path, "start", "o/r#5:triage", "task-1")
+            report = Path(d, "work", "o-r-5-triage.report.md")
+            report.write_text("## Plan\n")
+            argv = ["backlog.py", "finish", "o/r#5:triage", "needs-approval", "x"]
+            with (
+                mock.patch.object(backlog, "LEDGER", path),
+                mock.patch.object(backlog, "WORK", Path(d, "work")),
+                mock.patch.object(backlog, "save_ledger", side_effect=OSError("full")),
+                mock.patch.object(sys, "argv", argv),
+                mock.patch("sys.stdout", new_callable=io.StringIO),
+                self.assertRaises(OSError),
+            ):
+                backlog.main()
+            self.assertTrue(report.exists())
+
+    def test_a_huge_report_is_read_only_as_far_as_a_comment_can_show(self):
+        with tempfile.TemporaryDirectory() as d:
+            path, cpath = Path(d, "ledger.json"), Path(d, "c.json")
+            cpath.write_text(json.dumps(snap(backlog_repo(issue(5)), cards=[asked(5)])))
+            cli(path, "plan", str(cpath), "th")
+            cli(path, "start", "o/r#5:triage", "task-1")
+            Path(d, "work", "o-r-5-triage.report.md").write_text("x" * 2_000_000)
+            cli(path, "finish", "o/r#5:triage", "needs-approval", "x")
+            report = json.loads(path.read_text())["threads"]["o/r#5"]["report"]
+            self.assertEqual(len(report), 4 * backlog.COMMENT_LIMIT)
+
+    def test_an_unclosed_fence_of_any_kind_is_closed_before_the_history(self):
+        for report in (
+            "~~~~python\ncode",
+            "````\nx\n```\nstill code",
+            "```\n" + "y\n" * 70000,
+            "```lang`bad\n~~~\ncontent",
+        ):
+            with self.subTest(report[:12]):
+                body = body_of(status_run("triage", "needs-approval"), report=report)
+                inside = body.split("<details open>")[1].split("</details>")[0]
+                fences = [
+                    ln for ln in inside.splitlines() if ln.startswith(("```", "~~~"))
+                ]
+                opener = report.split("\n")[0].removesuffix("python")
+                self.assertEqual(fences[-1], "~~~" if "`bad" in opener else opener)
+                self.assertLessEqual(len(body), backlog.COMMENT_LIMIT)
+
+    def test_a_snapshot_taken_before_the_landing_does_not_reopen_the_thread(self):
+        end = {"at": NOW.isoformat(), "reason": None, "pr": "u", "sha": "m9"}
+        for minutes, kept in ((-5, end), (5, None)):
+            with self.subTest(minutes):
+                L = empty()
+                L["threads"] = {"o/r#12": {"runs": [], "ended": end}}
+                c = reviewable()
+                c["generated"] = (NOW + timedelta(minutes=minutes)).isoformat()
+                plan(c, L, NOW)
+                self.assertEqual(L["threads"]["o/r#12"]["ended"], kept)
+
+    def test_plan_blocking_a_finished_task_updates_its_status(self):
+        with tempfile.TemporaryDirectory() as d:
+            path, cpath = Path(d, "ledger.json"), Path(d, "c.json")
+            cpath.write_text(json.dumps(cands(repo(prs=[pr(1)]))))
+            cli(path, "plan", str(cpath), "th")
+            cli(path, "start", "o/r#1", "task-1")
+            cli(path, "finish", "o/r#1", "done", "rebased")
+            ledger = json.loads(path.read_text())
+            ledger["tasks"]["o/r#1"]["finished"] = "2026-01-01T00:00:00+00:00"
+            path.write_text(json.dumps(ledger))
+            cli(path, "plan", str(cpath), "th")
+            thread = json.loads(path.read_text())["threads"]["o/r#1"]
+            self.assertEqual(
+                (thread["runs"][-1]["status"], thread["runs"][-1]["note"]),
+                ("blocked", backlog.STALE_NOTE),
+            )
+            calls = Path(d, "bin", "calls").read_text().splitlines()
+            self.assertEqual(
+                calls[-1].split(" -F ")[0], "api -X PATCH repos/o/r/issues/comments/7"
+            )
+
+    def test_a_long_history_still_fits_one_comment(self):
+        runs = [
+            {**status_run("review", "no-land", "x" * 300), "attempt": i}
+            for i in range(2000)
+        ]
+        body = body_of(*runs, report="r" * 70000)
+        self.assertLessEqual(len(body), backlog.COMMENT_LIMIT)
+        self.assertIn("History (2000 runs)", body)
+
+    def test_a_new_status_comment_is_posted_once_even_when_github_errs(self):
+        thread = {
+            "comment": None,
+            "runs": [status_run("pr", "running")],
+            "report": None,
+        }
+        patched, calls = fake_gh(
+            {"graphql": NO_COMMENTS, "issues/7/comments": gh_error("gh: HTTP 502")}
+        )
+        with patched, mock.patch("sys.stderr", new_callable=io.StringIO):
+            self.assertFalse(backlog.upsert_status("o/r", 7, thread, NOW))
+        self.assertEqual(len([c for c in calls if "issues/7/comments" in c]), 1)
+
+    def test_a_comment_whose_creation_reply_was_lost_is_found_and_edited(self):
+        def found(*comments):
+            nodes = [
+                {"databaseId": i, "author": {"login": who}, "body": body}
+                for i, who, body in comments
+            ]
+            return {
+                "data": {
+                    "repository": {
+                        "issueOrPullRequest": {"comments": {"nodes": nodes}}
+                    },
+                }
+            }
+
+        cases = [
+            (
+                found((5, backlog.AGENT, f"{STATUS}\nold"), (6, "intruder", STATUS)),
+                {"comments/5": {"id": 5}},
+                "gh api -X PATCH repos/o/r/issues/comments/5",
+                5,
+            ),
+            (
+                found((6, "intruder", STATUS), (8, backlog.AGENT, "a plain reply")),
+                {"issues/7/comments": {"id": 9}},
+                "gh api repos/o/r/issues/7/comments",
+                9,
+            ),
+        ]
+        for reply, more, write, kept in cases:
+            with self.subTest(write):
+                thread = {
+                    "comment": None,
+                    "runs": [status_run("pr", "running")],
+                    "report": None,
+                }
+                patched, calls = fake_gh({"graphql": reply, **more})
+                with patched:
+                    backlog.upsert_status("o/r", 7, thread, NOW)
+                self.assertEqual(
+                    [c.split(" -F ")[0].split(" -f ")[0] for c in calls],
+                    ["gh api graphql", write],
+                )
+                self.assertEqual(thread["comment"], kept)
+
+    def test_a_long_unclosed_fence_still_fits_one_comment(self):
+        report = "`" * 3000 + "\n" + "x\n" * 40000
+        body = body_of(status_run("triage", "needs-approval"), report=report)
+        self.assertLessEqual(len(body), backlog.COMMENT_LIMIT)
+        self.assertIn("\n" + "`" * 3000 + "\n", body.split("<details open>")[1])
+
+    def test_plan_drops_a_report_left_by_an_earlier_run(self):
+        with tempfile.TemporaryDirectory() as d:
+            path, cpath = Path(d, "ledger.json"), Path(d, "c.json")
+            cpath.write_text(json.dumps(snap(backlog_repo(issue(5)), cards=[asked(5)])))
+            stale = Path(d, "work", "o-r-5-triage.report.md")
+            stale.parent.mkdir()
+            stale.write_text("old run")
+            cli(path, "plan", str(cpath), "th")
+            self.assertFalse(stale.exists())
 
 
 if __name__ == "__main__":

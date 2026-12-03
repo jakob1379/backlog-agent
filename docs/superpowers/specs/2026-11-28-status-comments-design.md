@@ -1,0 +1,132 @@
+# Status comments
+
+## Intent
+
+Each issue or pull request a child works on gets one comment that the agent
+edits in place, like CodeRabbit and cubic do. It shows which scrubber is on the
+thread, its state as the animated README robot, what the owner must do next, how
+far the card has come, and the latest report. One comment that changes instead
+of many new ones keeps threads quiet and makes "what is going on here?"
+answerable at a glance.
+
+## Goals
+
+- One status comment per thread, created on the first run, edited after.
+- The robot and state come from `docs/readme/generate.py`, so the README art and
+  the comments stay one set.
+- The review verdict moves into the status comment, which removes up to three
+  comments per pull request.
+
+## Non-goals
+
+- Status for tasks without a thread (`alert`, `fix-main`, `add-ci`, `scan`).
+  Their pull requests get one once a review run or a later task touches them.
+- Progress inside a run. The comment changes when a run starts and ends.
+- Linear. The card already shows its lane.
+
+## Anti-goals
+
+- No rule may read the status comment as input, apart from the review run
+  reading its own `**Feedback read to:**` line. Its text is the agent's, posted
+  as the agent's App, so it never counts as the owner's word.
+- The plan stays its own comment that is never edited. The owner approves that
+  exact text and `build` builds it.
+- A failed GitHub call never fails `start`, `finish` or `land`. The ledger is
+  the record; the comment is a view of it.
+
+## Approaches
+
+1. **`backlog.py` writes the comment, children hand it a report file.** Picked.
+   The state, progress line, "Your move" and history are decided by code that
+   has tests, and the model only writes prose it already writes.
+2. Children post and edit the comment themselves. Finer progress, but every
+   child spends turns on it and the format drifts.
+3. `backlog.py` alone, from the `RESULT` line. Too little to fill the details.
+
+## Design
+
+**Marker.** The comment starts with `<!-- backlog-agent:status -->`
+(`STATUS_MARKER`). It does not start with `AGENT_MARKER`. `collect` leaves it
+out of an issue's comments, so it never counts as an answer to the owner, and
+the child's `jq` filters leave it out of what a run reads.
+
+**Thread for a key.**
+
+| Key                   | Thread    | Scrubber | Progress line                             |
+| --------------------- | --------- | -------- | ----------------------------------------- |
+| `repo#N:triage`       | issue `N` | Probe    | Triage → Approval → Build → Review → Land |
+| `repo#N:build`        | issue `N` | Rivet    | same                                      |
+| `repo#N:review`       | PR `N`    | Rivet    | Build → Review → Land                     |
+| `repo#N` (dependency) | PR `N`    | Patch    | Update → Review → Land                    |
+| anything else         | none      |          |                                           |
+
+**State.** `running` → working. `needs-approval`, `needs-repro`,
+`unable-to-fix`, `no-land`, `land` → waiting on the owner (a `land` verdict
+reads "lands no sooner than <finished + LAND_DELAY> if the land gate still
+passes", with how to stop it, or asks the owner to merge when `plan` finds that
+the land gate holds it for anything but time, the daily limit or a pending
+default branch). A review that fails its last round waits on the owner too,
+since no review run follows. `fix-pending` → idle: the comment points to the
+pull request, where progress continues. `not-actionable` and `done` → clean.
+`blocked` → blocked, with its note as the owner's move. `failed` that will retry
+→ idle, "retrying next hour".
+
+**Ending.** Once its issue or pull request is closed, the comment says only how
+it ended, whatever the last run said: landed, fixed by a pull request, or closed
+without one. The report folds away and "Your move" goes. `land` records the
+ending of a PR it merges. For every other thread that left the open lists,
+`collect` asks GitHub and `plan` records the answer, so a merge by the owner
+shows within the hour, and an issue shows its PR's landing. A merged pull
+request is final; any other ending is read again for a week, since an issue can
+be reopened, and an open thread has none.
+
+The comment changes at `start`, `finish`, `land`, at an ending, and when `plan`
+changes a finished task's status or the land gate's reason. History keeps the
+last 50 runs, so the comment always fits GitHub's limit.
+
+**Badges.** `generate.py` also writes
+`docs/readme/badges/<scrubber>-<state>.svg` for Patch, Probe and Rivet, the
+scrubbers that own a thread, and `idle`, `work`, `wait`, `happy`, `alarm`.
+Comments embed them from
+`https://raw.githubusercontent.com/jakob1379/backlog-agent/main/docs/readme/badges/`
+(the repo is public and raw serves `image/svg+xml`).
+
+**Report file.** Before its `RESULT` line a child writes markdown to
+`work/<slug>.report.md` (`slug` as for the lockfile). `finish` reads it, keeps
+it as the thread's latest report and deletes the file. No file keeps the
+previous report. A review run's report is the verdict comment it used to post,
+`**Feedback read to:**` included.
+
+**Ledger.** `ledger["threads"]["<repo>#<n>"]` holds `comment` (its id), `runs`
+(key, kind, started, finished, status, note), `report`, `ended` (how the issue
+or pull request was closed), `held` (why the land gate holds its verdict) and
+`unsent`.
+
+**Writes.** `start`, `finish` and `land` update the thread under the ledger
+lock, then release it and upsert the comment: PATCH by id, POST when there is no
+id or the PATCH 404s. Upserts take a separate status lock and render from the
+ledger's latest state, so overlapping runs on one thread edit one comment in
+order. A change sets `unsent` in the same save, and only a successful write of
+that same state clears it, so after a failure or a crash the next command that
+changes the ledger tries again. A 404 or 410 ends the attempts. With no id, or
+an id that 404s, the upsert first looks for the App's status comment among the
+thread's last 100 comments, since an earlier run may have posted it and never
+learned its id. It posts only when there is none, and tries that once. A failure
+prints one line to stderr and moves on. A report that is not a single-link
+regular file is skipped.
+
+**Layout.** Badge, a one-line headline, a "Your move" quote when waiting, the
+progress line in a code span, the latest report in an open `<details>`, history
+in a closed `<details>` with one line per run, and an "Updated" footer. GitHub
+strips colour, so state is carried by the badge and the words.
+
+**Tests.** `test_flows.py` runs the real commands against a fake GitHub and
+board and tries every order of child results, owner actions, GitHub failures and
+actions during a run, up to a depth. A thread must never have more than one
+status comment, and after an hourly run in which GitHub answered, the comment
+must match what GitHub and the board say. `python3 test_flows.py issue 5 --pr`
+explores deeper than the suite does.
+
+## Left to the builder
+
+Exact wording of headlines, the `failed` idle text, and the history line format.
