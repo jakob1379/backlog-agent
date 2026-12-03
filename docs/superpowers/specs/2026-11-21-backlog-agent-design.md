@@ -2,7 +2,7 @@
 
 Date: 2026-11-21. Owner: jakob1379. Supersedes the phased design of 2026-10-20,
 which stays as the record of how dependency work was built. Vocabulary:
-`backlog-agent/GLOSSARY.md`. Decisions: `docs/adr/0001` to `docs/adr/0004`.
+`backlog-agent/GLOSSARY.md`. Decisions: `docs/adr/0001` to `docs/adr/0005`.
 
 ## Problem Statement
 
@@ -108,8 +108,8 @@ whether work is moving.
     that rejecting is as easy as approving.
 25. As the owner, I want only text I wrote to steer a run, and only that text or
     a review thread a bot opens on an agent pull request to start one, so that
-    an issue or comment from someone else can't steer an agent that holds my
-    GitHub token.
+    an issue or comment from someone else can't steer an agent that can write to
+    my repos.
 26. As the owner, I want issues opened by anyone else, including bots, to wait
     in Backlog until I move them, so that I decide what outside input the agent
     acts on.
@@ -243,12 +243,13 @@ whether work is moving.
     the 100 that `collect` reads. A scan entry that finished after the snapshot
     was taken waits for the next run's snapshot. No scan starts, and no
     remembered issue is forgotten, from a snapshot older than any scan's finish.
-  - **Whose issue.** An issue is a scan's when the owner is its author and its
-    body starts with the marker, or when the owner is its author and it was
-    created in that repo while a scan of it ran. The second rule covers a child
-    that forgot the marker; `plan` remembers those issues in the ledger
-    (`found`) while they are open. Such an issue never takes the new-owner-issue
-    path.
+  - **Whose issue.** An issue is a scan's when the agent's App is its author,
+    when the owner is its author and its body starts with the marker, or when
+    the owner is its author and it was created in that repo while a scan of it
+    ran. The last two cover issues filed while the agent still posted as the
+    owner (ADR 0005), the last one for a child that forgot the marker; `plan`
+    remembers those issues in the ledger (`found`) while they are open. Such an
+    issue never takes the new-owner-issue path.
   - **Findings record.** `finding_record` counts the landings in the ledger that
     are marked as a finding's, have a merge commit, were made in the last 60
     days (`LAND_RECORD`) and were made after the ledger's `findings_since`,
@@ -412,29 +413,29 @@ whether work is moving.
   answers the feedback, runs the converge review, pushes its fixes and ends with
   a verdict, land or no-land with one reason (ADR 0004). The verdict is one
   input to the land gate, and a review run never merges.
-  - **Agent pull request.** An open pull request whose author is the owner,
-    whose head branch is in the same repo and fully matches
+  - **Agent pull request.** An open pull request whose author is the agent's
+    App, whose head branch is in the same repo and fully matches
     `backlog-agent/.+-\d+-(build|triage)` (`AGENT_BRANCH`), and which links an
     issue. A build or triage branch ends in the issue number and its kind, so a
     dependency work branch for a package named `build` does not match. Only
-    these get review runs and only these can land. The agent posts with the
-    owner's token, so the author alone does not tell its pull requests from the
-    owner's own.
+    these get review runs and only these can land. One the owner opened on such
+    a branch is not an agent pull request.
   - **Feedback.** Text on a pull request that does not start with the agent's
     marker, once leading whitespace is stripped, and is one of two things. By
     the owner: a conversation comment, a review body or a review thread comment.
     By a bot, an author GitHub's GraphQL API types as `Bot`: the first comment
-    of a review thread, and nothing else. Anything else is not feedback: it
-    starts nothing, blocks nothing and never reaches a child. That covers every
-    other person, a bot's conversation comments and review bodies, and a bot's
-    replies inside a thread. Only its number can matter: a pull request with
-    more comments than one read holds has open feedback and does not land,
-    whoever wrote them. The owner's edit of their own comment counts as new
-    feedback from the time of the edit. A bot's edit does not. Every comment and
-    thread reply a child posts on a pull request starts with the marker, so the
-    agent's own text is never feedback. The one exception is a `@dependabot`
-    command on a Dependabot pull request, which stays the bare command: feedback
-    is read only on an agent pull request.
+    of a review thread, and nothing else. A thread the agent's App opens is
+    never feedback. Anything else is not feedback: it starts nothing, blocks
+    nothing and never reaches a child. That covers every other person, a bot's
+    conversation comments and review bodies, and a bot's replies inside a
+    thread. Only its number can matter: a pull request with more comments than
+    one read holds has open feedback and does not land, whoever wrote them. The
+    owner's edit of their own comment counts as new feedback from the time of
+    the edit. A bot's edit does not. Every comment and thread reply a child
+    posts on a pull request starts with the marker, so the agent's own text is
+    never feedback. The one exception is a `@dependabot` command on a Dependabot
+    pull request, which stays the bare command: feedback is read only on an
+    agent pull request.
   - **When.** A review run is due when the pull request has no review entry,
     when its entry failed, when its head commit is not the one the entry
     records, when feedback is newer than the entry's start, or when its required
@@ -506,7 +507,7 @@ whether work is moving.
   | 3   | it is open                                                                                                                                                          | `not open`                                                    |
   | 4   | its base is the repo's default branch                                                                                                                               | `base not the default branch`                                 |
   | 5   | it is not a draft and has neither the `agent:hold` nor the `agent:blocked` label                                                                                    | `held by the owner`                                           |
-  | 6   | every linked issue is open in the snapshot and written by the owner's account; a finding also needs the owner's go-ahead on its card, or the earned findings record | `issue not the owner's`                                       |
+  | 6   | every linked issue is open in the snapshot and opened by the owner or the App; a finding also needs the owner's go-ahead on its card, or the earned findings record | `issue not the owner's`                                       |
   | 7   | every linked issue has a card in In Review and no card in another open status                                                                                       | `card <status>`                                               |
   | 8   | no other open agent pull request shares a linked issue, and every repo's open pull requests were all read                                                           | `split across pull requests`, or `pull requests not all read` |
   | 9   | GitHub's `mergeStateStatus` is `CLEAN`                                                                                                                              | `merge state <state>`                                         |
@@ -528,48 +529,47 @@ whether work is moving.
   red job holds the pull request. Rule 4 holds a pull request whose base is
   missing or is another branch: a review run judged it against that base, while
   rule 11 and the pause after a revert read the default branch. Rule 6 counts a
-  finding, an issue a scan filed with the owner's account, like an issue the
-  owner wrote, on one more condition: an act by the owner in the history of a
-  card of that issue that is In Review. The owner's acts are three: approving
-  the plan, asking for the triage by moving the card to Needs triage, and moving
-  the card into In Review by hand. The gate reads them with `sponsor`, which
-  walks the card's history backwards from its newest move. The walk ends at the
-  first move by the owner: the owner acted when that move is to In Review,
-  Approved or Needs triage, and did not when it is to any other status. The walk
-  ends with no act at the first move by anyone who is neither the owner nor the
-  agent. It ends as the top-up's start at a move by the agent to Needs triage
-  from any status but Needs info, also when Linear names no status the card
-  left, and at any move by the agent out of Backlog. Linear merges moves that
-  one actor makes a few minutes apart into one row of history, so the top-up's
-  move to Needs triage and the moves after it can read as one move out of
-  Backlog. Any other move by the agent is skipped. That covers a triage the
-  owner asked for and the agent started again after the owner's reply, since the
-  agent's move from Needs info to Needs triage is skipped. A history with no
-  move by the owner has no act. Neither has a history that Linear cut short: a
-  card whose `history_cut` is true or missing has no act. Without an act the
-  pull request is held as `issue not the owner's`. So a finding does not land
-  when anyone else put its card in In Review, nor when the owner's newest move
-  took the card somewhere else. The one exception is a finding whose triage run
-  the ledger records with the origin `finding`: it passes with no act by the
-  owner when the walk reaches the top-up's start and every move in the card's
-  history is the agent's, and only while the findings record is still earned
-  when the gate runs, in `plan` and again in `land`. So a card the owner pulled
-  back, or that anyone else moved, does not land on the record. A revert between
-  the fix and the landing therefore holds the pull request as
-  `issue not the owner's`. An issue the owner wrote needs no such act. Rule 7
-  reads every card of a linked issue, before `plan` tidies the board, since an
-  issue can have two cards until `apply` drops one. The pull request is held
-  when the issue has no card in In Review, and when any of its cards is in an
-  open status other than In Review. `<status>` is the status of the card that
-  holds it. Rule 8 means a change split across several open pull requests waits
-  for the owner. It also holds every pull request, as
-  `pull requests not all read`, while a repo has more open pull requests than
-  the 50 `collect` reads, since a sibling could be past the cut. Rule 12 also
-  holds a pull request with feedback the read could not hold in one page: more
-  than 100 conversation comments, reviews or review threads, or a thread with
-  more than 100 comments. Such feedback counts as unresolved, and it is not
-  paged. Rule 17 holds a head commit the entry records as `offered` or as
-  `tried`.
+  finding, an issue a scan filed, like an issue the owner wrote, on one more
+  condition: an act by the owner in the history of a card of that issue that is
+  In Review. The owner's acts are three: approving the plan, asking for the
+  triage by moving the card to Needs triage, and moving the card into In Review
+  by hand. The gate reads them with `sponsor`, which walks the card's history
+  backwards from its newest move. The walk ends at the first move by the owner:
+  the owner acted when that move is to In Review, Approved or Needs triage, and
+  did not when it is to any other status. The walk ends with no act at the first
+  move by anyone who is neither the owner nor the agent. It ends as the top-up's
+  start at a move by the agent to Needs triage from any status but Needs info,
+  also when Linear names no status the card left, and at any move by the agent
+  out of Backlog. Linear merges moves that one actor makes a few minutes apart
+  into one row of history, so the top-up's move to Needs triage and the moves
+  after it can read as one move out of Backlog. Any other move by the agent is
+  skipped. That covers a triage the owner asked for and the agent started again
+  after the owner's reply, since the agent's move from Needs info to Needs
+  triage is skipped. A history with no move by the owner has no act. Neither has
+  a history that Linear cut short: a card whose `history_cut` is true or missing
+  has no act. Without an act the pull request is held as
+  `issue not the owner's`. So a finding does not land when anyone else put its
+  card in In Review, nor when the owner's newest move took the card somewhere
+  else. The one exception is a finding whose triage run the ledger records with
+  the origin `finding`: it passes with no act by the owner when the walk reaches
+  the top-up's start and every move in the card's history is the agent's, and
+  only while the findings record is still earned when the gate runs, in `plan`
+  and again in `land`. So a card the owner pulled back, or that anyone else
+  moved, does not land on the record. A revert between the fix and the landing
+  therefore holds the pull request as `issue not the owner's`. An issue the
+  owner wrote needs no such act. Rule 7 reads every card of a linked issue,
+  before `plan` tidies the board, since an issue can have two cards until
+  `apply` drops one. The pull request is held when the issue has no card in In
+  Review, and when any of its cards is in an open status other than In Review.
+  `<status>` is the status of the card that holds it. Rule 8 means a change
+  split across several open pull requests waits for the owner. It also holds
+  every pull request, as `pull requests not all read`, while a repo has more
+  open pull requests than the 50 `collect` reads, since a sibling could be past
+  the cut. Rule 12 also holds a pull request with feedback the read could not
+  hold in one page: more than 100 conversation comments, reviews or review
+  threads, or a thread with more than 100 comments. Such feedback counts as
+  unresolved, and it is not paged. Rule 17 holds a head commit the entry records
+  as `offered` or as `tried`.
 
   - **Constants.** `REVIEW_ROUNDS` is 3, `REVIEW_QUIET` 30 minutes, `LAND_DELAY`
     24 hours, `LAND_MAX_FILES` 10, `LAND_MAX_LINES` 300, `LAND_DAILY_CAP` 3,
@@ -692,9 +692,7 @@ whether work is moving.
     review run answers it. A comment made while the last allowed review run is
     going starts no further run, so the pull request is held as `open feedback`
     until the owner comments again or merges it. The owner pauses a whole repo
-    by removing the topic. GitHub sends the owner no notice of the agent's
-    comments, since they share an account, so the run report is where a pending
-    landing shows.
+    by removing the topic. The run report shows each pending landing.
   - **Who may change it.** The dispatcher and the steward never loosen the land
     gate, the findings record or the verdict rubric. A change that would let
     more land is the owner's.
@@ -718,14 +716,15 @@ whether work is moving.
   covers older issues, unlinked repos and new repos. The hour gives the sync
   time to make its own card first.
 - **Linear access.** One module talks to Linear, through the GraphQL API and the
-  agent's own OAuth app's client ID and secret, stored next to the GitHub token
-  in `linear-client`. Each run asks Linear for a client-credentials token, which
-  acts as the app and lasts 30 days with no refresh token, so nothing has to be
-  renewed by hand. `collect` reads the board: cards, statuses, labels, each
-  card's linked issue or pull request, and its status history with who made each
-  move. Writes happen in a new step after `plan`, which applies the moves `plan`
-  decided. Only `backlog.py` makes writes. Children never get the Linear token.
-  Per ADR 0001, nothing else in the agent knows it is Linear.
+  agent's own OAuth app's client ID and secret, stored in
+  `~/.config/backlog-agent/linear-client`. Each run asks Linear for a
+  client-credentials token, which acts as the app and lasts 30 days with no
+  refresh token, so nothing has to be renewed by hand. `collect` reads the
+  board: cards, statuses, labels, each card's linked issue or pull request, and
+  its status history with who made each move. Writes happen in a new step after
+  `plan`, which applies the moves `plan` decided. Only `backlog.py` makes
+  writes. Children never get the Linear token. Per ADR 0001, nothing else in the
+  agent knows it is Linear.
 - **Linking a card to its issue.** Use the sync's link when there is one.
   Otherwise use the "Imported from <url>" footer of the August import. A card
   with neither is not touched.
@@ -811,9 +810,8 @@ whether work is moving.
 - Scanning forks, and writing on repos outside the scope.
 - A trained risk score and its percentiles: they need a population of diffs the
   owner's repos don't have.
-- A second GitHub identity, or an approving review as the verdict: GitHub
-  refuses an approval from a pull request's author, and the agent posts with the
-  owner's token.
+- An approving review as the verdict: GitHub refuses an approval from a pull
+  request's author, and the App is the author of every agent pull request.
 - A verdict from another model family.
 - An automatic track record before a repo's first landing. The owner's topic is
   that judgement.
@@ -824,10 +822,10 @@ whether work is moving.
 ## Further Notes
 
 - **Home.** On 2026-11-22 the agent moved from branch `feat/backlog-agent` of
-  `jakob1379/random` to its own private repo, `jakob1379/backlog-agent`, checked
-  out at `/home/jsg/Documents/jsg/backlog-agent`. It runs from `main` there.
-  Being a non-fork repo of the owner's, it is in scope for its own dependency
-  work and backlog triage.
+  `jakob1379/random` to its own repo, `jakob1379/backlog-agent` (public as of
+  2026-12-03), checked out at `/home/jsg/Documents/jsg/backlog-agent`. It runs
+  from `main` there. Being a non-fork repo of the owner's, it is in scope for
+  its own dependency work and backlog triage.
 - **Linear's GitHub Issues sync.** Ten repos with open issues were linked
   one-way to JGA on 2026-11-22, and the other 37 in-scope repos on 2026-11-23,
   so every repo in scope is linked. A repo created or opted in later needs
@@ -930,10 +928,11 @@ whether work is moving.
   The land gate checks protected paths instead, so a pull request that touches
   one waits for the owner's review. Dependency work's lane rule, which sends
   workflow and test-config edits to review, still applies.
-- Every child already holds the owner's GitHub token. The trust rule limits
-  whose text reaches a child. It does not limit what a steered child could do on
-  GitHub. A review child reads feedback and holds that token, which is why it
-  never merges and why code checks the land gate's rules.
+- Every child holds a GitHub token that can write to each repo the App is
+  installed on. The trust rule limits whose text reaches a child. It does not
+  limit what a steered child could do on GitHub. A review child reads feedback
+  and holds that token, which is why it never merges and why code checks the
+  land gate's rules.
 - **Review runs and the land gate (2026-11-27).** The agent's own runs have not
   used it yet: as of 2026-11-30 its ledger records no review run and no landing.
   On 2026-11-28, before #3 merged, the owner tested it live in

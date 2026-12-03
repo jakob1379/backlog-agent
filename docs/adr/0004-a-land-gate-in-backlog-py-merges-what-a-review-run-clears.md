@@ -15,6 +15,10 @@ by code, a delay in which the owner can stop the merge, a daily limit, a pause
 after a revert, and shadow verdicts that land nothing. We left out what needs a
 population of diffs: a trained risk score and its percentiles.
 
+This was decided while the agent posted with the owner's token. Since ADR 0005
+it posts as its own App, so what this record says about a shared token or
+account is no longer true.
+
 ## Considered Options
 
 - **Running GreenLight itself.** It has no reusable workflow, action or

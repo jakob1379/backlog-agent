@@ -12,6 +12,10 @@ shows the owner as the author. Without it, `plan` would send the issue straight
 to triage as a new issue by the owner, outside the top-up's limit, and a triage
 child would read the scanner's text as the owner's.
 
+Since ADR 0005 the agent posts as its own App, so `plan` knows its new issues by
+their author too. The marker still tells the ones filed before that apart from
+the owner's.
+
 ## Considered Options
 
 - **Cards with no issue.** A plan is a comment on an issue and a build run's
