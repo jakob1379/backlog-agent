@@ -209,7 +209,7 @@ def thread_for(key: str) -> tuple[str, int, str] | None:
 
 
 def thread_of(ledger: dict, repo: str, number: int) -> dict:
-    # shortcut: threads are never pruned, drop closed ones in plan once the ledger grows slow
+    # shortcut: threads are never pruned, drop ended ones in plan once the ledger grows slow
     return ledger.setdefault("threads", {}).setdefault(
         f"{repo}#{number}", {"comment": None, "runs": [], "report": None}
     )
@@ -223,9 +223,9 @@ def no_follow(path: str, flags: int) -> int:
     return os.open(path, flags | os.O_NOFOLLOW)
 
 
-def track_run(ledger: dict, key: str, work: Path) -> tuple[str, int, dict] | None:
+def track_run(ledger: dict, key: str, work: Path) -> None:
     if not (where := thread_for(key)):
-        return None
+        return
     repo, number, kind = where
     entry, thread = ledger["tasks"][key], thread_of(ledger, repo, number)
     run = {
@@ -239,6 +239,8 @@ def track_run(ledger: dict, key: str, work: Path) -> tuple[str, int, dict] | Non
         runs[-1] = run
     else:
         runs.append(run)
+        thread["held"] = None
+    thread["unsent"] = True
     report = report_path(work, key)
     if entry["status"] != "running":
         try:
@@ -251,7 +253,25 @@ def track_run(ledger: dict, key: str, work: Path) -> tuple[str, int, dict] | Non
                         )
         except OSError as e:
             print(f"report for {key} not read: {e}", file=sys.stderr)
-    return repo, number, thread
+
+
+def follow_threads(candidates: dict, ledger: dict, greenlit: list[dict]) -> None:
+    still_open = open_threads(candidates["repos"])
+    held = {
+        f"{g['repo']}#{g['pr']}": g["why"]
+        for g in greenlit
+        if not g["why"].startswith(("lands ", "daily limit", "default branch pending"))
+    }
+    for ref, thread in ledger.get("threads", {}).items():
+        was, ended = (thread.get("ended"), thread.get("held")), thread.get("ended")
+        if ended and ref in still_open and later(candidates["generated"], ended["at"]):
+            ended = None
+        found = candidates.get("ended", {}).get(ref)
+        if found and (not ended or later(found["at"], ended["at"])):
+            ended = found
+        thread.update(ended=ended, held=held.get(ref))
+        if was != (ended, held.get(ref)):
+            thread["unsent"] = True
 
 
 STATUS_MARKER = "<!-- backlog-agent:status -->"
@@ -261,11 +281,18 @@ BADGE_URL = (
 COMMENT_LIMIT = 65000
 HISTORY_RUNS = 50
 LOST = "lost"
+REOPENS_WITHIN = timedelta(days=7)
 STATUS_QUERY = """query($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) {
     ... on Issue { comments(last: 100) { nodes { databaseId author { login } body } } }
     ... on PullRequest { comments(last: 100) { nodes { databaseId author { login } body } } }
   } } }"""
+ENDED_QUERY = """query($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) {
+    ... on PullRequest { closed closedAt url mergeCommit { oid } }
+    ... on Issue { closed closedAt stateReason
+      timelineItems(last: 1, itemTypes: CLOSED_EVENT) { nodes { ... on ClosedEvent {
+        closer { ... on PullRequest { url mergeCommit { oid } } } } } } } } } }"""
 SCRUBBERS = {"triage": "Probe", "build": "Rivet", "review": "Rivet", "pr": "Patch"}
 ISSUE_STAGES = ("Triage", "Approval", "Build", "Review", "Land")
 STAGES = {
@@ -274,7 +301,7 @@ STAGES = {
     "review": (("Build", "Review", "Land"), 1),
     "pr": (("Update", "Review", "Land"), 0),
 }
-STAGE_AT = {"needs-approval": 1, "fix-pending": 3, "land": 2, "landed": 2}
+STAGE_AT = {"needs-approval": 1, "fix-pending": 3, "land": 2}
 BADGE_STATES = {
     "running": "work",
     "failed": "idle",
@@ -282,7 +309,6 @@ BADGE_STATES = {
     "blocked": "alarm",
     "done": "happy",
     "not-actionable": "happy",
-    "landed": "happy",
 }
 MARKS = {"happy": "✓", "alarm": "✗"}
 WORKING = {
@@ -302,21 +328,42 @@ def local(at: str, fmt: str) -> str:
     return datetime.fromisoformat(at).astimezone(TZ).strftime(fmt)
 
 
+def ended_as(end: dict, kind: str, status: str) -> tuple[str, str]:
+    on_issue, reason = kind in BACKLOG_TIERS, end["reason"]
+    if end["sha"]:
+        repo, _, number = end["pr"].partition("/pull/")
+        commit = f"[`{end['sha'][:7]}`]({repo}/commit/{end['sha']})"
+        if on_issue:
+            return (
+                f"Done. Fixed by [#{number}]({end['pr']}), landed as {commit}.",
+                "happy",
+            )
+        answered = "All review findings were answered. " if status == "land" else ""
+        return f"{answered}Landed as {commit}.", "happy"
+    if not on_issue:
+        return "Closed without merging.", "idle"
+    how = f" as {reason.lower().replace('_', ' ')}" if reason else ""
+    return f"Closed{how}.", "happy" if reason == "COMPLETED" else "idle"
+
+
 def status_body(thread: dict, now: datetime) -> str:
     run = thread["runs"][-1]
     kind, status, note = run["kind"], run["status"], run["note"] or ""
     who, state = SCRUBBERS[kind], BADGE_STATES.get(status, "wait")
     pr = re.search(PR_URL, note)
+    end, held = thread.get("ended"), status == "land" and thread.get("held")
     if kind == "review" and status == "failed" and run["attempt"] >= REVIEW_ROUNDS:
         status, state = "no-land", "wait"
-    if status == "running":
+    if end:
+        headline, state = ended_as(end, kind, status)
+    elif status == "running":
         headline = f"{who} is {WORKING[kind]}"
     elif status in ("needs-approval", "needs-repro", "unable-to-fix"):
         headline = f"{who} is waiting on you"
     elif status == "fix-pending":
         opened = f"[a pull request]({pr[0]})" if pr else "a pull request"
-        headline = f"{who} opened {opened}; a review run takes it next"
-    elif status == "no-land":
+        headline = f"{who} opened {opened}; progress continues there"
+    elif status == "no-land" or held:
         headline = f"{who} is waiting on your review"
     elif status == "land":
         headline = f"{who} cleared this pull request to land"
@@ -335,7 +382,9 @@ def status_body(thread: dict, now: datetime) -> str:
         else "Review the pull request.",
         "blocked": short(note, 500),
     }
-    if status == "land":
+    if held:
+        move["land"] = f"Review and merge it yourself: the land gate holds it ({held})."
+    elif status == "land":
         due = datetime.fromisoformat(run["finished"]) + LAND_DELAY
         move["land"] = (
             f"Lands no sooner than {due.astimezone(TZ):%Y-%m-%d %H:%M} if the"
@@ -343,7 +392,7 @@ def status_body(thread: dict, now: datetime) -> str:
             " a review thread unresolved, convert to a draft, or close it."
         )
     stages, at = STAGES[kind]
-    at = len(stages) - 1 if status == "landed" else STAGE_AT.get(status, at)
+    at = len(stages) - 1 if end else STAGE_AT.get(status, at)
     progress = " → ".join(
         f"{s} {'✓' if i < at else MARKS.get(state, '●') if i == at else '○'}"
         for i, s in enumerate(stages)
@@ -355,11 +404,15 @@ def status_body(thread: dict, now: datetime) -> str:
         "",
         f"**{headline}**",
         "",
-        *([f"> **Your move:** {move[status]}", ""] if move.get(status) else []),
+        *(
+            [f"> **Your move:** {move[status]}", ""]
+            if move.get(status) and not end
+            else []
+        ),
+        *([f"`{progress}`", ""] if end and end["sha"] else []),
         '<br clear="left">',
         "",
-        f"`{progress}`",
-        "",
+        *([] if end else [f"`{progress}`", ""]),
     ]
     runs = thread["runs"]
     history = [
@@ -370,14 +423,18 @@ def status_body(thread: dict, now: datetime) -> str:
     ]
     if len(runs) > HISTORY_RUNS:
         history.insert(0, f"- … {len(runs) - HISTORY_RUNS} earlier runs")
+    if end:
+        how = "landed" if end["sha"] else "closed"
+        history.append(f"- {local(end['at'], '%m-%d %H:%M')} {how}")
     tries = (
         f"review round {run['attempt']}"
         if kind == "review"
         else f"attempt {run['attempt']} of {MAX_ATTEMPTS}"
     )
     footer = (
-        f"<sub>Updated {now.astimezone(TZ):%Y-%m-%d %H:%M} · {tries}"
-        " · this comment is edited in place</sub>"
+        f"<sub>Updated {now.astimezone(TZ):%Y-%m-%d %H:%M}"
+        + ("" if end else f" · {tries}")
+        + " · this comment is edited in place</sub>"
     )
     runs_said = f"{len(runs)} run{'s' * (len(runs) != 1)}"
     tail = [
@@ -409,7 +466,7 @@ def status_body(thread: dict, now: datetime) -> str:
                 fence = ""
         report += (f"\n{fence}" if fence else "") + cut
         head += [
-            "<details open><summary>Latest report</summary>",
+            f"<details{'' if end else ' open'}><summary>Latest report</summary>",
             "",
             report,
             "",
@@ -419,29 +476,57 @@ def status_body(thread: dict, now: datetime) -> str:
     return "\n".join(head + tail) + "\n"
 
 
-def find_status(repo: str, number: int) -> int | None:
+def ask(query: str, repo: str, number: int) -> dict:
     owner, name = repo.split("/")
     reply = gh(
         "api",
         "graphql",
         "-f",
-        f"query={STATUS_QUERY}",
+        f"query={query}",
         "-f",
         f"owner={owner}",
         "-f",
         f"name={name}",
         "-F",
         f"number={number}",
-    )["data"]
+    )
+    return reply["data"]["repository"]
+
+
+def ending(repo: str, number: int) -> dict | None:
+    try:
+        found = ask(ENDED_QUERY, repo, number)["issueOrPullRequest"]
+    except RuntimeError as e:
+        if "Could not resolve to an issue" not in str(e):
+            raise
+        gone = datetime.fromtimestamp(0, UTC).isoformat()
+        return {"at": gone, "reason": None, "pr": None, "sha": None}
+    if not found["closed"]:
+        return None
+    closer = found
+    if "timelineItems" in found:
+        closer = next((e["closer"] for e in found["timelineItems"]["nodes"]), None)
+    closer = closer or {}
+    return {
+        "at": found["closedAt"],
+        "reason": found.get("stateReason"),
+        "pr": closer.get("url"),
+        "sha": (closer.get("mergeCommit") or {}).get("oid"),
+    }
+
+
+def find_status(repo: str, number: int) -> int | None:
     found = [
         c["databaseId"]
-        for c in reply["repository"]["issueOrPullRequest"]["comments"]["nodes"]
+        for c in ask(STATUS_QUERY, repo, number)["issueOrPullRequest"]["comments"][
+            "nodes"
+        ]
         if login(c) == AGENT and c["body"].lstrip().startswith(STATUS_MARKER)
     ]
     return found[-1] if found else None
 
 
-def upsert_status(repo: str, number: int, thread: dict, now: datetime) -> None:
+def upsert_status(repo: str, number: int, thread: dict, now: datetime) -> bool:
     try:
         with tempfile.NamedTemporaryFile("w", suffix=".md") as f:
             f.write(status_body(thread, now))
@@ -461,7 +546,7 @@ def upsert_status(repo: str, number: int, thread: dict, now: datetime) -> None:
                         body,
                     )
                     thread["comment"] = comment
-                    return
+                    return True
                 except RuntimeError as e:
                     if "HTTP 404" not in str(e):
                         raise
@@ -470,6 +555,7 @@ def upsert_status(repo: str, number: int, thread: dict, now: datetime) -> None:
                     "api", f"repos/{repo}/issues/{number}/comments", "-F", body, tries=1
                 )
                 thread["comment"] = made["id"]
+                return True
             except UNREAD as e:
                 if not (isinstance(e, RuntimeError) and "HTTP 4" in str(e)):
                     thread["comment"] = LOST
@@ -479,6 +565,7 @@ def upsert_status(repo: str, number: int, thread: dict, now: datetime) -> None:
             f"status comment for {repo}#{number} not updated: {short(str(e), 300)}",
             file=sys.stderr,
         )
+        return bool(re.search("HTTP (404|410)|not accessible", str(e)))
 
 
 def write_lock(work: Path, key: str, entry: dict) -> None:
@@ -1361,18 +1448,11 @@ def land(
     if not merged:
         said = merge.stderr.strip().splitlines() or ["merge not made"]
         return {**task, "why": said[-1]}
-    thread = thread_of(ledger, name, number)
-    thread["runs"].append(
-        {
-            "key": f"{name}#{number}:review",
-            "kind": "review",
-            "started": now.isoformat(),
-            "finished": now.isoformat(),
-            "status": "landed",
-            "note": f"merged as {sha}" if sha else "merged",
-            "attempt": entry["attempts"],
-        }
-    )
+    thread = ledger.get("threads", {}).get(f"{name}#{number}")
+    if thread and sha:
+        url = f"https://github.com/{name}/pull/{number}"
+        ended = {"at": now.isoformat(), "reason": None, "pr": url, "sha": sha}
+        thread.update(ended=ended, unsent=True)
     return {**task, "sha": sha}
 
 
@@ -1679,6 +1759,7 @@ def plan(
         ready.append(t)
     ready += review_tasks(candidates, ledger, now, busy)
     lands, greenlit = land_work(untidied, ledger, now)
+    follow_threads(candidates, ledger, greenlit)
     backlog_tasks, card_ops, card_status = backlog_work(candidates, ledger, now)
     card_ops += owner_cards(candidates, ledger, present, now) + tidy_ops
     ready += [t for t in backlog_tasks if t["key"] not in busy]
@@ -1915,20 +1996,7 @@ def newest(nodes: list[dict]) -> str | None:
 
 
 def pr_node(repo: str, number: int) -> dict:
-    owner, name = repo.split("/")
-    reply = gh(
-        "api",
-        "graphql",
-        "-f",
-        f"query={PR_QUERY}",
-        "-f",
-        f"owner={owner}",
-        "-f",
-        f"name={name}",
-        "-F",
-        f"number={number}",
-    )
-    return reply["data"]["repository"]["pullRequest"]
+    return ask(PR_QUERY, repo, number)["pullRequest"]
 
 
 def pr_detail(repo: str, number: int, owner: str) -> dict:
@@ -2043,7 +2111,36 @@ def reverted_prs(repo: str, landed: list[dict]) -> list[int]:
     )
 
 
-def collect(landed: list[dict] | tuple = ()) -> dict:
+def open_threads(repos: list[dict]) -> set[str]:
+    return {
+        f"{r['repo']}#{item['number']}"
+        for r in repos
+        for item in [*r["prs"], *r.get("other_prs", []), *r.get("issues", [])]
+    }
+
+
+def settled(ended: dict | None) -> bool:
+    # shortcut: a thread reopened and closed again within an hour, over a week after it first closed, keeps its first ending
+    return bool(ended) and bool(
+        ended["sha"]
+        or datetime.now(UTC) - datetime.fromisoformat(ended["at"]) > REOPENS_WITHIN
+    )
+
+
+def endings(repos: list[dict], threads: dict) -> dict:
+    still_open, names, found = open_threads(repos), {r["repo"] for r in repos}, {}
+    for ref, thread in threads.items():
+        repo, _, number = ref.partition("#")
+        if ref in still_open or repo not in names or settled(thread.get("ended")):
+            continue
+        try:
+            found[ref] = ending(repo, int(number))
+        except UNREAD as e:
+            print(f"how {ref} ended is unknown this run: {e}", file=sys.stderr)
+    return {ref: end for ref, end in found.items() if end}
+
+
+def collect(landed: list[dict] | tuple = (), threads: dict | None = None) -> dict:
     generated = datetime.now(UTC).isoformat()
     # shortcut: first 50 PRs / 100 alerts per repo, paginate those if a repo ever exceeds them
     installed = [
@@ -2137,6 +2234,7 @@ def collect(landed: list[dict] | tuple = ()) -> dict:
         "needs_review_open": needs_review_open,
         "owner": owner,
         "repos": repos,
+        "ended": endings(repos, threads or {}),
     }
 
 
@@ -2182,7 +2280,8 @@ def main() -> None:
     p.add_argument("plan", type=Path)
     args = ap.parse_args()
     if args.cmd == "collect":
-        snapshot = collect(load_ledger(LEDGER).get("landed", []))
+        ledger = load_ledger(LEDGER)
+        snapshot = collect(ledger.get("landed", []), ledger.get("threads"))
         if linear.CLIENT.exists():
             try:
                 snapshot["board"] = linear.board()
@@ -2214,35 +2313,41 @@ def main() -> None:
     # Concurrent runs share the ledger; flock is released even if the process dies.
     with open(LEDGER.with_suffix(".lock"), "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        threads = locked(args)
-    for repo, number in threads or ():
-        publish_status(repo, number)
+        unsent = locked(args)
+    for ref in unsent:
+        publish_status(ref)
 
 
-def publish_status(repo: str, number: int) -> None:
+def publish_status(ref: str) -> None:
     # One writer at a time renders from the ledger's latest state, so overlapping runs never post twice.
     with open(LEDGER.with_suffix(".status.lock"), "w") as status:
         fcntl.flock(status, fcntl.LOCK_EX)
         with open(LEDGER.with_suffix(".lock"), "w") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
-            thread = thread_of(load_ledger(LEDGER), repo, number)
-        known = thread["comment"]
-        upsert_status(repo, number, thread, datetime.now(UTC))
-        if thread["comment"] == known:
+            thread = load_ledger(LEDGER)["threads"][ref]
+        if not thread["unsent"]:
             return
+        shown, (repo, _, number) = {**thread}, ref.partition("#")
+        sent = upsert_status(repo, int(number), thread, datetime.now(UTC))
         with open(LEDGER.with_suffix(".lock"), "w") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             ledger = load_ledger(LEDGER)
-            thread_of(ledger, repo, number)["comment"] = thread["comment"]
+            latest = ledger["threads"][ref]
+            unsent = not sent or latest != shown
+            latest.update(comment=thread["comment"], unsent=unsent)
             save_ledger(LEDGER, ledger)
 
 
-def locked(args: argparse.Namespace) -> list[tuple[str, int]] | None:
+def unsent_threads(ledger: dict) -> list[str]:
+    return [ref for ref, t in ledger.get("threads", {}).items() if t.get("unsent")]
+
+
+def locked(args: argparse.Namespace) -> list[str]:
     now = datetime.now(UTC)
     ledger = load_ledger(LEDGER)
     if args.cmd == "running":
         print(json.dumps(running_tasks(ledger, now), indent=2))
-        return
+        return []
     if args.cmd == "land":
         candidates = json.loads(args.candidates.read_text())
         result = {"landed": [], "refused": []}
@@ -2260,7 +2365,7 @@ def locked(args: argparse.Namespace) -> list[tuple[str, int]] | None:
                 save_ledger(LEDGER, ledger)
         finally:
             print(json.dumps(result, indent=2))
-        return [(t["repo"], t["pr"]) for t in result["landed"]]
+        return unsent_threads(ledger)
     if args.cmd == "plan":
         was = {k: e["status"] for k, e in ledger["tasks"].items()}
         busy, stale = sweep_locks(WORK, now)
@@ -2300,13 +2405,14 @@ def locked(args: argparse.Namespace) -> list[tuple[str, int]] | None:
         release(WORK, args.key)
         changed = [args.key]
     started = [k for k in changed if ledger["tasks"].get(k, {}).get("task_id")]
-    tracked = [t for k in started if (t := track_run(ledger, k, WORK))]
+    for k in started:
+        track_run(ledger, k, WORK)
     save_ledger(LEDGER, ledger)
     for k in started:
         if ledger["tasks"][k]["status"] != "running":
             with contextlib.suppress(OSError):
                 report_path(WORK, k).unlink(missing_ok=True)
-    return [t[:2] for t in tracked]
+    return unsent_threads(ledger)
 
 
 if __name__ == "__main__":

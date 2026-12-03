@@ -32,7 +32,8 @@ how much backlog is left. _Avoid_: goal, exit criterion, checks before Phase 2
 
 **Status comment**: The one comment on the issue or pull request of a `triage`,
 `build`, `review` or dependency `pr` task that `backlog.py` edits in place when
-a run starts and ends. `alert`, `fix-main`, `add-ci` and `scan` tasks have no
+a run starts and ends, and once more when the issue or pull request is merged or
+closed, whoever did it. `alert`, `fix-main`, `add-ci` and `scan` tasks have no
 thread, so they get none. It shows the scrubber and its state, what the owner
 must do next, how far the card has come, the latest report and the run history.
 It starts with `<!-- backlog-agent:status -->` and no rule reads it, except that

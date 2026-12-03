@@ -4297,6 +4297,65 @@ class CollectTest(unittest.TestCase):
                 (read,) = [c for c in calls if HISTORY_READ in c]
                 self.assertIn("since=2026-10-20T12:00:00+00:00", read)
 
+    def test_threads_that_left_the_open_lists_are_read_for_how_they_ended(self):
+        def reply(**found):
+            found = {"closed": True, "closedAt": "2026-10-21T11:00:00Z", **found}
+            return {"data": {"repository": {"issueOrPullRequest": found}}}
+
+        def closed_by(closer):
+            return {"timelineItems": {"nodes": [{"closer": closer}]}}
+
+        merged = {"url": "https://github.com/o/r/pull/12", "mergeCommit": {"oid": "m9"}}
+        end = {"at": "2026-10-21T11:00:00Z", "reason": None, "pr": None, "sha": None}
+        by_pr = {"pr": merged["url"], "sha": "m9"}
+        gone = "gh: Could not resolve to an issue or pull request with the number of 5."
+        cases = {
+            "merged": (reply(**merged), {**end, **by_pr}),
+            "closed unmerged": (
+                reply(url=merged["url"], mergeCommit=None),
+                {**end, "pr": merged["url"]},
+            ),
+            "issue closed by a pull request": (
+                reply(stateReason="COMPLETED", **closed_by(merged)),
+                {**end, **by_pr, "reason": "COMPLETED"},
+            ),
+            "issue closed by hand": (
+                reply(stateReason="NOT_PLANNED", **closed_by(None)),
+                {**end, "reason": "NOT_PLANNED"},
+            ),
+            "issue closed by a bare commit": (
+                reply(stateReason="COMPLETED", **closed_by({})),
+                {**end, "reason": "COMPLETED"},
+            ),
+            "still open past the first page": (reply(closed=False), None),
+            "deleted": (gh_error(gone), {**end, "at": "1970-01-01T00:00:00+00:00"}),
+            "unreadable": (gh_error("HTTP 502"), None),
+        }
+        for name, (found, expected) in cases.items():
+            with self.subTest(name), mock.patch("sys.stderr", io.StringIO()):
+                snapshot, _ = collected(
+                    {"closedAt": found, **installed(repo_node())}, (), {"o/r#5": {}}
+                )
+                self.assertEqual(snapshot["ended"].get("o/r#5"), expected)
+
+    def test_only_threads_that_can_have_a_new_ending_are_read(self):
+        long_ago = {"at": "2026-01-01T00:00:00Z", "sha": None}
+        threads = {
+            "o/r#12": {},
+            "o/r#5": {"ended": {"at": datetime.now(UTC).isoformat(), "sha": "m9"}},
+            "o/r#6": {"ended": long_ago},
+            "o/gone#1": {},
+        }
+        replies = installed(repo_node(prs=[pr_node(branch="x")]))
+        _, calls = collected(replies, (), threads)
+        self.assertEqual([c for c in calls if "closedAt" in c], [])
+
+        yesterday = (datetime.now(UTC) - timedelta(days=1)).isoformat()
+        threads["o/r#6"] = {"ended": {"at": yesterday, "sha": None}}
+        still = {"data": {"repository": {"issueOrPullRequest": {"closed": False}}}}
+        _, calls = collected({"closedAt": still, **replies}, (), threads)
+        self.assertEqual(len([c for c in calls if "closedAt" in c]), 1)
+
     def test_collect_reads_the_installations_unarchived_repos_and_its_owner(self):
         replies = installed(
             repo_node("jakob1379/x"), archived=[repo_node("jakob1379/old")]
@@ -4479,17 +4538,20 @@ class LandCommandTest(unittest.TestCase):
         self.assertEqual(merged, [t["pr"] for t in out["landed"]])
         return merged, [t["why"] for t in out["refused"]]
 
-    def test_a_landed_pull_request_shows_done_in_its_status_comment(self):
-        self.land(cleared(), {PR_READ: [STILL_OPEN, NOW_MERGED], MERGE: ""})
-        thread = self.ledger()["threads"]["o/r#12"]
-        self.assertEqual(thread["comment"], 7)
-        self.assertEqual(
-            (thread["runs"][-1]["status"], thread["runs"][-1]["note"]),
-            ("landed", "merged as m9"),
+    def test_a_landed_pull_request_says_so_in_its_status_comment_right_away(self):
+        L = cleared()
+        runs = [status_run("review", "land", key=REVIEW)]
+        L["threads"] = {"o/r#12": {"comment": 7, "runs": runs, "report": None}}
+        self.land(
+            L, {PR_READ: [STILL_OPEN, NOW_MERGED], MERGE: "", "comments/7": {"id": 7}}
         )
-        (posted,) = [c for c in self.calls if "repos/o/r/issues/12/comments" in c]
-        self.assertIn("**Done: merged as m9**", posted)
-        self.assertIn("rivet-happy.svg", posted)
+        (edited,) = [c for c in self.calls if "PATCH repos/o/r/issues/comments/7" in c]
+        self.assertIn(
+            "**All review findings were answered. Landed as"
+            " [`m9`](https://github.com/o/r/commit/m9).**",
+            edited,
+        )
+        self.assertIn("rivet-happy.svg", edited)
 
     def test_a_merge_that_succeeds_is_recorded_with_its_merge_commit(self):
         out = self.land(cleared(), {PR_READ: [STILL_OPEN, NOW_MERGED], MERGE: ""})
@@ -5117,7 +5179,7 @@ class StatusCommentTest(unittest.TestCase):
             (
                 status_run("build", "fix-pending", f"opened {pr_url}"),
                 "rivet-idle",
-                f"Rivet opened [a pull request]({pr_url}); a review run takes it next",
+                f"Rivet opened [a pull request]({pr_url}); progress continues there",
                 None,
                 "Triage ✓ → Approval ✓ → Build ✓ → Review ● → Land ○",
             ),
@@ -5148,13 +5210,6 @@ class StatusCommentTest(unittest.TestCase):
                 "Rivet cleared this pull request to land",
                 "Lands no sooner than 2026-10-22 12:30 if the land gate still passes. To stop it: add the `agent:hold` label",
                 "Build ✓ → Review ✓ → Land ●",
-            ),
-            (
-                status_run("review", "landed", "merged as m9"),
-                "rivet-happy",
-                "Done: merged as m9",
-                None,
-                "Build ✓ → Review ✓ → Land ✓",
             ),
             (
                 status_run("pr", "running"),
@@ -5189,6 +5244,67 @@ class StatusCommentTest(unittest.TestCase):
                 self.assertTrue(
                     lines[-1].startswith(f"<sub>Updated 2026-10-21 14:00 · {tries} ·")
                 )
+
+    def test_an_ended_thread_is_short_whatever_its_last_run_said(self):
+        pr_url = "https://github.com/o/r/pull/12"
+        landed = {"pr": pr_url, "sha": "c" * 40, "reason": None}
+        by_hand = {"pr": None, "sha": None, "reason": None}
+        commit_link = f"[`ccccccc`](https://github.com/o/r/commit/{'c' * 40})"
+        cases = [
+            ("review", "land", landed, "happy", f"Landed as {commit_link}."),
+            ("review", "no-land", landed, "happy", f"Landed as {commit_link}."),
+            ("review", "running", landed, "happy", f"Landed as {commit_link}."),
+            ("pr", "blocked", landed, "happy", f"Landed as {commit_link}."),
+            ("review", "no-land", by_hand, "idle", "Closed without merging."),
+            (
+                "build",
+                "fix-pending",
+                {**landed, "reason": "COMPLETED"},
+                "happy",
+                f"Done. Fixed by [#12]({pr_url}), landed as {commit_link}.",
+            ),
+            (
+                "triage",
+                "needs-approval",
+                {**by_hand, "reason": "NOT_PLANNED"},
+                "idle",
+                "Closed as not planned.",
+            ),
+            (
+                "triage",
+                "needs-repro",
+                {**by_hand, "reason": "COMPLETED"},
+                "happy",
+                "Closed as completed.",
+            ),
+        ]
+        for kind, status, end, robot, headline in cases:
+            with self.subTest(f"{kind} {status} {headline}"):
+                thread = {
+                    "comment": 7,
+                    "runs": [status_run(kind, status)],
+                    "report": "the report",
+                    "ended": {"at": "2026-10-21T11:00:00Z", **end},
+                }
+                body = backlog.status_body(thread, NOW)
+                answered = "All review findings were answered. " * (status == "land")
+                self.assertIn(f"**{answered}{headline}**", body.splitlines())
+                self.assertIn(f'-{robot}.svg"', body)
+                self.assertNotIn("Your move", body)
+                self.assertIn("<details><summary>Latest report</summary>", body)
+                self.assertEqual("Land ✓`" in body, bool(end["sha"]))
+
+    def test_a_verdict_the_land_gate_holds_asks_the_owner_to_merge(self):
+        thread = {
+            "comment": 7,
+            "runs": [status_run("review", "land", f"clean {HEAD}")],
+            "report": None,
+            "held": "shadow",
+        }
+        body = backlog.status_body(thread, NOW)
+        self.assertIn("**Rivet is waiting on your review**", body)
+        self.assertIn("merge it yourself: the land gate holds it (shadow).", body)
+        self.assertNotIn("Lands no sooner", body)
 
     def test_the_report_and_history_sit_in_their_own_details(self):
         report = "## Verdict\n**Feedback read to:** x\n"
@@ -5506,6 +5622,17 @@ class StatusCommentTest(unittest.TestCase):
                 opener = report.split("\n")[0].removesuffix("python")
                 self.assertEqual(fences[-1], "~~~" if "`bad" in opener else opener)
                 self.assertLessEqual(len(body), backlog.COMMENT_LIMIT)
+
+    def test_a_snapshot_taken_before_the_landing_does_not_reopen_the_thread(self):
+        end = {"at": NOW.isoformat(), "reason": None, "pr": "u", "sha": "m9"}
+        for minutes, kept in ((-5, end), (5, None)):
+            with self.subTest(minutes):
+                L = empty()
+                L["threads"] = {"o/r#12": {"runs": [], "ended": end}}
+                c = reviewable()
+                c["generated"] = (NOW + timedelta(minutes=minutes)).isoformat()
+                plan(c, L, NOW)
+                self.assertEqual(L["threads"]["o/r#12"]["ended"], kept)
 
     def test_plan_blocking_a_finished_task_updates_its_status(self):
         with tempfile.TemporaryDirectory() as d:

@@ -63,18 +63,24 @@ the child's `jq` filters leave it out of what a run reads.
 **State.** `running` → working. `needs-approval`, `needs-repro`,
 `unable-to-fix`, `no-land`, `land` → waiting on the owner (a `land` verdict
 reads "lands no sooner than <finished + LAND_DELAY> if the land gate still
-passes", with how to stop it). A review that fails its last round waits on the
-owner too, since no review run follows. `fix-pending` → idle: a review run takes
-the pull request next, so the owner has nothing to do yet. `not-actionable`,
-`done` and a landed PR → clean. `blocked` → blocked, with its note as the
-owner's move. `failed` that will retry → idle, "retrying next hour".
+passes", with how to stop it, or asks the owner to merge when `plan` finds that
+the land gate holds it for anything but time or the daily limit). A review that
+fails its last round waits on the owner too, since no review run follows.
+`fix-pending` → idle: the comment points to the pull request, where progress
+continues. `not-actionable` and `done` → clean. `blocked` → blocked, with its
+note as the owner's move. `failed` that will retry → idle, "retrying next hour".
 
-The comment changes at `start`, `finish`, `land`, and when `plan` changes a
-finished task's status: blocking it, or turning a top-up `fix-pending` into
-`needs-approval`. When the land gate refuses a PR the comment does not change;
-the run's report lists the refusal. When a PR lands, only the PR's comment
-changes, not its issue's. History keeps the last 50 runs, so the comment always
-fits GitHub's limit.
+**Ending.** Once its issue or pull request is closed, the comment says only how
+it ended, whatever the last run said: landed, fixed by a pull request, or closed
+without one. The report folds away and "Your move" goes. `land` records the
+ending of a PR it merges. For every other thread that left the open lists,
+`collect` asks GitHub and `plan` records the answer, so a merge by the owner
+shows within the hour, and an issue shows its PR's landing. A merge is final;
+another ending is read again for a week, and an open thread has none.
+
+The comment changes at `start`, `finish`, `land`, at an ending, and when `plan`
+changes a finished task's status or the land gate's reason. History keeps the
+last 50 runs, so the comment always fits GitHub's limit.
 
 **Badges.** `generate.py` also writes
 `docs/readme/badges/<scrubber>-<state>.svg` for Patch, Probe and Rivet, the
@@ -90,15 +96,19 @@ previous report. A review run's report is the verdict comment it used to post,
 `**Feedback read to:**` included.
 
 **Ledger.** `ledger["threads"]["<repo>#<n>"]` holds `comment` (its id), `runs`
-(key, kind, started, finished, status, note) and `report`.
+(key, kind, started, finished, status, note), `report`, `ended` (how the issue
+or pull request was closed), `held` (why the land gate holds its verdict) and
+`unsent`.
 
 **Writes.** `start`, `finish` and `land` update the thread under the ledger
 lock, then release it and upsert the comment: PATCH by id, POST when there is no
 id or the PATCH 404s. Upserts take a separate status lock and render from the
 ledger's latest state, so overlapping runs on one thread edit one comment in
-order. The comment id is written back only when it changed. The POST is tried
-once, since a retry after a lost reply posts a second comment. A POST that fails
-without a 4xx marks the thread `lost`; the next upsert looks for the App's
+order. A change sets `unsent` in the same save, and only a successful write of
+that same state clears it, so after a failure or a crash the next command that
+changes the ledger tries again. A 404 or 410 ends the attempts. The POST is
+tried once, since a retry after a lost reply posts a second comment. A POST that
+fails without a 4xx marks the thread `lost`; the next upsert looks for the App's
 status comment among the thread's last 100 comments and edits it, and posts only
 if there is none. A failure prints one line to stderr and moves on. A report
 that is not a single-link regular file is skipped.
@@ -107,6 +117,12 @@ that is not a single-link regular file is skipped.
 progress line in a code span, the latest report in an open `<details>`, history
 in a closed `<details>` with one line per run, and an "Updated" footer. GitHub
 strips colour, so state is carried by the badge and the words.
+
+**Tests.** `test_flows.py` runs the real commands against a fake GitHub and
+board and tries every order of child results, owner actions, GitHub failures and
+actions during a run, up to a depth. After each step a status comment must match
+what GitHub and the board say, and a thread has at most one.
+`python3 test_flows.py issue 5 --pr` explores deeper than the suite does.
 
 ## Left to the builder
 
