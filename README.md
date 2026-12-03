@@ -186,9 +186,9 @@ conventional commits.
 
 The agent reads its credentials from `~/.config/backlog-agent/` (`gh-token`, and
 `linear-client` for the board). `gh-token` is minted every 30 minutes by the
-`nixosModules.minter` timer, which runs as root and reads the App's key from
-`/etc/credstore.encrypted/backlog-agent-app.pem`; the agent never sees the key.
-The ledger and `work/` are local and ignored by git.
+user timer in [`systemd/`](systemd/) from the App's key in
+`~/.config/backlog-agent-minter/app.pem`. The ledger and `work/` are local and
+ignored by git.
 
 Before changing a rule, read the [glossary](backlog-agent/GLOSSARY.md), the
 [design](docs/superpowers/specs/2026-11-21-backlog-agent-design.md), and ADRs

@@ -52,8 +52,6 @@
         };
       });
 
-      nixosModules.minter = import ./nix/minter.nix self;
-
       formatter = forAll (
         pkgs:
         let
