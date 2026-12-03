@@ -222,7 +222,10 @@ whether work is moving.
   by health checks.
 - **Scope.** An in-scope repo is a non-archived repo owned by `jakob1379` that
   is not a fork, or a fork carrying the `backlog-agent` topic. No other org.
-  `collect` applies this one rule to both kinds of work.
+  `collect` applies this one rule to both kinds of work. It reads only the repos
+  the agent's App is installed on (ADR 0005), so a repo without the App gets
+  neither. On 2026-12-03 the App was installed on `jakob1379/backlog-agent`
+  alone.
 - **Scans.** A `scan` task (key `<repo>:scan`) reviews one repo's default branch
   with the `aggregate-code-quality-report` skill and files findings as GitHub
   issues, so they reach the board and the top-up like any backlog issue (ADR

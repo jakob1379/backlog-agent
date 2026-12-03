@@ -10,8 +10,9 @@ and landing, and scans the repos for work nobody filed.
 approval it waits for. _Avoid_: user, maintainer, admin
 
 **In-scope repo**: A non-archived repo owned by the owner's own GitHub account
-that is not a fork, or an opted-in fork. Repos in other orgs are out of scope.
-All of the agent's work uses this scope. _Avoid_: all repos, project
+that is not a fork, or an opted-in fork. The agent's GitHub App must be
+installed on it. Repos in other orgs are out of scope. All of the agent's work
+uses this scope. _Avoid_: all repos, project
 
 **Opted-in fork**: A fork the owner has marked with the `backlog-agent` topic,
 which makes it an in-scope repo.
