@@ -412,7 +412,7 @@ class World:
                 yield "owner", "cancel"
             if status == "Needs info":
                 yield "owner", "reply"
-        elif self.lane == "issue" and not issue["by"]:
+        elif self.lane == "issue":
             yield "owner", "reopen issue"
         for number, p in self.s["prs"].items():
             if p["state"] == "OPEN":

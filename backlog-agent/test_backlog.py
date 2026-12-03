@@ -4343,10 +4343,11 @@ class CollectTest(unittest.TestCase):
                 self.assertEqual(snapshot["ended"].get("o/r#5"), expected)
 
     def test_only_threads_that_can_have_a_new_ending_are_read(self):
-        long_ago = {"at": "2026-01-01T00:00:00Z", "sha": None}
+        long_ago = {"at": "2026-01-01T00:00:00Z", "sha": None, "reason": None}
+        merged = {"at": datetime.now(UTC).isoformat(), "sha": "m9", "reason": None}
         threads = {
             "o/r#12": {},
-            "o/r#5": {"ended": {"at": datetime.now(UTC).isoformat(), "sha": "m9"}},
+            "o/r#5": {"ended": merged},
             "o/r#6": {"ended": long_ago},
             "o/gone#1": {},
         }
@@ -4355,10 +4356,11 @@ class CollectTest(unittest.TestCase):
         self.assertEqual([c for c in calls if "closedAt" in c], [])
 
         yesterday = (datetime.now(UTC) - timedelta(days=1)).isoformat()
-        threads["o/r#6"] = {"ended": {"at": yesterday, "sha": None}}
+        threads["o/r#6"] = {"ended": {**long_ago, "at": yesterday}}
+        threads["o/r#7"] = {"ended": {**merged, "reason": "COMPLETED"}}
         still = {"data": {"repository": {"issueOrPullRequest": {"closed": False}}}}
         _, calls = collected({"closedAt": still, **replies}, (), threads)
-        self.assertEqual(len([c for c in calls if "closedAt" in c]), 1)
+        self.assertEqual(len([c for c in calls if "closedAt" in c]), 2)
 
     def test_collect_reads_the_installations_unarchived_repos_and_its_owner(self):
         replies = installed(

@@ -2112,7 +2112,7 @@ def open_threads(repos: list[dict]) -> set[str]:
 def settled(ended: dict | None) -> bool:
     # shortcut: a thread reopened and closed again within an hour, over a week after it first closed, keeps its first ending
     return bool(ended) and bool(
-        ended["sha"]
+        (ended["sha"] and not ended["reason"])
         or datetime.now(UTC) - datetime.fromisoformat(ended["at"]) > REOPENS_WITHIN
     )
 

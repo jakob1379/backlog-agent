@@ -64,19 +64,21 @@ the child's `jq` filters leave it out of what a run reads.
 `unable-to-fix`, `no-land`, `land` → waiting on the owner (a `land` verdict
 reads "lands no sooner than <finished + LAND_DELAY> if the land gate still
 passes", with how to stop it, or asks the owner to merge when `plan` finds that
-the land gate holds it for anything but time or the daily limit). A review that
-fails its last round waits on the owner too, since no review run follows.
-`fix-pending` → idle: the comment points to the pull request, where progress
-continues. `not-actionable` and `done` → clean. `blocked` → blocked, with its
-note as the owner's move. `failed` that will retry → idle, "retrying next hour".
+the land gate holds it for anything but time, the daily limit or a pending
+default branch). A review that fails its last round waits on the owner too,
+since no review run follows. `fix-pending` → idle: the comment points to the
+pull request, where progress continues. `not-actionable` and `done` → clean.
+`blocked` → blocked, with its note as the owner's move. `failed` that will retry
+→ idle, "retrying next hour".
 
 **Ending.** Once its issue or pull request is closed, the comment says only how
 it ended, whatever the last run said: landed, fixed by a pull request, or closed
 without one. The report folds away and "Your move" goes. `land` records the
 ending of a PR it merges. For every other thread that left the open lists,
 `collect` asks GitHub and `plan` records the answer, so a merge by the owner
-shows within the hour, and an issue shows its PR's landing. A merge is final;
-another ending is read again for a week, and an open thread has none.
+shows within the hour, and an issue shows its PR's landing. A merged pull
+request is final; any other ending is read again for a week, since an issue can
+be reopened, and an open thread has none.
 
 The comment changes at `start`, `finish`, `land`, at an ending, and when `plan`
 changes a finished task's status or the land gate's reason. History keeps the
@@ -120,9 +122,10 @@ strips colour, so state is carried by the badge and the words.
 
 **Tests.** `test_flows.py` runs the real commands against a fake GitHub and
 board and tries every order of child results, owner actions, GitHub failures and
-actions during a run, up to a depth. After each step a status comment must match
-what GitHub and the board say, and a thread has at most one.
-`python3 test_flows.py issue 5 --pr` explores deeper than the suite does.
+actions during a run, up to a depth. A thread must never have more than one
+status comment, and after an hourly run in which GitHub answered, the comment
+must match what GitHub and the board say. `python3 test_flows.py issue 5 --pr`
+explores deeper than the suite does.
 
 ## Left to the builder
 
