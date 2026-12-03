@@ -220,6 +220,9 @@ class World:
             number = re.search(r"issues/(\d+)/comments", line)
             assert number
             made = self.say(int(number[1]), backlog.AGENT, body)
+        if fault == "killed":
+            self.s["fault"] = None
+            raise Crash
         return t.gh_error("gh: HTTP 502: timed out") if fault else {"id": made}
 
     def answer(self, cmd, **_):
@@ -421,7 +424,7 @@ class World:
             elif p["state"] == "CLOSED":
                 yield "pr", int(number), "reopen"
         if self.s["faults"] < self.faults:
-            for fault in ("refused", "lost", "crash"):
+            for fault in ("refused", "lost", "crash", "killed"):
                 yield "github", fault
             if any(backlog.STATUS_MARKER in c["body"] for c in self.s["comments"]):
                 yield "github", "deleted"
@@ -532,7 +535,7 @@ class World:
         threads = {
             k: {
                 **{f: v for f, v in th.items() if f not in ("runs", "report")},
-                "comment": th["comment"] if th["comment"] == backlog.LOST else 0,
+                "comment": bool(th["comment"]),
                 "last": th["runs"] and th["runs"][-1]["status"],
             }
             for k, th in ledger.get("threads", {}).items()

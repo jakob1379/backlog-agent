@@ -3104,9 +3104,13 @@ class ReviewFixTest(unittest.TestCase):
 SCRIPT = Path(__file__).with_name("backlog.py")
 
 
-GH_STUB = """#!/bin/sh
+NO_COMMENTS = {
+    "data": {"repository": {"issueOrPullRequest": {"comments": {"nodes": []}}}}
+}
+GH_STUB = f"""#!/bin/sh
+[ "$2" = graphql ] && echo '{json.dumps(NO_COMMENTS)}' && exit
 echo "$@" >> "$(dirname "$0")/calls"
-echo '{"id": 7}'
+echo '{{"id": 7}}'
 """
 
 
@@ -5399,12 +5403,12 @@ class StatusCommentTest(unittest.TestCase):
                 self.assertTrue(
                     line.startswith("status comment for o/r#7 not updated: ")
                 )
-        self.assertEqual(thread["comment"], backlog.LOST)
 
     def test_a_comment_is_edited_by_id_and_posted_again_once_it_is_gone(self):
         thread = {"comment": 3, "runs": [status_run("pr", "running")], "report": None}
         patched, calls = fake_gh(
             {
+                "graphql": NO_COMMENTS,
                 "comments/3": gh_error("gh: Not Found (HTTP 404)"),
                 "issues/7/comments": {"id": 9},
             }
@@ -5413,9 +5417,10 @@ class StatusCommentTest(unittest.TestCase):
             backlog.upsert_status("o/r", 7, thread, NOW)
         self.assertEqual(thread["comment"], 9)
         self.assertEqual(
-            [c.split(" -F ")[0] for c in calls],
+            [c.split(" -F ")[0].split(" -f ")[0] for c in calls],
             [
                 "gh api -X PATCH repos/o/r/issues/comments/3",
+                "gh api graphql",
                 "gh api repos/o/r/issues/7/comments",
             ],
         )
@@ -5505,7 +5510,8 @@ class StatusCommentTest(unittest.TestCase):
             gh = Path(d, "bin", "gh")
             gh.write_text(
                 f"#!{sys.executable}\n"
-                "import fcntl\n"
+                "import fcntl, sys\n"
+                f"if 'graphql' in sys.argv: sys.exit(print({json.dumps(NO_COMMENTS)!r}))\n"
                 f"f = open({str(path.with_suffix('.lock'))!r}, 'a')\n"
                 "try:\n"
                 "    fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)\n"
@@ -5537,6 +5543,7 @@ class StatusCommentTest(unittest.TestCase):
             Path(d, "bin", "gh").write_text(
                 f"#!{sys.executable}\n"
                 "import os, subprocess, sys, time\n"
+                f"if 'graphql' in sys.argv: sys.exit(print({json.dumps(NO_COMMENTS)!r}))\n"
                 "body = open([a for a in sys.argv if a.startswith('body=@')][0][6:]).read()\n"
                 "head = [ln for ln in body.splitlines() if ln.startswith('**')][0]\n"
                 f"with open({str(calls)!r}, 'a') as f:\n"
@@ -5670,30 +5677,12 @@ class StatusCommentTest(unittest.TestCase):
             "runs": [status_run("pr", "running")],
             "report": None,
         }
-        failed = subprocess.CompletedProcess([], 1, "", "gh: HTTP 502 bad gateway")
-        with (
-            mock.patch.object(backlog.subprocess, "run", return_value=failed) as run,
-            mock.patch("sys.stderr", new_callable=io.StringIO),
-        ):
-            backlog.upsert_status("o/r", 7, thread, NOW)
-        self.assertEqual(run.call_count, 1)
-        self.assertEqual(thread["comment"], backlog.LOST)
-
-    def test_a_creation_reply_that_says_nothing_usable_marks_the_comment_lost(self):
-        for out in ("", "not json", "{}"):
-            with self.subTest(out):
-                thread = {
-                    "comment": None,
-                    "runs": [status_run("pr", "running")],
-                    "report": None,
-                }
-                said = subprocess.CompletedProcess([], 0, out, "")
-                with (
-                    mock.patch.object(backlog.subprocess, "run", return_value=said),
-                    mock.patch("sys.stderr", new_callable=io.StringIO),
-                ):
-                    backlog.upsert_status("o/r", 7, thread, NOW)
-                self.assertEqual(thread["comment"], backlog.LOST)
+        patched, calls = fake_gh(
+            {"graphql": NO_COMMENTS, "issues/7/comments": gh_error("gh: HTTP 502")}
+        )
+        with patched, mock.patch("sys.stderr", new_callable=io.StringIO):
+            self.assertFalse(backlog.upsert_status("o/r", 7, thread, NOW))
+        self.assertEqual(len([c for c in calls if "issues/7/comments" in c]), 1)
 
     def test_a_comment_whose_creation_reply_was_lost_is_found_and_edited(self):
         def found(*comments):
@@ -5726,7 +5715,7 @@ class StatusCommentTest(unittest.TestCase):
         for reply, more, write, kept in cases:
             with self.subTest(write):
                 thread = {
-                    "comment": backlog.LOST,
+                    "comment": None,
                     "runs": [status_run("pr", "running")],
                     "report": None,
                 }

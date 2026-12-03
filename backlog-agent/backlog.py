@@ -280,7 +280,6 @@ BADGE_URL = (
 )
 COMMENT_LIMIT = 65000
 HISTORY_RUNS = 50
-LOST = "lost"
 REOPENS_WITHIN = timedelta(days=7)
 STATUS_QUERY = """query($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) {
@@ -526,46 +525,37 @@ def find_status(repo: str, number: int) -> int | None:
     return found[-1] if found else None
 
 
+def edit_status(repo: str, comment: int, body: str) -> bool:
+    try:
+        path = f"repos/{repo}/issues/comments/{comment}"
+        gh("api", "-X", "PATCH", path, "-F", body)
+    except RuntimeError as e:
+        if "HTTP 404" not in str(e):
+            raise
+        return False
+    return True
+
+
 def upsert_status(repo: str, number: int, thread: dict, now: datetime) -> bool:
     try:
         with tempfile.NamedTemporaryFile("w", suffix=".md") as f:
             f.write(status_body(thread, now))
             f.flush()
-            body = f"body=@{f.name}"
-            comment = thread["comment"]
-            if comment == LOST:
+            comment, body = thread["comment"], f"body=@{f.name}"
+            if not (comment and edit_status(repo, comment, body)):
+                # An earlier run may have posted it and never learned its id.
                 comment = find_status(repo, number)
-            if comment:
-                try:
-                    gh(
-                        "api",
-                        "-X",
-                        "PATCH",
-                        f"repos/{repo}/issues/comments/{comment}",
-                        "-F",
-                        body,
-                    )
-                    thread["comment"] = comment
-                    return True
-                except RuntimeError as e:
-                    if "HTTP 404" not in str(e):
-                        raise
-            try:
-                made = gh(
-                    "api", f"repos/{repo}/issues/{number}/comments", "-F", body, tries=1
-                )
-                thread["comment"] = made["id"]
-                return True
-            except UNREAD as e:
-                if not (isinstance(e, RuntimeError) and "HTTP 4" in str(e)):
-                    thread["comment"] = LOST
-                raise
+                if not (comment and edit_status(repo, comment, body)):
+                    path = f"repos/{repo}/issues/{number}/comments"
+                    comment = gh("api", path, "-F", body, tries=1)["id"]
+            thread["comment"] = comment
+            return True
     except UNREAD as e:
         print(
             f"status comment for {repo}#{number} not updated: {short(str(e), 300)}",
             file=sys.stderr,
         )
-        return bool(re.search("HTTP (404|410)|not accessible", str(e)))
+        return bool(re.search("HTTP (404|410)|not accessible|not resolve", str(e)))
 
 
 def write_lock(work: Path, key: str, entry: dict) -> None:
