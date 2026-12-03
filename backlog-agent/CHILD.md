@@ -776,17 +776,22 @@ sandbox, including any analyzer you try for a stack that has no profile.
      issues below and the profile pull request in step 7 are the only
      exceptions.
    - The Python profile's commands fail quietly in the sandbox (AMAS scan,
-     2026-11-26). Point them at the repo's Python folders when there is no
-     `src/`. PySCN reports `no Python files found` when the repo has a
-     `pyproject.toml` without `[tool.pyscn]`: run
-     `pyscn init --config $TMPDIR/<slug>-pyscn.toml` and pass that file with
-     `-c`. `slop-detector --no-history` still writes to `~/.slop-detector` and
-     exits 0 with an error per file: add `--read-only`. `desloppify scan` writes
-     `scorecard.png` to the repo root: move it into
-     `.scanner-report-artifacts/`. Pin each `uvx` tool's version
-     (`uvx ruff@<ver>`) instead of parsing `--version`, which prints download
-     lines first when the tool isn't cached. A profile feedback draft for these
-     goes to nix-config through step 7.
+     2026-11-26). This applies only when the profile's `Detect:` line matches
+     the repo. Point them at the repo's Python folders when there is no `src/`.
+     PySCN reports `no Python files found` when the repo has a `pyproject.toml`
+     without `[tool.pyscn]`: run `pyscn init --config $TMPDIR/<slug>-pyscn.toml`
+     and pass that file with `-c`. `slop-detector --no-history` still writes to
+     `~/.slop-detector` and exits 0 with an error per file: add `--read-only`.
+     Pin each `uvx` tool's version (`uvx ruff@<ver>`) instead of parsing
+     `--version`, which prints download lines first when the tool isn't cached.
+     A profile feedback draft for these goes to nix-config through step 7.
+   - `desloppify scan` writes `scorecard.png` and `.ruff_cache/` to the repo
+     root: move the first into `.scanner-report-artifacts/` and delete the
+     second.
+   - Graphify's code pass needs no subagents. Run `graphify.extract.extract`,
+     `graphify.build.build` and `graphify.cluster.cluster` with the interpreter
+     in the first line of the `graphify` script, with `LD_LIBRARY_PATH` set as
+     in Setup step 4, since `build` imports numpy.
 4. Save the scan under the repo's name, replacing the last one, because `$CLONE`
    is deleted when you finish:
    `mkdir -p /home/jsg/Documents/jsg/backlog-agent/work/.scans && cp "$CLONE/.scanner-report-artifacts/findings.json" "/home/jsg/Documents/jsg/backlog-agent/work/.scans/<repo name>.json" && cp "$CLONE/scanner-aggregate-report.html" "/home/jsg/Documents/jsg/backlog-agent/work/.scans/<repo name>.html"`.
