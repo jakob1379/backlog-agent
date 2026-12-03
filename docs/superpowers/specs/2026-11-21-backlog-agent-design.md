@@ -873,8 +873,8 @@ whether work is moving.
   emits the same move every run and `apply` lists it under `applied`, though it
   only resends the card's current status: on 2026-11-30 the runs kept moving
   JGA-308 to Needs info and JGA-307 to Backlog, where both already were, for
-  `repo: backlog-agent` and `repo: backlog-agent-land-test`, and on 2026-12-01
-  and 2026-12-02 they still did, with JGA-311 kept in Needs approval.
+  `repo: backlog-agent` and `repo: backlog-agent-land-test`, and on 2026-12-03
+  `plan` still added `repo: backlog-agent` to every card it moved.
 - **Linear's rate limit on links.** Linear allows 20 attachment links a minute
   and answers HTTP 429 past that. The first board sync on 2026-11-23 had 53
   creates and failed partway on it, so the Linear module now waits a minute on a
