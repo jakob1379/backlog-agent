@@ -5040,11 +5040,10 @@ def body_of(*runs, report=None):
     )
 
 
-def raw_comment(body, at, edited=None):
+def raw_comment(body, at, author=OWNER):
     return {
-        "author": {"login": OWNER},
+        "author": {"login": author},
         "createdAt": at,
-        "lastEditedAt": edited,
         "body": body,
     }
 
@@ -5223,22 +5222,21 @@ class StatusCommentTest(unittest.TestCase):
         self.assertIn("_Report cut to fit one comment._", body)
         self.assertTrue(body.rstrip().endswith("this comment is edited in place</sub>"))
 
-    def test_a_status_comment_is_never_the_owners_reply_on_an_issue(self):
+    def test_a_status_comment_neither_is_nor_hides_the_owners_reply_on_an_issue(self):
         agent = raw_comment(f"{backlog.AGENT_MARKER}\nplan", "2026-10-21T09:00:00Z")
         status = raw_comment(
-            f"\n{STATUS}\nstatus", "2026-10-21T11:00:00Z", "2026-10-21T12:00:00Z"
+            f"\n{STATUS}\nstatus", "2026-10-21T11:00:00Z", backlog.AGENT
         )
         record = backlog.issue_record(raw_issue(agent, status), OWNER)
-        self.assertEqual(len(record["comments"]), 1)
         self.assertFalse(backlog.owner_replied(record, [], OWNER))
-        reply = raw_comment("here is the repro", "2026-10-21T11:00:00Z")
-        record = backlog.issue_record(raw_issue(agent, status, reply), OWNER)
+        reply = raw_comment("here is the repro", "2026-10-21T10:00:00Z")
+        record = backlog.issue_record(raw_issue(agent, reply, status), OWNER)
         self.assertTrue(backlog.owner_replied(record, [], OWNER))
 
     def test_a_status_comment_on_a_pull_request_is_never_feedback(self):
         edited = "2026-10-21T13:00:00Z"
         status = said(
-            ME, "2026-10-21T13:00:00Z", body=f"{STATUS}\nRivet", edited=edited
+            AGENT, "2026-10-21T13:00:00Z", body=f"{STATUS}\nRivet", edited=edited
         )
         review = review_of(pull(comments=[status]))
         self.assertEqual(
@@ -5578,7 +5576,6 @@ class StatusCommentTest(unittest.TestCase):
             ]
             return {
                 "data": {
-                    "viewer": {"login": OWNER},
                     "repository": {
                         "issueOrPullRequest": {"comments": {"nodes": nodes}}
                     },
@@ -5587,13 +5584,13 @@ class StatusCommentTest(unittest.TestCase):
 
         cases = [
             (
-                found((5, OWNER, f"{STATUS}\nold"), (6, "intruder", STATUS)),
+                found((5, backlog.AGENT, f"{STATUS}\nold"), (6, "intruder", STATUS)),
                 {"comments/5": {"id": 5}},
                 "gh api -X PATCH repos/o/r/issues/comments/5",
                 5,
             ),
             (
-                found((6, "intruder", STATUS), (8, OWNER, "a plain reply")),
+                found((6, "intruder", STATUS), (8, backlog.AGENT, "a plain reply")),
                 {"issues/7/comments": {"id": 9}},
                 "gh api repos/o/r/issues/7/comments",
                 9,

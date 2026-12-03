@@ -262,7 +262,6 @@ COMMENT_LIMIT = 65000
 HISTORY_RUNS = 50
 LOST = "lost"
 STATUS_QUERY = """query($owner: String!, $name: String!, $number: Int!) {
-  viewer { login }
   repository(owner: $owner, name: $name) { issueOrPullRequest(number: $number) {
     ... on Issue { comments(last: 100) { nodes { databaseId author { login } body } } }
     ... on PullRequest { comments(last: 100) { nodes { databaseId author { login } body } } }
@@ -434,11 +433,10 @@ def find_status(repo: str, number: int) -> int | None:
         "-F",
         f"number={number}",
     )["data"]
-    viewer = reply["viewer"]["login"]
     found = [
         c["databaseId"]
         for c in reply["repository"]["issueOrPullRequest"]["comments"]["nodes"]
-        if login(c) == viewer and c["body"].lstrip().startswith(STATUS_MARKER)
+        if login(c) == AGENT and c["body"].lstrip().startswith(STATUS_MARKER)
     ]
     return found[-1] if found else None
 
@@ -1903,7 +1901,7 @@ def is_feedback(c: dict, owner: str, opens_thread: bool = False) -> bool:
     kind = author.get("__typename")
     return (
         bool(text)
-        and not text.startswith((AGENT_MARKER, STATUS_MARKER))
+        and not text.startswith(AGENT_MARKER)
         and (
             (kind == "User" and author.get("login") == owner)
             or (kind == "Bot" and opens_thread and author.get("login") != AGENT)

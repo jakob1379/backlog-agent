@@ -366,8 +366,7 @@ whether work is moving.
   bot's other comments, its replies and everything from other people are never
   read, because those are where someone else's text could ride along. The
   agent's own comments on a pull request start with its marker, so they never
-  count as the owner's. Neither does the status comment, which starts with
-  `<!-- backlog-agent:status -->`.
+  count as the owner's.
 - **Bugs and the origin of a run.** `plan` records the origin of each triage run
   in the ledger (`origins`). It is `owner` when the owner moved the card to
   Needs triage or wrote the new issue, `topup` when the top-up picked the issue,

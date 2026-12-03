@@ -62,7 +62,7 @@ skip it unless it is `overdue`:
 Record the outcome by passing the note on stdin, so no quoting is involved:
 
 ```
-export GH_TOKEN=$(cat ~/.config/backlog-agent/gh-token); $B finish '<key>' <status> - <<'NOTE_END'
+export GH_TOKEN=$(~/.local/state/backlog-agent/mint-token/bin/mint-token); $B finish '<key>' <status> - <<'NOTE_END'
 <note>
 NOTE_END
 ```
@@ -70,7 +70,7 @@ NOTE_END
 For a `review` key, add the child's task id, in step 1 and in every wake-up:
 
 ```
-export GH_TOKEN=$(cat ~/.config/backlog-agent/gh-token); $B finish '<key>' --task <task id> <status> - <<'NOTE_END'
+export GH_TOKEN=$(~/.local/state/backlog-agent/mint-token/bin/mint-token); $B finish '<key>' --task <task id> <status> - <<'NOTE_END'
 <note>
 NOTE_END
 ```
@@ -82,8 +82,8 @@ started.
 
 Every `$B start` and `$B finish` in this prompt edits the status comment on the
 task's issue or PR, when it has one, so run each one with
-`export GH_TOKEN=$(cat ~/.config/backlog-agent/gh-token);` in front and
-`allowed_domains: ["api.github.com"]`. When that edit fails, it prints
+`export GH_TOKEN=$(~/.local/state/backlog-agent/mint-token/bin/mint-token);` in
+front and `allowed_domains: ["api.github.com"]`. When that edit fails, it prints
 `status comment for … not updated: …` on stderr and records the result anyway.
 Put each such line from a `finish` under **Needs you**: a review's verdict lives
 only in that comment. Leave out the ones from `start`.
@@ -201,7 +201,7 @@ To start a task:
      followed by `Handoff from earlier agents in this run:` and every `HANDOFF:`
      block collected so far this run, when there is one.
 2. Once `delegate_task` returns a `taskId`, run
-   `export GH_TOKEN=$(cat ~/.config/backlog-agent/gh-token); $B start '<key>' <taskId>`
+   `export GH_TOKEN=$(~/.local/state/backlog-agent/mint-token/bin/mint-token); $B start '<key>' <taskId>`
    with `allowed_domains: ["api.github.com"]`. If `delegate_task` fails, release
    the claim with `$B finish '<key>' failed -` and the error as the note, list
    the key under **Failed to start**, and start the next task right away.

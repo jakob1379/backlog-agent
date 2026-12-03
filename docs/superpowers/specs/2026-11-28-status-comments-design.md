@@ -28,8 +28,7 @@ answerable at a glance.
 
 - No rule may read the status comment as input, apart from the review run
   reading its own `**Feedback read to:**` line. Its text is the agent's, posted
-  with the owner's token, so every check that treats an owner comment as the
-  owner's word must skip it.
+  as the agent's App, so it never counts as the owner's word.
 - The plan stays its own comment that is never edited. The owner approves that
   exact text and `build` builds it.
 - A failed GitHub call never fails `start`, `finish` or `land`. The ledger is
@@ -47,9 +46,9 @@ answerable at a glance.
 ## Design
 
 **Marker.** The comment starts with `<!-- backlog-agent:status -->`
-(`STATUS_MARKER`). It does not start with `AGENT_MARKER`, and both `backlog.py`
-and the child's `jq` filters drop it wherever they look for the owner's comments
-or the agent's own.
+(`STATUS_MARKER`). It does not start with `AGENT_MARKER`. `collect` leaves it
+out of an issue's comments, so it never counts as an answer to the owner, and
+the child's `jq` filters leave it out of what a run reads.
 
 **Thread for a key.**
 
@@ -99,7 +98,7 @@ id or the PATCH 404s. Upserts take a separate status lock and render from the
 ledger's latest state, so overlapping runs on one thread edit one comment in
 order. The comment id is written back only when it changed. The POST is tried
 once, since a retry after a lost reply posts a second comment. A POST that fails
-without a 4xx marks the thread `lost`; the next upsert looks for the owner's
+without a 4xx marks the thread `lost`; the next upsert looks for the App's
 status comment among the thread's last 100 comments and edits it, and posts only
 if there is none. A failure prints one line to stderr and moves on. A report
 that is not a single-link regular file is skipped.
