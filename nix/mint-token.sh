@@ -1,4 +1,8 @@
-key=$1 app_id=$2 account=$3 out=$4
+trap '[ $? = 0 ] || echo mint-failed' EXIT
+
+key=$HOME/.config/backlog-agent-minter/app.pem
+app_id=5969121
+account=jakob1379
 
 b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
 
@@ -16,9 +20,5 @@ api() {
 
 installation=$(api https://api.github.com/app/installations |
   jq -er --arg account "$account" '.[] | select(.account.login == $account) | .id')
-
-tmp=$(mktemp)
-trap 'rm -f "$tmp"' EXIT
-api -X POST "https://api.github.com/app/installations/$installation/access_tokens" | jq -er .token >"$tmp"
-install -m 600 "$tmp" "$out.new"
-mv -f "$out.new" "$out"
+token=$(api -X POST "https://api.github.com/app/installations/$installation/access_tokens" | jq -er .token)
+echo "$token"

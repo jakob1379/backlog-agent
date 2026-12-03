@@ -184,11 +184,21 @@ conventional commits.
 | `backlog.py board`                        | prints the board as JSON                                     |
 | `backlog.py setup`                        | one-off: adds statuses and labels, marks imported duplicates |
 
-The agent reads its credentials from `~/.config/backlog-agent/` (`gh-token`, and
-`linear-client` for the board). `gh-token` is minted every 30 minutes by the
-user timer in [`systemd/`](systemd/) from the App's key in
-`~/.config/backlog-agent-minter/app.pem`. The ledger and `work/` are local and
-ignored by git.
+A run is one prompt: "Read and follow `backlog-agent/PROMPT.md` exactly." What
+starts it is up to you. Mine is an hourly T3 Code scheduled task, and nothing
+else has to run in between.
+
+The agent needs two credentials: the App's private key in
+`~/.config/backlog-agent-minter/app.pem`, and `linear-client` in
+`~/.config/backlog-agent/` for the board. Each command that talks to GitHub gets
+a fresh token from `mint-token`, which is installed once, and again when
+[`nix/mint-token.sh`](nix/mint-token.sh) changes:
+
+```bash
+nix build .#mint-token -o ~/.local/state/backlog-agent/mint-token
+```
+
+The ledger and `work/` are local and ignored by git.
 
 Before changing a rule, read the [glossary](backlog-agent/GLOSSARY.md), the
 [design](docs/superpowers/specs/2026-11-21-backlog-agent-design.md), and ADRs

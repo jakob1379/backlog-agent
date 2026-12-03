@@ -6,7 +6,8 @@ prompt lists this run's `finish` lines, the `plan` output, the `land` output,
 any failed starts and the children's `HANDOFF:` blocks.
 
 `W=/home/jsg/Documents/jsg/backlog-agent`. Start every Bash command that talks
-to GitHub with `export GH_TOKEN=$(cat ~/.config/backlog-agent/gh-token);` and
+to GitHub with
+`export GH_TOKEN=$(~/.local/state/backlog-agent/mint-token/bin/mint-token);` and
 declare `allowed_domains: ["api.github.com"]`. On GitHub you only read.
 
 ## 1. Audit

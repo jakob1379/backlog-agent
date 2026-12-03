@@ -15,9 +15,9 @@ and the vocabulary in
 ## Setup (every task)
 
 1. Start every Bash command that talks to GitHub with
-   `export GH_TOKEN=$(cat ~/.config/backlog-agent/gh-token);`. Shell state does
-   not persist between commands, and the token stays out of every output you
-   show.
+   `export GH_TOKEN=$(~/.local/state/backlog-agent/mint-token/bin/mint-token);`.
+   Shell state does not persist between commands, and the token stays out of
+   every output you show.
 2. Declare the hosts each networked command needs in `allowed_domains`:
    `api.github.com`, `github.com`, `objects.githubusercontent.com`, plus the
    registries the repo uses (`pypi.org`, `files.pythonhosted.org`,

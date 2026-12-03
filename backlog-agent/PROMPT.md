@@ -101,7 +101,7 @@ Done when no ledger entry is `running` with a terminal task behind it.
 ## 2. Collect, plan and apply
 
 ```
-export GH_TOKEN=$(cat ~/.config/backlog-agent/gh-token); $B collect > $TMPDIR/candidates-<thread>.json && $B plan $TMPDIR/candidates-<thread>.json '<thread>' > $TMPDIR/plan-<thread>.json && cat $TMPDIR/plan-<thread>.json
+export GH_TOKEN=$(~/.local/state/backlog-agent/mint-token/bin/mint-token); $B collect > $TMPDIR/candidates-<thread>.json && $B plan $TMPDIR/candidates-<thread>.json '<thread>' > $TMPDIR/plan-<thread>.json && cat $TMPDIR/plan-<thread>.json
 ```
 
 Run it with `allowed_domains: ["api.github.com", "api.linear.app"]` and
@@ -148,7 +148,7 @@ Then land what the land gate cleared. When the plan's `lands` list is not empty,
 run:
 
 ```
-export GH_TOKEN=$(cat ~/.config/backlog-agent/gh-token); $B land $TMPDIR/candidates-<thread>.json $TMPDIR/plan-<thread>.json
+export GH_TOKEN=$(~/.local/state/backlog-agent/mint-token/bin/mint-token); $B land $TMPDIR/candidates-<thread>.json $TMPDIR/plan-<thread>.json
 ```
 
 Run it with
@@ -340,7 +340,7 @@ result shows one of its rules is wrong. The steward follows these rules too:
   **Needs you**. Never pass `--no-verify`. `PREK_HOME` points the hooks at a
   writable cache, since the sandbox can't write `~/.cache`.
 - Push a backup:
-  `cd $W && export GH_TOKEN=$(cat ~/.config/backlog-agent/gh-token) PREK_HOME=$TMPDIR/prek && git -c credential.helper= -c credential.helper='!gh auth git-credential' push https://github.com/jakob1379/backlog-agent.git main`,
+  `cd $W && export GH_TOKEN=$(~/.local/state/backlog-agent/mint-token/bin/mint-token) PREK_HOME=$TMPDIR/prek && git -c credential.helper= -c credential.helper='!gh auth git-credential' push https://github.com/jakob1379/backlog-agent.git main`,
   with `allowed_domains: ["github.com", "api.github.com"]`.
 - Never switch branches, rebase or force-push. Never loosen the guardrails in
   `CHILD.md` (no `--admin`, no alert dismissal, no settings changes, sandbox

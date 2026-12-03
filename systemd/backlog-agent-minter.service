@@ -1,8 +1,0 @@
-[Unit]
-Description=Mint a GitHub App installation token for backlog-agent
-
-[Service]
-Type=oneshot
-ExecStart=%h/.local/state/backlog-agent/mint-token/bin/mint-token %h/.config/backlog-agent-minter/app.pem 5969121 jakob1379 %h/.config/backlog-agent/gh-token
-Restart=on-failure
-RestartSec=1min

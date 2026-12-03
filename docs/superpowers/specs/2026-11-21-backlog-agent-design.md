@@ -896,21 +896,19 @@ whether work is moving.
   whose only cards are Duplicate counts as having no card, so it gets a new one.
   So a lost or half-made op is redone, and any doubling it causes is dropped on
   the next run.
-- **The GitHub token.** `~/.config/backlog-agent/gh-token` is a fine-grained
-  token of the owner's with only what the agent and its children use: access to
-  all of the owner's repositories (new repos are found by `collect`), Metadata
-  read, Actions read (`gh run`), Checks read, Commit statuses read, Dependabot
-  alerts read, Contents read and write (clone, push, merge, the backup push),
-  Issues read and write (comments, labels), Pull requests read and write (open,
-  label, review, auto-merge) and Workflows read and write (`add-ci` and action
-  pin bumps). No account permissions and no Administration. `collect` reads its
-  expiry from GitHub's `github-authentication-token-expiration` header, and
-  `plan` sets `rotate_token` once a day in the last 7 days, so the run asks the
-  owner to rotate it. Git in the main checkout uses the same token, so T3's
-  fetch before each run doesn't depend on the owner's keyring. Review runs and
-  the land gate need no new permission: the gate's merge uses Contents write,
-  and replying to a review thread and resolving one use Pull requests write with
-  Contents write. Resolving a thread with this token is still unverified.
+- **The GitHub token.** `mint-token` prints an hour-long token of the agent's
+  own GitHub App (ADR 0005) with only what the agent and its children use:
+  access to the repositories the App is installed on, Metadata read, Actions
+  read (`gh run`), Checks read, Commit statuses read, Dependabot alerts read,
+  Contents read and write (clone, push, merge, the backup push), Issues read and
+  write (comments, labels), Pull requests read and write (open, label, review,
+  auto-merge) and Workflows read and write (`add-ci` and action pin bumps). No
+  account permissions and no Administration. Git in the main checkout mints its
+  token the same way, so T3's fetch before each run doesn't depend on the
+  owner's keyring. Review runs and the land gate need no new permission: the
+  gate's merge uses Contents write, and replying to a review thread and
+  resolving one use Pull requests write with Contents write. Resolving a thread
+  with this token is still unverified.
 - **Top-up order is only as good as the labels.** Many issues have no labels,
   such as homelab's unauthenticated Traefik API. The owner labelling a few
   `security` or `Bug` is the cheapest way to steer the top-up.

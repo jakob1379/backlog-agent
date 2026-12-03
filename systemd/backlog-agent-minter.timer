@@ -1,9 +1,0 @@
-[Unit]
-Description=Mint a fresh backlog-agent GitHub token every 30 minutes
-
-[Timer]
-OnStartupSec=0
-OnCalendar=*:0/30
-
-[Install]
-WantedBy=timers.target
