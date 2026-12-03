@@ -345,8 +345,9 @@ entries, and 0 red mains (3 pending) at `plan`.
   runs only take over overdue ones.
 - Files live in a new `backlog-agent/` directory next to `daily-briefing/`:
   `PROMPT.md`, a ledger, and any helper script.
-- GitHub credentials: a fine-grained PAT at `~/.config/backlog-agent/gh-token`,
-  owner `jakob1379`, all repositories. Permissions:
+- GitHub credentials (since replaced by the agent's own GitHub App, ADR 0005): a
+  fine-grained PAT at `~/.config/backlog-agent/gh-token`, owner `jakob1379`, all
+  repositories. Permissions:
   - Contents: read and write
   - Pull requests: read and write
   - Workflows: read and write

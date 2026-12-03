@@ -108,6 +108,10 @@ plans wait for my approval.
   five such landings remain in the last 60 days.
 - Children never write to Linear. Only `backlog.py` writes, through the agent's
   own OAuth app, so a card's history always shows who moved it.
+- On GitHub the agent is its own App, `jgalabs-backlog-agent`, so nothing it
+  posts can pass for mine. Its token lasts an hour and only reaches the repos
+  the App is installed on
+  ([ADR 0005](docs/adr/0005-the-agent-posts-to-github-as-its-own-app.md)).
 - Build pull requests are labeled `needs-review` and assigned to me. The land
   gate merges one only in a repo I gave the `backlog-agent-land` topic, only for
   a verdict on that exact commit, with every check green, within the size limit
@@ -180,13 +184,26 @@ conventional commits.
 | `backlog.py board`                        | prints the board as JSON                                     |
 | `backlog.py setup`                        | one-off: adds statuses and labels, marks imported duplicates |
 
-The agent reads its credentials from `~/.config/backlog-agent/` (`gh-token`, and
-`linear-client` for the board). The ledger and `work/` are local and ignored by
-git.
+A run is one prompt: "Read and follow `backlog-agent/PROMPT.md` exactly." What
+starts it is up to you. Mine is an hourly T3 Code scheduled task, and nothing
+else has to run in between.
+
+The agent needs two credentials: the App's private key in
+`~/.config/backlog-agent-minter/app.pem`, and `linear-client` in
+`~/.config/backlog-agent/` for the board. Each command that talks to GitHub gets
+a fresh token from `mint-token`, which is installed once, and again when
+[`nix/mint-token.sh`](nix/mint-token.sh) changes:
+
+```bash
+nix build .#mint-token -o ~/.local/state/backlog-agent/mint-token
+```
+
+The ledger and `work/` are local and ignored by git.
 
 Before changing a rule, read the [glossary](backlog-agent/GLOSSARY.md), the
 [design](docs/superpowers/specs/2026-11-21-backlog-agent-design.md), and ADRs
 [0001](docs/adr/0001-triage-state-machine-lives-in-the-agent.md),
 [0002](docs/adr/0002-agent-has-its-own-linear-identity.md),
-[0003](docs/adr/0003-scan-findings-are-marked-github-issues.md) and
-[0004](docs/adr/0004-a-land-gate-in-backlog-py-merges-what-a-review-run-clears.md).
+[0003](docs/adr/0003-scan-findings-are-marked-github-issues.md),
+[0004](docs/adr/0004-a-land-gate-in-backlog-py-merges-what-a-review-run-clears.md)
+and [0005](docs/adr/0005-the-agent-posts-to-github-as-its-own-app.md).

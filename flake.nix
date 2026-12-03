@@ -40,6 +40,16 @@
 
       packages = forAll (pkgs: {
         skills = nix-config.packages.${pkgs.stdenv.hostPlatform.system}.agent-skills;
+        mint-token = pkgs.writeShellApplication {
+          name = "mint-token";
+          runtimeInputs = [
+            pkgs.coreutils
+            pkgs.curl
+            pkgs.jq
+            pkgs.openssl
+          ];
+          text = builtins.readFile ./nix/mint-token.sh;
+        };
       });
 
       formatter = forAll (

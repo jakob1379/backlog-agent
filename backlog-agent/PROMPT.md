@@ -101,7 +101,7 @@ Done when no ledger entry is `running` with a terminal task behind it.
 ## 2. Collect, plan and apply
 
 ```
-export GH_TOKEN=$(cat ~/.config/backlog-agent/gh-token); $B collect > $TMPDIR/candidates-<thread>.json && $B plan $TMPDIR/candidates-<thread>.json '<thread>' > $TMPDIR/plan-<thread>.json && cat $TMPDIR/plan-<thread>.json
+export GH_TOKEN=$(~/.local/state/backlog-agent/mint-token/bin/mint-token); $B collect > $TMPDIR/candidates-<thread>.json && $B plan $TMPDIR/candidates-<thread>.json '<thread>' > $TMPDIR/plan-<thread>.json && cat $TMPDIR/plan-<thread>.json
 ```
 
 Run it with `allowed_domains: ["api.github.com", "api.linear.app"]` and
@@ -152,7 +152,7 @@ Then land what the land gate cleared. When the plan's `lands` list is not empty,
 run:
 
 ```
-export GH_TOKEN=$(cat ~/.config/backlog-agent/gh-token); $B land $TMPDIR/candidates-<thread>.json $TMPDIR/plan-<thread>.json
+export GH_TOKEN=$(~/.local/state/backlog-agent/mint-token/bin/mint-token); $B land $TMPDIR/candidates-<thread>.json $TMPDIR/plan-<thread>.json
 ```
 
 Run it with
@@ -214,12 +214,12 @@ the report. With nothing to report, skip the steward and go to step 5.
 
 There is something to report when any of these happened this run: a `finish` in
 step 1, a failed start, a non-empty `dispatch`, `card_ops`, `resolved`,
-`newly_blocked` or `stale_locks`, `announce_cap` is true, `rotate_token` is set,
-a failed `apply`, a `not read` line from `collect`, a non-empty `landed` or
-`refused` from the `land` command, a `land` command that was refused or failed,
-a `greenlit` entry whose `new` is true, or a self-change commit (step 6). In
-that case, after the steward has finished, reply with at most 13 lines, each
-linking to its PR or repo:
+`newly_blocked` or `stale_locks`, `announce_cap` is true, a failed `apply`, a
+`not read` line from `collect`, a non-empty `landed` or `refused` from the
+`land` command, a `land` command that was refused or failed, a `greenlit` entry
+whose `new` is true, or a self-change commit (step 6). In that case, after the
+steward has finished, reply with at most 13 lines, each linking to its PR or
+repo:
 
 - **Started**: the keys from `dispatch`, each with the status its child finished
   with. A review's status is its verdict, `land` or `no-land`.
@@ -248,10 +248,7 @@ linking to its PR or repo:
   `refused` entry of the `land` command with its `why`, each `greenlit` entry
   whose `new` is true and whose `why` is none of `lands <time>`, `daily limit`
   and `default branch pending` (review and merge the PR yourself; the land gate
-  holds it: `<why>`), and the steward's `OWNER:` line, and, when `rotate_token`
-  is set,
-  `rotate the GitHub token in ~/.config/backlog-agent/gh-token, it expires <rotate_token>`
-  with the permissions listed in the spec's Further Notes. A `triage` or `build`
+  holds it: `<why>`), and the steward's `OWNER:` line. A `triage` or `build`
   finish needs the owner too: `needs-approval` (approve the plan by moving the
   card to Approved, or turn it down with Canceled), and `needs-repro` or
   `unable-to-fix` (answer on the issue). A `fix-pending` finish needs nothing
@@ -337,7 +334,7 @@ result shows one of its rules is wrong. The steward follows these rules too:
   first, and commit only when it passes. Add or update a test for the rule you
   changed.
 - Commit explicit paths, never `git add -A`, with a conventional commit:
-  `cd $W && git add <paths> && PREK_HOME=$TMPDIR/prek git commit -m "<type>(backlog-agent): <subject>"`.
+  `cd $W && git add <paths> && PREK_HOME=$TMPDIR/prek git -c user.name='jgalabs-backlog-agent[bot]' -c user.email='362430932+jgalabs-backlog-agent[bot]@users.noreply.github.com' commit -m "<type>(backlog-agent): <subject>"`.
 - Every commit runs the repo's git hooks (`nix/git-hooks.nix`): formatters, the
   `ruff` linter and `ty` type checker, a betterleaks secret scan, and a guard
   against committing the ledger, lockfiles or credentials. If a hook only
@@ -347,7 +344,7 @@ result shows one of its rules is wrong. The steward follows these rules too:
   **Needs you**. Never pass `--no-verify`. `PREK_HOME` points the hooks at a
   writable cache, since the sandbox can't write `~/.cache`.
 - Push a backup:
-  `cd $W && export GH_TOKEN=$(cat ~/.config/backlog-agent/gh-token) PREK_HOME=$TMPDIR/prek && git -c credential.helper= -c credential.helper='!gh auth git-credential' push https://github.com/jakob1379/backlog-agent.git main`,
+  `cd $W && export GH_TOKEN=$(~/.local/state/backlog-agent/mint-token/bin/mint-token) PREK_HOME=$TMPDIR/prek && git -c credential.helper= -c credential.helper='!gh auth git-credential' push https://github.com/jakob1379/backlog-agent.git main`,
   with `allowed_domains: ["github.com", "api.github.com"]`.
 - Never switch branches, rebase or force-push. Never loosen the guardrails in
   `CHILD.md` (no `--admin`, no alert dismissal, no settings changes, sandbox
