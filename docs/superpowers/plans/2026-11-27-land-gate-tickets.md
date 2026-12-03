@@ -48,13 +48,13 @@ HOLD_LABEL = "agent:hold"
 PROTECTED = <one compiled regex, see T3>
 ```
 
-**Agent pull request.** An open pull request whose author is the owner, whose
-head branch is in the same repo and fully matches `AGENT_BRANCH`, and which
-links an issue (`linked_issues` or `linked_refs`). A build or triage branch is
-`backlog-agent/<key slug>`, and the key is `<repo>#<number>:build` or
-`<repo>#<number>:triage`, so its name ends in the issue number and its kind. A
-dependency work branch for a package named `build` does not match. Only these
-get review runs and only these can land.
+**Agent pull request.** An open pull request whose author is the agent's App
+(the owner until ADR 0005), whose head branch is in the same repo and fully
+matches `AGENT_BRANCH`, and which links an issue (`linked_issues` or
+`linked_refs`). A build or triage branch is `backlog-agent/<key slug>`, and the
+key is `<repo>#<number>:build` or `<repo>#<number>:triage`, so its name ends in
+the issue number and its kind. A dependency work branch for a package named
+`build` does not match. Only these get review runs and only these can land.
 
 **Feedback.** Text on a pull request that does not start with `AGENT_MARKER`
 (after leading whitespace is stripped) and is one of:

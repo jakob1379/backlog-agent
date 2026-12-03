@@ -250,9 +250,10 @@ whether work is moving.
     when the owner is its author and its body starts with the marker, or when
     the owner is its author and it was created in that repo while a scan of it
     ran. The last two cover issues filed while the agent still posted as the
-    owner (ADR 0005), the last one for a child that forgot the marker; `plan`
-    remembers those issues in the ledger (`found`) while they are open. Such an
-    issue never takes the new-owner-issue path.
+    owner (ADR 0005), the last one for a child that forgot the marker. The
+    ledger's `found` keeps every issue the owner or the App opened in a repo
+    while a scan of it ran, until that issue closes. Such an issue never takes
+    the new-owner-issue path.
   - **Findings record.** `finding_record` counts the landings in the ledger that
     are marked as a finding's, have a merge commit, were made in the last 60
     days (`LAND_RECORD`) and were made after the ledger's `findings_since`,

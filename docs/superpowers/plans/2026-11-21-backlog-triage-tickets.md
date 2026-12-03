@@ -33,9 +33,10 @@ talking.
   `backlog-agent` topic.
 - `repos[].issues[]`:
   `{number, title, author, created_at, labels: [str], comments: [{author, created_at, by_agent: bool}]}`
-  for open issues. `by_agent` is true when the comment body starts with
-  `<!-- backlog-agent -->`, because the agent comments with the owner's token
-  and so has the owner's login.
+  for open issues. `by_agent` is true when the agent's App wrote the comment, or
+  when the owner did and its body starts with `<!-- backlog-agent -->`, as the
+  agent's comments did before ADR 0005. The App's `author` is recorded as the
+  owner.
 - `repos[].other_prs[]`:
   `{number, title, author, draft, created_at, linked_issues: [int], linked_refs: ["owner/repo#n"], labels: [str]}`
   for open PRs not authored by Dependabot. `linked_refs` holds issues in the
