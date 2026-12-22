@@ -42,8 +42,9 @@ also deletes any `work/` directory that has no lockfile.
 
 `$B running` lists every running entry as
 `{key, task_id, thread_id, attempts, overdue}`. For each one, call `task_status`
-with its `task_id`. An empty `task_id` means its run is still starting it, so
-skip it unless it is `overdue`:
+with its `task_id`. An empty `task_id` means its run has not started it yet, as
+while it waits behind that run's current child, so skip it unless it is
+`overdue`:
 
 - Terminal: take the child's last `RESULT: <status> — <note>` line. If there is
   no such line, the status is `failed`. A dependency or `scan` child's status is
