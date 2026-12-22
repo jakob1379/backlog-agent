@@ -45,20 +45,22 @@ and the vocabulary in
    (`gh run view --log-failed` writes to `~/.cache/gh`, uv installs Pythons and
    `uvx` tools under `~`, and matplotlib writes its config there). The uv cache
    is per task because the shared `$TMPDIR/uv-cache` is corrupt: its
-   `pydantic-2.13.4.dist-info` has no `WHEEL` (jakob1379.github.io#6). `bun` is
-   installed (`~/.nix-profile/bin/bun`) and runs in the sandbox with
-   `registry.npmjs.org` declared, so a bun repo needs no `nix develop`.
-   `$TMPDIR` is shared with every earlier task and keeps their files
-   (`$TMPDIR/main` and `$TMPDIR/venv-main` already exist), so put your slug in
-   every name you create there. No `nix` command (`nix develop`, `nix build`,
-   `nix flake check`, `nix fmt`) can reach the nix daemon from the sandbox. Only
-   for those, set `dangerouslyDisableSandbox: true` (owner, 2026-10-28): run
-   them from your `work/<slug>/` checkout to build or check the repo, with
-   `nix develop -c` wrapping only the repo's own check commands (never `gh`,
-   `git push` or `curl`). Outside the sandbox `$TMPDIR` is a different
-   directory, so pass literal paths. Every other command stays in the sandbox. A
-   scan has three more exceptions, listed in its own section. To build one of
-   nix-config's vicinae extensions without the whole home config,
+   `pydantic-2.13.4.dist-info` has no `WHEEL` (jakob1379.github.io#6). The
+   CPython 3.10.22 in `$TMPDIR/uv-python` is a broken install (empty `bin/`,
+   `missing _sysconfigdata_`), so test a matrix under another of its versions
+   (my-job-search#7). `bun` is installed (`~/.nix-profile/bin/bun`) and runs in
+   the sandbox with `registry.npmjs.org` declared, so a bun repo needs no
+   `nix develop`. `$TMPDIR` is shared with every earlier task and keeps their
+   files (`$TMPDIR/main` and `$TMPDIR/venv-main` already exist), so put your
+   slug in every name you create there. No `nix` command (`nix develop`,
+   `nix build`, `nix flake check`, `nix fmt`) can reach the nix daemon from the
+   sandbox. Only for those, set `dangerouslyDisableSandbox: true` (owner,
+   2026-10-28): run them from your `work/<slug>/` checkout to build or check the
+   repo, with `nix develop -c` wrapping only the repo's own check commands
+   (never `gh`, `git push` or `curl`). Outside the sandbox `$TMPDIR` is a
+   different directory, so pass literal paths. Every other command stays in the
+   sandbox. A scan has three more exceptions, listed in its own section. To
+   build one of nix-config's vicinae extensions without the whole home config,
    `nix build --impure --expr 'builtins.head (builtins.filter (e: (e.name or "") == "<name>") (builtins.getFlake "git+file://<clone>").homeConfigurations."<cfg>".config.programs.vicinae.extensions)'`;
    they build with `importNpmLock`, so a lockfile change needs no hash update.
    For a nixpkgs bump that can break the flake's pre-commit hooks, read each
