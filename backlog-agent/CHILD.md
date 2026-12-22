@@ -320,7 +320,13 @@ means GitHub is still computing it, so query again a few seconds later.
    `gh api --paginate 'repos/<repo>/dependabot/alerts?state=open&per_page=100' --jq '.[] | select(.dependency.package.name=="<pkg>") | "\(.number) \(.security_advisory.ghsa_id) \(.dependency.manifest_path)"'`
    (without `--paginate` the API returns only the first 30 alerts). When only
    some manifests are stale, fix the rest and name the stale numbers in the PR
-   body.
+   body. When `first_patched` is null, compare the newest release
+   (`curl https://pypi.org/pypi/<pkg>/json`, or
+   `curl https://registry.npmjs.org/<pkg>/latest`) with the alert's
+   `vulnerable_version_range`. If that release is still in the range, there is
+   no fix: skip the lockfile work and the checks, and end `blocked` as the
+   guardrails say, suggesting `tolerable_risk` (Canvas-Code-Correction's orjson,
+   alerts #124 to #126).
 1. Target `first_patched` for each alert, i.e. the smallest version that fixes
    it. When the package is transitive and its parent's range already admits
    `first_patched`, bump only the lockfile; for npm:
