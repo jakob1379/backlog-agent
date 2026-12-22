@@ -224,8 +224,8 @@ whether work is moving.
   is not a fork, or a fork carrying the `backlog-agent` topic. No other org.
   `collect` applies this one rule to both kinds of work. It reads only the repos
   the agent's App is installed on (ADR 0005), so a repo without the App gets
-  neither. On 2026-12-03 the App was installed on `jakob1379/backlog-agent`
-  alone.
+  neither. The owner installed the App on all their repositories on 2026-12-04,
+  so a new repo is covered at once. On 2026-12-22 that made 50 repos in scope.
 - **Scans.** A `scan` task (key `<repo>:scan`) reviews one repo's default branch
   with the `aggregate-code-quality-report` skill and files findings as GitHub
   issues, so they reach the board and the top-up like any backlog issue (ADR
@@ -940,12 +940,20 @@ whether work is moving.
   limit what a steered child could do on GitHub. A review child reads feedback
   and holds that token, which is why it never merges and why code checks the
   land gate's rules.
+- **The run past the limits (2026-12-04).** The owner asked a separate session
+  to run the agent past its limits for one evening. It raised the caps in a
+  throwaway wrapper, not in `backlog.py`: up to 14 children and 5 scans at once,
+  and up to 10 issues per scan. Approval and the land gate were unchanged. So on
+  2026-12-22 the board holds 180 top-up plans in Needs approval and health check
+  3 fails, which is that evening's backlog and not a top-up bug. The top-up
+  starts nothing until the owner has cleared Needs approval.
 - **Review runs and the land gate (2026-11-27).** The agent's own runs have not
-  used it yet: as of 2026-11-30 its ledger records no review run and no landing.
-  On 2026-11-28, before #3 merged, the owner tested it live in
-  `backlog-agent-land-test`: #2, #4 and #6 there carry verdicts written by hand,
-  with no review run, and were merged, and #7 reverted #6. Still unverified:
-  whether the token can resolve a review thread, how the auto mode classifier
-  treats the `land` command (it has refused a child's immediate merge), and
-  whether `mergeStateStatus` reads `CLEAN` on the owner's rulesets. Where it
-  does not, the gate holds every pull request as `merge state <state>`.
+  used it yet: as of 2026-12-22 the App has opened no pull request from a triage
+  or build run, and the ledger records no landing. On 2026-11-28, before #3
+  merged, the owner tested it live in `backlog-agent-land-test`: #2, #4 and #6
+  there carry verdicts written by hand, with no review run, and were merged, and
+  #7 reverted #6. Still unverified: whether the token can resolve a review
+  thread, how the auto mode classifier treats the `land` command (it has refused
+  a child's immediate merge), and whether `mergeStateStatus` reads `CLEAN` on
+  the owner's rulesets. Where it does not, the gate holds every pull request as
+  `merge state <state>`.
