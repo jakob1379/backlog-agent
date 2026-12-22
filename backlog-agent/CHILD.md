@@ -312,11 +312,14 @@ means GitHub is still computing it, so query again a few seconds later.
   never runs on a PR, so `gh run list --commit` shows nothing; run its test
   job's commands locally (opigen#22). When the bump feeds what a later job
   builds (e.g. a nixpkgs bump and opigen's `publish` job's
-  `nix build .#dockerImage`), build that too (opigen#24); a dev-only input such
-  as git-hooks doesn't need it (opigen#23). When a job needs a toolchain the
-  sandbox lacks (e.g. Flutter), its green run on the PR's head commit stands in
-  for the local run; link it in the comment. Then put it in the review lane,
-  with a comment saying what you ran and what it showed. Done.
+  `nix build .#dockerImage`), build that too (opigen#24), unless a green check
+  on the PR's head already built it: opigen's `Test pipeline` runs
+  `nix flake check`, whose `docker-image-size` check builds `dockerImage` for
+  x86_64-linux (opigen#44); a dev-only input such as git-hooks doesn't need it
+  (opigen#23). When a job needs a toolchain the sandbox lacks (e.g. Flutter),
+  its green run on the PR's head commit stands in for the local run; link it in
+  the comment. Then put it in the review lane, with a comment saying what you
+  ran and what it showed. Done.
 - **Green but not merged**: read `gh pr view <pr> --json autoMergeRequest`. A
   green Dependabot auto-merge workflow run doesn't mean auto-merge is on: its
   `Enable auto-merge` step is skipped for a null `update-type`, as on grouped uv
