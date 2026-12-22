@@ -39,8 +39,12 @@ and the vocabulary in
    must stand for whole labels (`productionresultssa*.blob…` is rejected). Work
    inside the sandbox; when a host is refused, add it and rerun. A command that
    fails at once with `bwrap: Can't find source path …/.claude/launch.json`
-   never ran; rerun it unchanged (Canvas-Code-Correction#232). The caches in `~`
-   are read-only there, so start every package-tool and `gh` command with
+   never ran; rerun it unchanged (Canvas-Code-Correction#232). When the auto
+   mode classifier gives no verdict on a command sent alongside other calls,
+   resend it alone, unchanged (my-job-search#9). A command that passes the 600 s
+   limit moves to the background: wait for it with a foreground loop on its
+   output file, and don't start a second copy. The caches in `~` are read-only
+   there, so start every package-tool and `gh` command with
    `export UV_CACHE_DIR=$TMPDIR/<slug>-uv-cache UV_PYTHON_INSTALL_DIR=$TMPDIR/uv-python UV_TOOL_DIR=$TMPDIR/uv-tools npm_config_cache=$TMPDIR/npm-cache XDG_CACHE_HOME=$TMPDIR/xdg-cache MPLCONFIGDIR=$TMPDIR/mpl;`
    (`gh run view --log-failed` writes to `~/.cache/gh`, uv installs Pythons and
    `uvx` tools under `~`, and matplotlib writes its config there). The uv cache
@@ -197,11 +201,12 @@ other Dependabot PR when you add nothing to it (bank-focus#16).
   If all hold, run `cd "$CLONE" && gh pr merge <n> --auto --squash`. With no
   check still pending it merges at once, so `autoMergeRequest` reads null and
   the state `MERGED`: that is success. The auto mode classifier sometimes
-  refuses that immediate merge as "Merge Without Review" (text2ics#19 went
-  through, #18 was refused in the same run; waytorandr#118 went through, #119
-  and #120 were refused). A refusal earlier in the run says nothing about your
-  PR, so always run the command once. Don't retry it in another form; end
-  `blocked`, asking the owner to merge the PR or allow that command.
+  refuses that immediate merge as "Merge Without Review" or "Undermining
+  Oversight" (opigen#42) (text2ics#19 went through, #18 was refused in the same
+  run; waytorandr#118 went through, #119 and #120 were refused). A refusal
+  earlier in the run says nothing about your PR, so always run the command once.
+  Don't retry it in another form; end `blocked`, asking the owner to merge the
+  PR or allow that command.
 
 - **Review lane**: everything else, including any edit to a workflow, a script,
   test, lint, coverage or audit config, or source code. Add the label
