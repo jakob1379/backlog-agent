@@ -217,7 +217,15 @@ and the vocabulary in
    `tests.fakes.FakeDockerClient` in a small script and call `main()` with
    `--config` naming a copy of `config/backup.toml` whose state path is under
    `$TMPDIR`. Its `ruff` rules cover `tests/` too: run `ruff check --no-cache .`
-   and `ruff format --no-cache --check src tests` before you push (#30).
+   and `ruff format --no-cache --check src tests` before you push (#30). To test
+   its signal handling, run that script as a child process and send it a real
+   SIGTERM. To exercise the real Docker SDK, serve a small stub HTTP API and set
+   `DOCKER_HOST=tcp://127.0.0.1:<port>`, with server and client in one command;
+   its container JSON needs `Config.Tty`, or `logs()` raises `KeyError`. Lock
+   and exit code claims about restic can be tested on a local repository with
+   `$(ls -d /nix/store/*-restic-0.20.0/bin/restic | head -1)`, the version its
+   `flake.lock` pinned on 2026-12-22. PID 1 behaviour can't be reproduced: the
+   sandbox refuses `unshare` (#31).
 
 Done when: the clone exists and you can name the command that reproduces each
 required check.
