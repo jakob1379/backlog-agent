@@ -547,8 +547,11 @@ Never close, edit or relabel the issue; the card's move does the rest.
    skills. It can lag nix-config's default branch, so compare each file you rely
    on (`git hash-object <file>`) with
    `gh api repos/jakob1379/nix-config/contents/dotfiles/skills/<name>/<path> --jq .sha`,
-   and name the `dotfiles/skills/` path in your comment. Base what you post on
-   how the code behaves, not on the issue's wording.
+   and name the `dotfiles/skills/` path in your comment. When another open issue
+   in the repo touches the same code, read its plan through the filter above
+   before you write yours, and name the overlap: opigen#32 and #35 both touch
+   what the plan on opigen#31 changes. Base what you post on how the code
+   behaves, not on the issue's wording.
 2. End with exactly one of these outcomes:
    - `fix-pending`: only when `origin` is `owner` or `finding`, the issue is a
      bug you reproduced, and the fix is small. Commit it with a test that failed
