@@ -944,15 +944,14 @@ whether work is moving.
   to run the agent past its limits for one evening. It raised the caps in a
   throwaway wrapper, not in `backlog.py`: up to 14 children and 5 scans at once,
   and up to 10 issues per scan. Approval and the land gate were unchanged. So on
-  2026-12-22 the board holds 180 top-up plans in Needs approval and health check
+  2026-12-22 the board holds 190 top-up plans in Needs approval and health check
   3 fails, which is that evening's backlog and not a top-up bug. The top-up
   picks no new card until the owner has cleared Needs approval. The cards it had
-  already moved to Needs triage that evening still get their triage runs, since
-  `plan` starts those however many plans wait: on 2026-12-22 a run started
-  offline-tts#4 to #6, each ended in a plan, and 7 more cards were queued. The
-  last two of those, opigen#32 and #33, ended in plans that evening. No other
-  card was in Needs triage then, so the count stops rising once their cards
-  move: `plan` counted 185 before that run's moves, with 5 more plans to add.
+  already moved to Needs triage that evening still got their triage runs, since
+  `plan` starts those however many plans wait. The last two, opigen#32 and #33,
+  moved to Needs approval on 2026-12-22: `plan` counted 188 before those two
+  moves and queued no further triage run, so the count now only falls as the
+  owner clears it.
 - **Review runs and the land gate (2026-11-27).** The agent's own runs have not
   used it yet: as of 2026-12-22 the App has opened no pull request from a triage
   or build run, and the ledger records no landing. On 2026-11-28, before #3
