@@ -949,8 +949,10 @@ whether work is moving.
   picks no new card until the owner has cleared Needs approval. The cards it had
   already moved to Needs triage that evening still get their triage runs, since
   `plan` starts those however many plans wait: on 2026-12-22 a run started
-  offline-tts#4 to #6, each ended in a plan, and 7 more cards were queued. So
-  the count still rises: `plan` counted 183 that afternoon.
+  offline-tts#4 to #6, each ended in a plan, and 7 more cards were queued. The
+  last two of those, opigen#32 and #33, ended in plans that evening. No other
+  card was in Needs triage then, so the count stops rising once their cards
+  move: `plan` counted 185 before that run's moves, with 5 more plans to add.
 - **Review runs and the land gate (2026-11-27).** The agent's own runs have not
   used it yet: as of 2026-12-22 the App has opened no pull request from a triage
   or build run, and the ledger records no landing. On 2026-11-28, before #3
