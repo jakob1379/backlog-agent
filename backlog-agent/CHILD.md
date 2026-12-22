@@ -31,8 +31,11 @@ and the vocabulary in
    directories (add `-U0 | grep '^@@'` to list hunks); those redirect to
    `codeload.github.com`. Check the input's own system list (`defaultSystems`,
    `forAllSystems`) against the repo's `systems`: an input that drops a system
-   breaks evaluation even when nothing else changed. `gh run view --log-failed`
-   downloads from `results-receiver.actions.githubusercontent.com` and
+   breaks evaluation even when nothing else changed. For nixpkgs that list is
+   `lib/systems/flake-systems.nix`: read it at both revs with
+   `gh api "repos/NixOS/nixpkgs/contents/lib/systems/flake-systems.nix?ref=<rev>" -H 'Accept: application/vnd.github.raw'`
+   (opigen#44). `gh run view --log-failed` downloads from
+   `results-receiver.actions.githubusercontent.com` and
    `*.blob.core.windows.net`; declare both. Each of its lines starts with
    `job<TAB>step<TAB>timestamp `; strip that with
    `sed 's/^[^\t]*\t[^\t]*\t[^ ]* //'` before matching on a line's start. A `*`
