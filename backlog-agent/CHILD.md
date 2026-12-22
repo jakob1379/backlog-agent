@@ -209,7 +209,15 @@ and the vocabulary in
    it still exists. A build that has to fetch the NDK took 5 to 11 minutes on
    2026-12-22, so it can pass the 600 s limit: start it in the background and
    wait with a foreground loop on its log. `flutter analyze` and `flutter test`
-   need no Android SDK and finish in seconds, so run those first (#6).
+   need no Android SDK and finish in seconds, so run those first (#6). opigen's
+   tests run in the sandbox in seconds, without `nix`:
+   `uv run --no-project --python 3.14 --with typer==0.27.2 --with click==8.4.2 --with structlog==26.1.0 --with docker==7.2.0 --with pytest==9.1.1 -- python -m pytest -q`,
+   the versions its `flake.lock` pinned on 2026-12-22. To see its CLI's exit
+   codes without Docker, set `backup.cli.DockerClient` to
+   `tests.fakes.FakeDockerClient` in a small script and call `main()` with
+   `--config` naming a copy of `config/backup.toml` whose state path is under
+   `$TMPDIR`. Its `ruff` rules cover `tests/` too: run `ruff check --no-cache .`
+   and `ruff format --no-cache --check src tests` before you push (#30).
 
 Done when: the clone exists and you can name the command that reproduces each
 required check.
