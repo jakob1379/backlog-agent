@@ -53,9 +53,13 @@ skip it unless it is `overdue`:
   its verdict, `land` or `no-land`, or `failed` when it crashed. `finish` only
   records it; the next `plan` turns it into the card's move, or runs the land
   gate on a `land`.
-- `task_status` errors: each run is a new thread, and only the thread that
-  started a child (its `thread_id`) can read it. That thread reconciles the
-  child when it finishes, so leave the entry alone.
+- Still working: an earlier run on this thread started it. Leave the entry
+  alone; its finish wakes this thread.
+- `task_status` errors: only the thread that started a child (its `thread_id`)
+  can read it. The schedule posts every hourly run into one thread, each with a
+  fresh session, so this is a child of another thread, such as a session the
+  owner started. That thread reconciles the child when it finishes, so leave the
+  entry alone.
 - `overdue` is true, whoever owns it: call `task_cancel` and ignore any error it
   returns, then record `failed`, with the note `lost or hung task`.
 
@@ -368,5 +372,13 @@ result shows one of its rules is wrong. The steward follows these rules too:
   its `HANDOFF:` block. If this run's queue has a task left, start the next one
   (step 3) and reply with one line: `<key>: <status> — <note>`. If the queue is
   empty, go to step 4.
+- **A `backlog: <key>` child you did not start finished:** hourly runs share
+  this thread, so its wake-up can reach a run that never saw it start. When the
+  entry's `thread_id` is `<thread>`, it belongs to an overlapping run, and the
+  newest `plan-*.json` in `$TMPDIR` shows that run's `dispatch` (opigen#42 on
+  2026-12-22, which ran beside the earlier run's child). Record it and keep its
+  `HANDOFF:` block as above, count it in this run's report, and go on with your
+  own queue. Two runs' children at once is allowed: `plan` counts both toward
+  the 3-running cap.
 - **`backlog: steward` finished:** read its result with `task_status`, then do
   step 5.
