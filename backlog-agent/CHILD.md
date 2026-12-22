@@ -62,9 +62,12 @@ and the vocabulary in
    sandbox. A scan has three more exceptions, listed in its own section. To
    build one of nix-config's vicinae extensions without the whole home config,
    `nix build --impure --expr 'builtins.head (builtins.filter (e: (e.name or "") == "<name>") (builtins.getFlake "git+file://<clone>").homeConfigurations."<cfg>".config.programs.vicinae.extensions)'`;
-   they build with `importNpmLock`, so a lockfile change needs no hash update.
-   For a nixpkgs bump that can break the flake's pre-commit hooks, read each
-   hook tool's version at both revs with
+   they build with `importNpmLock`, so a lockfile change needs no hash update. A
+   derivation bound in the flake's `let` and not exposed as a package, such as
+   my-job-search's `nodeModules`, builds with
+   `nix build --impure --expr 'let f = builtins.getFlake "git+file://<clone>?rev=<sha>"; pkgs = f.inputs.nixpkgs.legacyPackages.x86_64-linux; in pkgs.callPackage "${f}/nix/node-modules.nix" {}'`
+   (#7). For a nixpkgs bump that can break the flake's pre-commit hooks, read
+   each hook tool's version at both revs with
    `gh api repos/NixOS/nixpkgs/contents/pkgs/by-name/<xx>/<pkg>/package.nix?ref=<rev> -H 'Accept: application/vnd.github.raw'`
    (raw file, no base64; the first `version =` can belong to a nested
    derivation). Python tools (`yamlfix`, `bandit`) live at
