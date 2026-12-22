@@ -223,19 +223,31 @@ the output of `cat` is cut off (opigen#32).
    `tests.fakes.FakeDockerClient` in a small script and call `main()` with
    `--config` naming a copy of `config/backup.toml` whose state path is under
    `$TMPDIR`. Its `ruff` rules cover `tests/` too: run `ruff check --no-cache .`
-   and `ruff format --no-cache --check src tests` before you push (#30). To test
-   its signal handling, run that script as a child process and send it a real
-   SIGTERM. To exercise the real Docker SDK, serve a small stub HTTP API and set
-   `DOCKER_HOST=tcp://127.0.0.1:<port>`, with server and client in one command;
-   its container JSON needs `Config.Tty`, or `logs()` raises `KeyError`. Lock
-   and exit code claims about restic can be tested on a local repository with
-   `$(ls -d /nix/store/*-restic-0.20.0/bin/restic | head -1)`, the version its
-   `flake.lock` pinned on 2026-12-22. PID 1 behaviour can't be reproduced: the
-   sandbox refuses `unshare` (#31). my-3d-prints has no CI, tests or ADRs, and
-   its flake only brings OrcaSlicer, so run the TRX hook's Python in the sandbox
-   from a `uv venv --python 3.13` with `active/trx_hook/requirements.txt`. It
-   needs `LD_LIBRARY_PATH` as for greenlet above, and `PYPARDISO_MKL_RT` set to
-   the venv's `lib/libmkl_rt.so*` for the solver. While they exist,
+   and `ruff format --no-cache --check src tests` before you push (#30). They
+   include `ARG`, so a test stub with an unused parameter fails. The fake client
+   only returns worker results: to test a worker that raises, set
+   `backup.cli.DockerClient` to a subclass whose `run_worker` raises (#32). To
+   test its signal handling, run that script as a child process and send it a
+   real SIGTERM. To exercise the real Docker SDK, serve a small stub HTTP API
+   and set `DOCKER_HOST=tcp://127.0.0.1:<port>`, with server and client in one
+   command; its container JSON needs `Config.Tty`, or `logs()` raises
+   `KeyError`. Lock and exit code claims about restic can be tested on a local
+   repository with `$(ls -d /nix/store/*-restic-0.20.0/bin/restic | head -1)`,
+   the version its `flake.lock` pinned on 2026-12-22. For an S3 repository, run
+   `rclone serve s3 --auth-key <id>,<secret> --addr 127.0.0.1:<port> <dir>`
+   (`rclone` is on PATH) in the same command as restic, with `<dir>/<bucket>`
+   already there. restic retries a repository it can't reach for up to 15
+   minutes, so put a `timeout` on such a test (#32). To measure its temporary
+   space, point `TMPDIR` at `/dev/shm`, a tmpfs that starts empty in each
+   command, and read `os.statvfs` while restic runs: `du` shows 0, because
+   restic's temporary files are already unlinked. PID 1 behaviour and a tmpfs
+   with a size limit can't be reproduced, since the sandbox refuses `unshare`
+   and `bwrap`; `RLIMIT_FSIZE` on the child process is the closest stand-in for
+   a full disk (#31, #33). my-3d-prints has no CI, tests or ADRs, and its flake
+   only brings OrcaSlicer, so run the TRX hook's Python in the sandbox from a
+   `uv venv --python 3.13` with `active/trx_hook/requirements.txt`. It needs
+   `LD_LIBRARY_PATH` as for greenlet above, and `PYPARDISO_MKL_RT` set to the
+   venv's `lib/libmkl_rt.so*` for the solver. While they exist,
    `/tmp/claude-1000/my-3d-prints-3-fea/run.sh <script>` runs a script with both
    set, in the venv `/tmp/claude-1000/my-3d-prints-2-venv` (it has no cadquery
    or matplotlib). `fea.run(3.0)`, a coarse mesh, takes about 30 s, so test
