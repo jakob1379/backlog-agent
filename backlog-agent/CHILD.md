@@ -199,7 +199,17 @@ and the vocabulary in
    comment (#232). waytorandr's `just ci` is `check` plus `smoke-release`, and
    from a cold store it runs past the 600 s timeout, mostly in `build-release`'s
    `nix build`: run `just check` and `just smoke-release` under `nix develop -c`
-   as two foreground commands (#132).
+   as two foreground commands (#132). offline-tts's dev shell deletes the NDK
+   under `$HOME/Android/Sdk` each time it opens (`flake.nix`, until #5 is
+   fixed), and its `just` build and check recipes open it too. Builds also write
+   to the real `~/.gradle` and `~/.android` even when only `HOME` is moved (#4).
+   So for each `nix develop` there, set `HOME`, `GRADLE_USER_HOME`,
+   `ANDROID_USER_HOME` and `PUB_CACHE` to folders under one literal path in
+   `/tmp/claude-1000/`; `/tmp/claude-1000/offline-tts-6-home` has warm caches if
+   it still exists. A build that has to fetch the NDK took 5 to 11 minutes on
+   2026-12-22, so it can pass the 600 s limit: start it in the background and
+   wait with a foreground loop on its log. `flutter analyze` and `flutter test`
+   need no Android SDK and finish in seconds, so run those first (#6).
 
 Done when: the clone exists and you can name the command that reproduces each
 required check.
