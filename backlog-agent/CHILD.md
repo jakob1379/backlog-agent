@@ -119,25 +119,30 @@ and the vocabulary in
    text with `gh api repos/<repo>/check-runs/<id>/annotations`
    (my-job-search#7). `--log-failed` can bury the error in teardown output; on
    Canvas-Code-Correction's `Test`, `grep -iE 'GHSA|vulnerab|exit code'` finds
-   it. Tests that compare terminal output can fail locally only because the
-   sandbox's long `$TMPDIR` paths wrap at 80 columns; rerun them with
-   `COLUMNS=250` before calling them red. Tests that write under a hard-coded
-   `/tmp` fail in the sandbox on every branch, e.g. Canvas-Code-Correction's
-   workspace-default tests in `tests/unit/test_config.py`
-   (`/tmp/ccc/workspaces`) and `test_runner.py::test_execute_in_workspace`; they
-   don't count against the PR. jakob1379.github.io's Playwright suite can't run
-   locally: under `nix develop` the browser fails to launch with
-   `GLIBC_2.43 not found` (alsa-lib's libasound). Take the PR's CI `test` run on
-   the head as that check (#47). Its `rendercv render` (`poe build_rendercv`)
-   runs in the sandbox under `uv run --locked --python 3.13` with
-   `packages.typst.org` declared next to PyPI; `--markdown-path` gives output
-   you can grep (#6). homelab's `Test Docker Compose Configuration` runs
-   `setup-dev.sh`, then `docker compose config`. In the sandbox `setup-dev.sh`
-   stops without `mkcert` (and without `openssl`, its CI fallback), leaving
-   `.env` incomplete; only the flake's dev shell has `mkcert`, so run those
-   steps as `nix develop -c` outside the sandbox. To check that an image tag
-   exists, `curl https://hub.docker.com/v2/repositories/<ns>/<img>/tags/<tag>`
-   with `hub.docker.com` declared (#2). Run Python checks under the version the
+   it. Since 2026-12-22 its `ci:audit` step fails on every PR because the
+   default branch locks orjson 3.11.8 (alerts #124 to #126, no fixed release; it
+   comes in through prefect, see
+   `uv tree --locked --offline --invert --package orjson`), so look for orjson
+   in that log before you diagnose anything else (#254). Tests that compare
+   terminal output can fail locally only because the sandbox's long `$TMPDIR`
+   paths wrap at 80 columns; rerun them with `COLUMNS=250` before calling them
+   red. Tests that write under a hard-coded `/tmp` fail in the sandbox on every
+   branch, e.g. Canvas-Code-Correction's workspace-default tests in
+   `tests/unit/test_config.py` (`/tmp/ccc/workspaces`) and
+   `test_runner.py::test_execute_in_workspace`; they don't count against the PR.
+   jakob1379.github.io's Playwright suite can't run locally: under `nix develop`
+   the browser fails to launch with `GLIBC_2.43 not found` (alsa-lib's
+   libasound). Take the PR's CI `test` run on the head as that check (#47). Its
+   `rendercv render` (`poe build_rendercv`) runs in the sandbox under
+   `uv run --locked --python 3.13` with `packages.typst.org` declared next to
+   PyPI; `--markdown-path` gives output you can grep (#6). homelab's
+   `Test Docker Compose Configuration` runs `setup-dev.sh`, then
+   `docker compose config`. In the sandbox `setup-dev.sh` stops without `mkcert`
+   (and without `openssl`, its CI fallback), leaving `.env` incomplete; only the
+   flake's dev shell has `mkcert`, so run those steps as `nix develop -c`
+   outside the sandbox. To check that an image tag exists,
+   `curl https://hub.docker.com/v2/repositories/<ns>/<img>/tags/<tag>` with
+   `hub.docker.com` declared (#2). Run Python checks under the version the
    workflow sets up: the sandbox's uv picks the newest (3.14), but
    Canvas-Code-Correction's `Test` pins 3.13. When it sets up none, take the
    floor of `requires-python` (ai-job-search-reflex: 3.14; 3.13 won't resolve).
