@@ -746,7 +746,12 @@ whether work is moving.
   4. no card in In Review for more than 7 days
   5. every default branch with CI green, with pending ones shown muted
 
-  `plan` counts them from the `collect` snapshot.
+  `plan` counts them from the `collect` snapshot. Check 1 also counts work the
+  needs-review cap keeps back (2026-10-20 design, Planning changes): while 5 or
+  more open PRs carry `needs-review`, no task starts in a repo without CI. Such
+  a task is in neither `queued` nor `held` and gets no card, so only the count
+  shows it. On 2026-12-22 the cap was full with 6 open, and check 1 stood at 10
+  with an empty `dispatch`: rich-card#71 and #74 and axon-take-home#1 to #8.
 
 - **Timing.** Everything happens on the existing hourly run, with no webhooks
   and no server.

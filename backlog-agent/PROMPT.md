@@ -272,7 +272,11 @@ box, **Health: <passing> of 5 passing**, with a progress bar of the passing
 checks and the 5 health checks, each with its count, and ✓ in `--success` when
 it passes or ! in `--warning` when not. Take them from `plan`'s `health`:
 
-1. **Dependency work handled**: `unhandled_dependency` is 0.
+1. **Dependency work handled**: `unhandled_dependency` is 0. It also counts PRs
+   and alerts in repos without CI that the needs-review cap keeps back, which
+   `queued` and `held` leave out. When the check fails and the snapshot's
+   `needs_review_open` is 5 or more, add the hint
+   `needs-review cap full: <needs_review_open> open, work in repos without CI starts below 5`.
 2. **Queue moving**: `stale_queue` is 0, no card in Needs triage or Approved for
    more than 24h.
 3. **Top-up within limit**: `topup_waiting` is at most 3 cards in Needs
