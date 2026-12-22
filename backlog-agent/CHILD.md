@@ -54,9 +54,12 @@ and the vocabulary in
    `missing _sysconfigdata_`), so test a matrix under another of its versions
    (my-job-search#7). `bun` is installed (`~/.nix-profile/bin/bun`) and runs in
    the sandbox with `registry.npmjs.org` declared, so a bun repo needs no
-   `nix develop`. `$TMPDIR` is shared with every earlier task and keeps their
-   files (`$TMPDIR/main` and `$TMPDIR/venv-main` already exist), so put your
-   slug in every name you create there. No `nix` command (`nix develop`,
+   `nix develop`. That link can vanish mid-command while the owner's profile
+   switches, so put its target's directory
+   (`dirname "$(readlink -f ~/.nix-profile/bin/bun)"`) first in PATH
+   (my-job-search#8). `$TMPDIR` is shared with every earlier task and keeps
+   their files (`$TMPDIR/main` and `$TMPDIR/venv-main` already exist), so put
+   your slug in every name you create there. No `nix` command (`nix develop`,
    `nix build`, `nix flake check`, `nix fmt`) can reach the nix daemon from the
    sandbox. Only for those, set `dangerouslyDisableSandbox: true` (owner,
    2026-10-28): run them from your `work/<slug>/` checkout to build or check the
@@ -126,18 +129,26 @@ and the vocabulary in
    `gh run watch`, job logs and `statusCheckRollup` all return 403. Read checks
    there with `gh api repos/<repo>/commits/<sha>/check-runs` and each failure's
    text with `gh api repos/<repo>/check-runs/<id>/annotations`
-   (my-job-search#7). `--log-failed` can bury the error in teardown output; on
-   Canvas-Code-Correction's `Test`, `grep -iE 'GHSA|vulnerab|exit code'` finds
-   it. Since 2026-12-22 its `ci:audit` step fails on every PR because the
-   default branch locks orjson 3.11.8 (alerts #124 to #126, no fixed release; it
-   comes in through prefect, see
-   `uv tree --locked --offline --invert --package orjson`), so look for orjson
-   in that log before you diagnose anything else (#254). Tests that compare
-   terminal output can fail locally only because the sandbox's long `$TMPDIR`
-   paths wrap at 80 columns; rerun them with `COLUMNS=250` before calling them
-   red. Tests that write under a hard-coded `/tmp` fail in the sandbox on every
-   branch, e.g. Canvas-Code-Correction's workspace-default tests in
-   `tests/unit/test_config.py` (`/tmp/ccc/workspaces`) and
+   (my-job-search#7). On my-job-search these are red on every PR: `CLI checks`
+   for jobbank, jobdanmark, jobindex and jobnet and the `debian-bookworm`
+   compile, both red on `master` too, and `Dependency review`, which a private
+   repo doesn't support. The CLI jobs stop at the typecheck, so run each one's
+   `bun test` locally; those tests don't cover real portal pages, so for a
+   parser bump also compare the output for a few live postings before and after
+   (#8). No CI job there builds `nix/openwiki.nix` or `nix/node-modules.nix`:
+   build what you change and run the built binary (`<out>/bin/openwiki --help`),
+   since #9 built twice while the CLI crashed on start. `--log-failed` can bury
+   the error in teardown output; on Canvas-Code-Correction's `Test`,
+   `grep -iE 'GHSA|vulnerab|exit code'` finds it. Since 2026-12-22 its
+   `ci:audit` step fails on every PR because the default branch locks orjson
+   3.11.8 (alerts #124 to #126, no fixed release; it comes in through prefect,
+   see `uv tree --locked --offline --invert --package orjson`), so look for
+   orjson in that log before you diagnose anything else (#254). Tests that
+   compare terminal output can fail locally only because the sandbox's long
+   `$TMPDIR` paths wrap at 80 columns; rerun them with `COLUMNS=250` before
+   calling them red. Tests that write under a hard-coded `/tmp` fail in the
+   sandbox on every branch, e.g. Canvas-Code-Correction's workspace-default
+   tests in `tests/unit/test_config.py` (`/tmp/ccc/workspaces`) and
    `test_runner.py::test_execute_in_workspace`; they don't count against the PR.
    jakob1379.github.io's Playwright suite can't run locally: under `nix develop`
    the browser fails to launch with `GLIBC_2.43 not found` (alsa-lib's
