@@ -140,8 +140,10 @@ the output of `cat` is cut off (opigen#32).
    `…/api/issues/search?componentKeys=<owner>_<repo>&resolved=false&types=BUG,VULNERABILITY`
    lists what fails the reliability and security ratings. Its PR analysis can
    lag by hours: while `…/api/project_pull_requests/list?project=<owner>_<repo>`
-   shows no `analysisDate` for the PR, it says nothing about your fix
-   (nix-config#187).
+   shows no `analysisDate` for the PR, it says nothing about your fix. It may
+   not come at all: nix-config#187 still had none 12 hours after its push, while
+   #186's came within about an hour. It is a required check there, so without it
+   the PR can't merge: name the missing check in your `RESULT:` note.
    `gh run view <id> --json jobs --jq '.jobs[].steps[]|select(.conclusion!="success")|.name'`
    names the failing step. On a private repo (my-job-search, offline-tts,
    my-3d-prints) the token gets no Actions access: `gh run list`, `gh run view`,
