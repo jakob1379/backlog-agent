@@ -156,12 +156,18 @@ and the vocabulary in
    `ci:audit` step fails on every PR because the default branch locks orjson
    3.11.8 (alerts #124 to #126, no fixed release; it comes in through prefect,
    see `uv tree --locked --offline --invert --package orjson`), so look for
-   orjson in that log before you diagnose anything else (#254). Tests that
-   compare terminal output can fail locally only because the sandbox's long
-   `$TMPDIR` paths wrap at 80 columns; rerun them with `COLUMNS=250` before
-   calling them red. Tests that write under a hard-coded `/tmp` fail in the
-   sandbox on every branch, e.g. Canvas-Code-Correction's workspace-default
-   tests in `tests/unit/test_config.py` (`/tmp/ccc/workspaces`) and
+   orjson in that log before you diagnose anything else (#254). The branch also
+   locks docutils 0.22.4 (alerts #127 and #128, fixed by #254), which a local
+   audit reports and a CI run from before those alerts does not, so it needs
+   both settled. Its `Test` checks out the PR's head commit, so a rerun never
+   picks up a fix from `main`: the PR needs a rebase (#252). In its unit tests,
+   `test_canvas_block.py` can error once on a timeout starting Prefect's
+   temporary server; rerun before blaming the PR (#253). Tests that compare
+   terminal output can fail locally only because the sandbox's long `$TMPDIR`
+   paths wrap at 80 columns; rerun them with `COLUMNS=250` before calling them
+   red. Tests that write under a hard-coded `/tmp` fail in the sandbox on every
+   branch, e.g. Canvas-Code-Correction's workspace-default tests in
+   `tests/unit/test_config.py` (`/tmp/ccc/workspaces`) and
    `test_runner.py::test_execute_in_workspace`; they don't count against the PR.
    jakob1379.github.io's Playwright suite can't run locally: under `nix develop`
    the browser fails to launch with `GLIBC_2.43 not found` (alsa-lib's
