@@ -103,19 +103,24 @@ and the vocabulary in
    (`gh api repos/<repo>/rules/branches/<default>`), so your local check matches
    CI. That call returns 403 on a private repo without GitHub Pro; then take the
    checks from the workflows. Read a PR's check results with
-   `gh pr view <n> --json statusCheckRollup` (it works with the token since
-   rich-card#49, and lists app checks such as CodeRabbit too). Every
-   `gh pr view` also prints a long `gh event listen` hint on stderr. Ignore it,
-   since you never wait on anything (opigen#28). Read a commit's check results
-   with `gh run list --commit <sha>` and `gh run view <id> --json jobs`. A
-   required check from an app, not Actions (e.g. `SonarCloud Code Analysis`),
-   never shows in `gh run list`; read it with
+   `gh pr view <n> --json statusCheckRollup` (it works with the token on a
+   public repo since rich-card#49, and lists app checks such as CodeRabbit too).
+   Every `gh pr view` also prints a long `gh event listen` hint on stderr.
+   Ignore it, since you never wait on anything (opigen#28). Read a commit's
+   check results with `gh run list --commit <sha>` and
+   `gh run view <id> --json jobs`. A required check from an app, not Actions
+   (e.g. `SonarCloud Code Analysis`), never shows in `gh run list`; read it with
    `gh api repos/<repo>/commits/<sha>/check-runs`.
    `gh run view <id> --json jobs --jq '.jobs[].steps[]|select(.conclusion!="success")|.name'`
-   names the failing step. `--log-failed` can bury the error in teardown output;
-   on Canvas-Code-Correction's `Test`, `grep -iE 'GHSA|vulnerab|exit code'`
-   finds it. Tests that compare terminal output can fail locally only because
-   the sandbox's long `$TMPDIR` paths wrap at 80 columns; rerun them with
+   names the failing step. On a private repo (my-job-search, offline-tts,
+   my-3d-prints) the token gets no Actions access: `gh run list`, `gh run view`,
+   `gh run watch`, job logs and `statusCheckRollup` all return 403. Read checks
+   there with `gh api repos/<repo>/commits/<sha>/check-runs` and each failure's
+   text with `gh api repos/<repo>/check-runs/<id>/annotations`
+   (my-job-search#7). `--log-failed` can bury the error in teardown output; on
+   Canvas-Code-Correction's `Test`, `grep -iE 'GHSA|vulnerab|exit code'` finds
+   it. Tests that compare terminal output can fail locally only because the
+   sandbox's long `$TMPDIR` paths wrap at 80 columns; rerun them with
    `COLUMNS=250` before calling them red. Tests that write under a hard-coded
    `/tmp` fail in the sandbox on every branch, e.g. Canvas-Code-Correction's
    workspace-default tests in `tests/unit/test_config.py`
