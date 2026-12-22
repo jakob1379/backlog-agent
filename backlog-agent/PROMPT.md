@@ -185,7 +185,7 @@ exactly like a dependency task: `CHILD.md` has a section for each kind.
 To start a task:
 
 1. Call `delegate_task`, with these settings:
-   - `target: {"providerInstanceId": "claudeAgent", "model": "claude-opus-5-5", "options": {"effort": "high"}}`
+   - `target: {"providerInstanceId": "claudeAgent", "model": "claude-opus-5-6", "options": {"effort": "high"}}`
    - `mode: "async"`, `isolation: "shared"`, `role: "implementation"`
    - `title: "backlog: <key>"`
    - `clientRequestId: "<key>#<attempt>"`
