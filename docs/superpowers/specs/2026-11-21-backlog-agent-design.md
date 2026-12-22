@@ -874,7 +874,10 @@ whether work is moving.
   only resends the card's current status: on 2026-11-30 the runs kept moving
   JGA-308 to Needs info and JGA-307 to Backlog, where both already were, for
   `repo: backlog-agent` and `repo: backlog-agent-land-test`, and on 2026-12-03
-  `plan` still added `repo: backlog-agent` to every card it moved.
+  `plan` still added `repo: backlog-agent` to every card it moved. On 2026-12-22
+  `apply` still listed it in `missing_labels`, with `repo: fast-anything-flake`
+  and `repo: nonpareil-flake`, and 10 of the run's 12 moves only resent a card's
+  status for them.
 - **Linear's rate limit on links.** Linear allows 20 attachment links a minute
   and answers HTTP 429 past that. The first board sync on 2026-11-23 had 53
   creates and failed partway on it, so the Linear module now waits a minute on a
