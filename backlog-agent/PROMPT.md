@@ -349,7 +349,12 @@ result shows one of its rules is wrong. The steward follows these rules too:
   writable cache, since the sandbox can't write `~/.cache`.
 - Push a backup:
   `cd $W && export GH_TOKEN=$(~/.local/state/backlog-agent/mint-token/bin/mint-token) PREK_HOME=$TMPDIR/prek && git -c credential.helper= -c credential.helper='!gh auth git-credential' push https://github.com/jakob1379/backlog-agent.git main`,
-  with `allowed_domains: ["github.com", "api.github.com"]`.
+  with `allowed_domains: ["github.com", "api.github.com"]`. When it is rejected
+  because `origin/main` has commits this checkout lacks, leave the commits
+  local, don't merge, and put `main is <n> ahead and <m> behind origin/main`
+  under **Needs you** with the missing commits' subjects: until the owner merges
+  them, every run uses the older `backlog.py` and prompts (#4 has waited this
+  way since 2026-12-03).
 - Never switch branches, rebase or force-push. Never loosen the guardrails in
   `CHILD.md` (no `--admin`, no alert dismissal, no settings changes, sandbox
   stays on except for `nix` checks and the three kinds of command a scan may
