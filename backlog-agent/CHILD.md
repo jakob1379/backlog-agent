@@ -84,9 +84,11 @@ and the vocabulary in
    `^  ShellCheck = `. Then run `uvx <tool>@<version>` with `--python` set to
    the hook's Python when the newest one crashes it. When the yamlfix hook is
    what fails, `--log-failed` holds yamlfix's own diff, so it shows what to
-   change. A long plain `run:` line yamlfix rewrites stays untouched once it is
-   a `|-` block scalar (opigen#28). A `buildPythonApplication` check phase in a
-   repo with no `uv.lock` runs as
+   change. git-hooks.nix from 98ad280 runs hooks with `prek` and ships a
+   `pre-commit` link to it, so on that bump look for an explicit `package` or a
+   hard-coded `pre-commit` (opigen#42). A long plain `run:` line yamlfix
+   rewrites stays untouched once it is a `|-` block scalar (opigen#28). A
+   `buildPythonApplication` check phase in a repo with no `uv.lock` runs as
    `uv run --no-project --python <ver> --with <pkg>==<ver> … -- python -m pytest`,
    with the versions nixpkgs pins at the new rev.
 3. Clone into a fresh directory,
@@ -122,7 +124,15 @@ and the vocabulary in
    check results with `gh run list --commit <sha>` and
    `gh run view <id> --json jobs`. A required check from an app, not Actions
    (e.g. `SonarCloud Code Analysis`), never shows in `gh run list`; read it with
-   `gh api repos/<repo>/commits/<sha>/check-runs`.
+   `gh api repos/<repo>/commits/<sha>/check-runs`. SonarCloud's details need no
+   token, with `sonarcloud.io` declared:
+   `https://sonarcloud.io/api/qualitygates/project_status?projectKey=<owner>_<repo>`
+   names the failed conditions, and
+   `…/api/issues/search?componentKeys=<owner>_<repo>&resolved=false&types=BUG,VULNERABILITY`
+   lists what fails the reliability and security ratings. Its PR analysis can
+   lag by hours: while `…/api/project_pull_requests/list?project=<owner>_<repo>`
+   shows no `analysisDate` for the PR, it says nothing about your fix
+   (nix-config#187).
    `gh run view <id> --json jobs --jq '.jobs[].steps[]|select(.conclusion!="success")|.name'`
    names the failing step. On a private repo (my-job-search, offline-tts,
    my-3d-prints) the token gets no Actions access: `gh run list`, `gh run view`,
