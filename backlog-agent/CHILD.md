@@ -232,11 +232,11 @@ other Dependabot PR when you add nothing to it (bank-focus#16).
   check still pending it merges at once, so `autoMergeRequest` reads null and
   the state `MERGED`: that is success. The auto mode classifier sometimes
   refuses that immediate merge as "Merge Without Review" or "Undermining
-  Oversight" (opigen#42) (text2ics#19 went through, #18 was refused in the same
-  run; waytorandr#118 went through, #119 and #120 were refused). A refusal
-  earlier in the run says nothing about your PR, so always run the command once.
-  Don't retry it in another form; end `blocked`, asking the owner to merge the
-  PR or allow that command.
+  Oversight" (opigen#42 and #44) (text2ics#19 went through, #18 was refused in
+  the same run; waytorandr#118 went through, #119 and #120 were refused). A
+  refusal earlier in the run says nothing about your PR, so always run the
+  command once. Don't retry it in another form; end `blocked`, asking the owner
+  to merge the PR or allow that command.
 
 - **Review lane**: everything else, including any edit to a workflow, a script,
   test, lint, coverage or audit config, or source code. Add the label
