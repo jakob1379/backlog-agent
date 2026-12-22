@@ -705,14 +705,19 @@ whether work is moving.
   Review, with `kind: pr`, for every open pull request in an in-scope repo that
   isn't Dependabot's and isn't linked to a backlog issue. A draft gets `draft`
   too. It also creates a card, with `kind: dependency`, for dependency work that
-  ended blocked (Needs info) or in the review lane (In Review). It closes these
-  cards once GitHub shows the item resolved, to Done from whichever open lane
-  the card is in, so a `kind: pr` card the owner moved out of In Review still
-  closes when its pull request merges or closes. A dependency card's title
-  starts with its ledger key, which is how `plan` finds it again, because an
-  alert, a red default branch or missing CI has no GitHub URL to link. Only a
-  Dependabot pull request's card is linked. A dependency card the owner closed
-  by hand comes back while the work still needs the owner.
+  ended blocked (Needs info) or in the review lane (In Review). A pull request
+  that dependency work opened gets only that card, since `plan` skips one named
+  in the note of a task that ended done or blocked. While the task still runs
+  there is no note yet, so a run that plans then makes a `kind: pr` card too,
+  and nothing drops it as a duplicate: on 2026-12-22 my-job-search#9 got JGA-571
+  that way and then JGA-579. `plan` closes these cards once GitHub shows the
+  item resolved, to Done from whichever open lane the card is in, so a
+  `kind: pr` card the owner moved out of In Review still closes when its pull
+  request merges or closes. A dependency card's title starts with its ledger
+  key, which is how `plan` finds it again, because an alert, a red default
+  branch or missing CI has no GitHub URL to link. Only a Dependabot pull
+  request's card is linked. A dependency card the owner closed by hand comes
+  back while the work still needs the owner.
 - **A card for every backlog issue.** `plan` creates a Backlog card, with
   `kind: backlog` and its `repo` label, for every open issue in an in-scope repo
   that no card links, once the issue is an hour old. The sync only creates cards
