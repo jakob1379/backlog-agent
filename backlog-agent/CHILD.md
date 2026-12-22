@@ -933,8 +933,11 @@ refuses `rm -rf` of a directory you have `cd`'d into, even from outside it) and
 don't mention it in your `RESULT:` line.
 
 When you give up, add the label `agent:blocked` to the PR (if one exists), with
-a single comment explaining why. A `review` task never adds it: the label stops
-every later review run, and a no-land verdict already hands the PR to the owner.
+a single comment explaining why. Create the label first with
+`gh label create agent:blocked --color 000000 --force` as its own command: a
+repo may not have it yet (Canvas-Code-Correction#254). A `review` task never
+adds it: the label stops every later review run, and a no-land verdict already
+hands the PR to the owner.
 
 Just before that line, write a handoff for the next agent in this run:
 
