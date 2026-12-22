@@ -228,7 +228,17 @@ and the vocabulary in
    and exit code claims about restic can be tested on a local repository with
    `$(ls -d /nix/store/*-restic-0.20.0/bin/restic | head -1)`, the version its
    `flake.lock` pinned on 2026-12-22. PID 1 behaviour can't be reproduced: the
-   sandbox refuses `unshare` (#31).
+   sandbox refuses `unshare` (#31). my-3d-prints has no CI, tests or ADRs, and
+   its flake only brings OrcaSlicer, so run the TRX hook's Python in the sandbox
+   from a `uv venv --python 3.13` with `active/trx_hook/requirements.txt`. It
+   needs `LD_LIBRARY_PATH` as for greenlet above, and `PYPARDISO_MKL_RT` set to
+   the venv's `lib/libmkl_rt.so*` for the solver. While they exist,
+   `/tmp/claude-1000/my-3d-prints-3-fea/run.sh <script>` runs a script with both
+   set, in the venv `/tmp/claude-1000/my-3d-prints-2-venv` (it has no cadquery
+   or matplotlib). `fea.run(3.0)`, a coarse mesh, takes about 30 s, so test
+   changes to `fea.py` with that. `fea.load_cases()` takes 30 to 35 minutes and
+   over 4 GB of memory on this 14 GB machine: run it in the background, and
+   never two at once (#2, #3).
 
 Done when: the clone exists and you can name the command that reproduces each
 required check.
