@@ -12,6 +12,9 @@ with dependency work's rules in
 and the vocabulary in
 `/home/jsg/Documents/jsg/backlog-agent/backlog-agent/GLOSSARY.md`.
 
+Read this file with the Read tool, which returns it whole. It is about 70 KB, so
+the output of `cat` is cut off (opigen#32).
+
 ## Setup (every task)
 
 1. Start every Bash command that talks to GitHub with
