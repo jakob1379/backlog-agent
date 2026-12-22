@@ -372,7 +372,11 @@ means GitHub is still computing it, so query again a few seconds later.
    `--upgrade-package <pkg>==<first_patched>`. Never pass npm
    `--legacy-peer-deps`: it drops the lockfile's `peer: true` entries. Diff the
    lockfile's `.packages | keys` against HEAD to check that only your package
-   moved.
+   moved. An npm package can bundle its dependencies (`node-html-parser` 9
+   does), so a fixed lockfile entry may not be the code that runs: grep its dist
+   for `#region node_modules/<pkg>` (my-job-search#8). Before a slow Nix build,
+   test the lockfile with `npm ci --ignore-scripts` and the derivation's
+   `npmFlags` in a copy under `$TMPDIR`, then start the CLI (my-job-search#9).
 3. Use branch `backlog-agent/<key slug>`. If that branch or its PR already
    exists from an earlier attempt, continue on it.
 4. Open one PR titled `fix(deps): bump <package> to <version> (<GHSA ids>)`.
