@@ -46,8 +46,11 @@ and the vocabulary in
    mode classifier gives no verdict on a command sent alongside other calls,
    resend it alone, unchanged (my-job-search#9). A command that passes the 600 s
    limit moves to the background: wait for it with a foreground loop on its
-   output file, and don't start a second copy. The caches in `~` are read-only
-   there, so start every package-tool and `gh` command with
+   output file, and don't start a second copy. Start one you know is longer with
+   the Bash tool's `run_in_background`, then wait the same way: a process left
+   behind with `nohup … &` dies when its sandboxed command ends
+   (my-3d-prints#3). The caches in `~` are read-only there, so start every
+   package-tool and `gh` command with
    `export UV_CACHE_DIR=$TMPDIR/<slug>-uv-cache UV_PYTHON_INSTALL_DIR=$TMPDIR/uv-python UV_TOOL_DIR=$TMPDIR/uv-tools npm_config_cache=$TMPDIR/npm-cache XDG_CACHE_HOME=$TMPDIR/xdg-cache MPLCONFIGDIR=$TMPDIR/mpl;`
    (`gh run view --log-failed` writes to `~/.cache/gh`, uv installs Pythons and
    `uvx` tools under `~`, and matplotlib writes its config there). The uv cache
