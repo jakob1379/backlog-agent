@@ -761,7 +761,10 @@ whether work is moving.
   more open PRs carry `needs-review`, no task starts in a repo without CI. Such
   a task is in neither `queued` nor `held` and gets no card, so only the count
   shows it. On 2026-12-22 the cap was full with 6 open, and check 1 stood at 10
-  with an empty `dispatch`: rich-card#71 and #74 and axon-take-home#1 to #8.
+  with an empty `dispatch`: rich-card#71 and #74 and axon-take-home#1 to #8. The
+  cap makes no exception for severity: on 2026-12-23, still at 6 open, it also
+  kept back a new high alert, es-toolkit in my-job-search (GHSA-mc5p-3gj7-h877),
+  and check 1 stood at 11.
 
   A default branch reads pending while any required check has not reported on
   its newest commit, and some never do. A merge made by a repo's auto-merge
