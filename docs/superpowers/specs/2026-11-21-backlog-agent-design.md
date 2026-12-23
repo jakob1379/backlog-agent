@@ -709,14 +709,14 @@ whether work is moving.
   issue named only in the title does not count: on 2026-12-23
   Copenhell-tunes#14, by an outside contributor and titled `(Fixes #10)`, got
   JGA-613 beside #10's own card, JGA-322, which still waits in Needs approval.
-  `plan` also also creates a card, with `kind: dependency`, for dependency work
-  that ended blocked (Needs info) or in the review lane (In Review). A pull
-  request that dependency work opened gets only that card, since `plan` skips
-  one named in the note of a task that ended done or blocked. While the task
-  still runs there is no note yet, so a run that plans then makes a `kind: pr`
-  card too, and nothing drops it as a duplicate: on 2026-12-22 my-job-search#9
-  got JGA-571 that way and then JGA-579. `plan` closes these cards once GitHub
-  shows the item resolved, to Done from whichever open lane the card is in, so a
+  `plan` also creates a card, with `kind: dependency`, for dependency work that
+  ended blocked (Needs info) or in the review lane (In Review). A pull request
+  that dependency work opened gets only that card, since `plan` skips one named
+  in the note of a task that ended done or blocked. While the task still runs
+  there is no note yet, so a run that plans then makes a `kind: pr` card too,
+  and nothing drops it as a duplicate: on 2026-12-22 my-job-search#9 got JGA-571
+  that way and then JGA-579. `plan` closes these cards once GitHub shows the
+  item resolved, to Done from whichever open lane the card is in, so a
   `kind: pr` card the owner moved out of In Review still closes when its pull
   request merges or closes. A dependency card's title starts with its ledger
   key, which is how `plan` finds it again, because an alert, a red default
@@ -771,8 +771,8 @@ whether work is moving.
   4 pending ones: bank-focus, br18 and Canvas-Code-Correction for the first
   reason, pacify (`pr-title`) for the second. Check 5 does not fail on them, and
   no `fix-main` task starts, so pending there does not mean the checks will
-  pass. The land gate holds every pull request in such a repo as
-  `default branch pending` (rule 11).
+  pass. In such a repo the land gate holds a pull request that passes the rules
+  before it as `default branch pending` (rule 11).
 
 - **Timing.** Everything happens on the existing hourly run, with no webhooks
   and no server.
