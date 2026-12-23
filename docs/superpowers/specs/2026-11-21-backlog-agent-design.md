@@ -758,6 +758,17 @@ whether work is moving.
   shows it. On 2026-12-22 the cap was full with 6 open, and check 1 stood at 10
   with an empty `dispatch`: rich-card#71 and #74 and axon-take-home#1 to #8.
 
+  A default branch reads pending while any required check has not reported on
+  its newest commit, and some never do. A merge made by a repo's auto-merge
+  workflow with `GITHUB_TOKEN` starts no workflow on the default branch, so it
+  stays pending until someone else pushes or merges. A required check that runs
+  only on pull requests keeps it pending for good. On 2026-12-23 these were all
+  4 pending ones: bank-focus, br18 and Canvas-Code-Correction for the first
+  reason, pacify (`pr-title`) for the second. Check 5 does not fail on them, and
+  no `fix-main` task starts, so pending there does not mean the checks will
+  pass. The land gate holds every pull request in such a repo as
+  `default branch pending` (rule 11).
+
 - **Timing.** Everything happens on the existing hourly run, with no webhooks
   and no server.
 
