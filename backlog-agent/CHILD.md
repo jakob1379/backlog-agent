@@ -167,29 +167,31 @@ the output of `cat` is cut off (opigen#32).
    orjson in that log before you diagnose anything else (#254). The branch also
    locks docutils 0.22.4 (alerts #127 and #128, fixed by #254), which a local
    audit reports and a CI run from before those alerts does not, so it needs
-   both settled. Its `Test` checks out the PR's head commit, so a rerun never
-   picks up a fix from `main`: the PR needs a rebase (#252). In its unit tests,
-   `test_canvas_block.py` can error once on a timeout starting Prefect's
-   temporary server; rerun before blaming the PR (#253). Tests that compare
-   terminal output can fail locally only because the sandbox's long `$TMPDIR`
-   paths wrap at 80 columns; rerun them with `COLUMNS=250` before calling them
-   red. Tests that write under a hard-coded `/tmp` fail in the sandbox on every
-   branch, e.g. Canvas-Code-Correction's workspace-default tests in
-   `tests/unit/test_config.py` (`/tmp/ccc/workspaces`) and
-   `test_runner.py::test_execute_in_workspace`; they don't count against the PR.
-   jakob1379.github.io's Playwright suite can't run locally: under `nix develop`
-   the browser fails to launch with `GLIBC_2.43 not found` (alsa-lib's
-   libasound). Take the PR's CI `test` run on the head as that check (#47). Its
-   `rendercv render` (`poe build_rendercv`) runs in the sandbox under
-   `uv run --locked --python 3.13` with `packages.typst.org` declared next to
-   PyPI; `--markdown-path` gives output you can grep (#6). homelab's
-   `Test Docker Compose Configuration` runs `setup-dev.sh`, then
-   `docker compose config`. In the sandbox `setup-dev.sh` stops without `mkcert`
-   (and without `openssl`, its CI fallback), leaving `.env` incomplete; only the
-   flake's dev shell has `mkcert`, so run those steps as `nix develop -c`
-   outside the sandbox. To check that an image tag exists,
-   `curl https://hub.docker.com/v2/repositories/<ns>/<img>/tags/<tag>` with
-   `hub.docker.com` declared (#2). Run Python checks under the version the
+   both settled. The owner's #255 (open on 2026-12-23, `test` green) settles
+   both: it bumps docutils and ignores the orjson advisories until a fix is
+   released. Check first whether it has merged. The repo's `Test` checks out the
+   PR's head commit, so a rerun never picks up a fix from `main`: the PR needs a
+   rebase (#252). In its unit tests, `test_canvas_block.py` can error once on a
+   timeout starting Prefect's temporary server; rerun before blaming the PR
+   (#253). Tests that compare terminal output can fail locally only because the
+   sandbox's long `$TMPDIR` paths wrap at 80 columns; rerun them with
+   `COLUMNS=250` before calling them red. Tests that write under a hard-coded
+   `/tmp` fail in the sandbox on every branch, e.g. Canvas-Code-Correction's
+   workspace-default tests in `tests/unit/test_config.py`
+   (`/tmp/ccc/workspaces`) and `test_runner.py::test_execute_in_workspace`; they
+   don't count against the PR. jakob1379.github.io's Playwright suite can't run
+   locally: under `nix develop` the browser fails to launch with
+   `GLIBC_2.43 not found` (alsa-lib's libasound). Take the PR's CI `test` run on
+   the head as that check (#47). Its `rendercv render` (`poe build_rendercv`)
+   runs in the sandbox under `uv run --locked --python 3.13` with
+   `packages.typst.org` declared next to PyPI; `--markdown-path` gives output
+   you can grep (#6). homelab's `Test Docker Compose Configuration` runs
+   `setup-dev.sh`, then `docker compose config`. In the sandbox `setup-dev.sh`
+   stops without `mkcert` (and without `openssl`, its CI fallback), leaving
+   `.env` incomplete; only the flake's dev shell has `mkcert`, so run those
+   steps as `nix develop -c` outside the sandbox. To check that an image tag
+   exists, `curl https://hub.docker.com/v2/repositories/<ns>/<img>/tags/<tag>`
+   with `hub.docker.com` declared (#2). Run Python checks under the version the
    workflow sets up: the sandbox's uv picks the newest (3.14), but
    Canvas-Code-Correction's `Test` pins 3.13. When it sets up none, take the
    floor of `requires-python` (ai-job-search-reflex: 3.14; 3.13 won't resolve).
