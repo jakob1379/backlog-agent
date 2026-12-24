@@ -772,10 +772,13 @@ whether work is moving.
   stays pending until someone else pushes or merges. A required check that runs
   only on pull requests keeps it pending for good. On 2026-12-23 these were all
   4 pending ones: bank-focus, br18 and Canvas-Code-Correction for the first
-  reason, pacify (`pr-title`) for the second. Check 5 does not fail on them, and
-  no `fix-main` task starts, so pending there does not mean the checks will
-  pass. In such a repo the land gate holds a pull request that passes the rules
-  before it as `default branch pending` (rule 11).
+  reason, pacify (`pr-title`) for the second. On 2026-12-24 there were 5: the
+  owner's #255 had turned Canvas-Code-Correction green, and opigen and
+  nonpareil-flake had joined for the first reason, minutes after the owner gave
+  each an auto-merge workflow. Check 5 does not fail on them, and no `fix-main`
+  task starts, so pending there does not mean the checks will pass. In such a
+  repo the land gate holds a pull request that passes the rules before it as
+  `default branch pending` (rule 11).
 
 - **Timing.** Everything happens on the existing hourly run, with no webhooks
   and no server.
