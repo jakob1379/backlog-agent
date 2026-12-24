@@ -784,7 +784,11 @@ whether work is moving.
   owner's #255 had turned Canvas-Code-Correction green, and opigen and
   nonpareil-flake had joined for the first reason, minutes after the owner gave
   each an auto-merge workflow. Later that day rich-card made 6, when its
-  workflow merged #74. Check 5 does not fail on them, and no `fix-main` task
+  workflow merged #74. The owner's own merge of opigen#44 that afternoon started
+  `Test pipeline` on `main` and turned opigen green. nonpareil-flake has the
+  second reason too: its required `workflows` and `secrets` checks run on pull
+  requests and a weekly schedule, not on a push, so the owner's merge of its #1
+  did not report them. Check 5 does not fail on them, and no `fix-main` task
   starts, so pending there does not mean the checks will pass. In such a repo
   the land gate holds a pull request that passes the rules before it as
   `default branch pending` (rule 11).
