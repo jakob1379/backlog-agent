@@ -82,8 +82,11 @@ the output of `cat` is cut off (opigen#32).
    derivation bound in the flake's `let` and not exposed as a package, such as
    my-job-search's `nodeModules`, builds with
    `nix build --impure --expr 'let f = builtins.getFlake "git+file://<clone>?rev=<sha>"; pkgs = f.inputs.nixpkgs.legacyPackages.x86_64-linux; in pkgs.callPackage "${f}/nix/node-modules.nix" {}'`
-   (#7). For a nixpkgs bump that can break the flake's pre-commit hooks, read
-   each hook tool's version at both revs with
+   (#7), and so does its `nix/openwiki.nix` (#10). Leave out `?rev=<sha>` to
+   build staged changes. The sandbox can read the store path it prints, so run
+   the built package there, such as an advisory's payloads against it. For a
+   nixpkgs bump that can break the flake's pre-commit hooks, read each hook
+   tool's version at both revs with
    `gh api repos/NixOS/nixpkgs/contents/pkgs/by-name/<xx>/<pkg>/package.nix?ref=<rev> -H 'Accept: application/vnd.github.raw'`
    (raw file, no base64; the first `version =` can belong to a nested
    derivation). Python tools (`yamlfix`, `bandit`) live at
@@ -467,15 +470,20 @@ means GitHub is still computing it, so query again a few seconds later.
    false, the PR's workflow steps). `uv lock --upgrade-package <pkg>` takes the
    newest release; pin the target with
    `--upgrade-package <pkg>==<first_patched>`. Never pass npm
-   `--legacy-peer-deps`: it drops the lockfile's `peer: true` entries. Diff the
-   lockfile's `.packages | keys` against HEAD to check that only your package
-   moved. An npm package can bundle its dependencies (`node-html-parser` 9
-   does), so a fixed lockfile entry may not be the code that runs: grep its dist
-   for `#region node_modules/<pkg>` (my-job-search#8). Before a slow Nix build,
-   test the lockfile with `npm ci --ignore-scripts` and the derivation's
-   `npmFlags` in a copy under `$TMPDIR`, then start the CLI (my-job-search#9).
+   `--legacy-peer-deps`: it drops the lockfile's `peer: true` entries. The
+   comment in my-job-search's `nix/openwiki.nix` says to, but step 1's npm
+   commands work there without it (#10). Diff the lockfile's `.packages | keys`
+   against HEAD to check that only your package moved. An npm package can bundle
+   its dependencies (`node-html-parser` 9 does), so a fixed lockfile entry may
+   not be the code that runs: grep its dist for `#region node_modules/<pkg>`
+   (my-job-search#8). Before a slow Nix build, test the lockfile with
+   `npm ci --ignore-scripts` and the derivation's `npmFlags` in a copy under
+   `$TMPDIR`, then start the CLI (my-job-search#9).
 3. Use branch `backlog-agent/<key slug>`. If that branch or its PR already
-   exists from an earlier attempt, continue on it.
+   exists from an earlier attempt, continue on it. When another open PR changes
+   the same lockfile, run `git merge-tree --write-tree HEAD origin/<its branch>`
+   after you commit: it leaves the checkout alone and exits 1 on a conflict. Say
+   in the PR body what it showed (my-job-search#9 and #10 merge cleanly).
 4. Open one PR titled `fix(deps): bump <package> to <version> (<GHSA ids>)`.
    Write the body with `mattpocock-skills:pr`, and list each GHSA, its severity,
    the vulnerable range and the fixed version.
