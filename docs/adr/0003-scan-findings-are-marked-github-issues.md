@@ -37,5 +37,6 @@ the owner's.
   the limit of three or mark an issue as the agent's.
 - Findings on a public repo are public. A scan child keeps security findings out
   of issues there and ends blocked.
-- A finding the owner rejects stops counting when its card is Canceled; the
-  GitHub issue stays open until someone closes it.
+- A finding the owner rejects stops counting when its card is Canceled. Linear's
+  sync then closes the GitHub issue, when the repo is linked and the card has
+  its GitHub link attached.

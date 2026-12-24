@@ -86,8 +86,10 @@ account is no longer true.
   the owner wrote, as it did before. And the gate trusts who Linear names for a
   card's move. A live run showed that Linear names the owner for a move made
   through an integration that holds the owner's Linear login, so each such
-  integration can give the owner's go-ahead. How Linear names its own sync and
-  automations is not verified.
+  integration can give the owner's go-ahead. Linear's own GitHub sync names the
+  owner too when it moves a card because the owner closed the issue on GitHub.
+  Those moves go to Done or Canceled, which are no go-ahead. How Linear names
+  the sync's other moves and its automations is not verified.
 - A live run showed two more facts about Linear's history. Linear merges moves
   that one actor makes a few minutes apart into one row, which keeps the first
   status the card left and the last status it reached. And Linear keeps no row
