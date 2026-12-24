@@ -769,15 +769,15 @@ whether work is moving.
   more open PRs carry `needs-review`, no task starts in a repo without CI. A
   pull request that links an issue doesn't count, so a triage or build run's
   never fills the cap: on 2026-12-24 nix-config#193 and #194 brought the open
-  `needs-review` PRs to 7, of which 5 count. Such a task is in neither `queued`
-  nor `held` and gets no card, so only the count shows it. On 2026-12-22 the cap
-  was full with 6 open, and check 1 stood at 10 with an empty `dispatch`:
-  rich-card#71 and #74 and axon-take-home#1 to #8. The cap makes no exception
-  for severity: on 2026-12-23, still at 6 open, it also kept back a new high
-  alert, es-toolkit in my-job-search (GHSA-mc5p-3gj7-h877), and check 1 stood
-  at 11. It started on 2026-12-24, in the first run after the owner's merge of
-  nonpareil-flake#1 left 4 open. Its my-job-search#10 made 5, so the cap is full
-  again, and it keeps back a medium alert, domutils in my-job-search
+  `needs-review` PRs to 7, of which 5 count. A task the cap keeps back is in
+  neither `queued` nor `held` and gets no card, so only the count shows it. On
+  2026-12-22 the cap was full with 6 open, and check 1 stood at 10 with an empty
+  `dispatch`: rich-card#71 and #74 and axon-take-home#1 to #8. The cap makes no
+  exception for severity: on 2026-12-23, still at 6 open, it also kept back a
+  new high alert, es-toolkit in my-job-search (GHSA-mc5p-3gj7-h877), and check 1
+  stood at 11. It started on 2026-12-24, in the first run after the owner's
+  merge of nonpareil-flake#1 left 4 open. Its my-job-search#10 made 5, so the
+  cap is full again, and it keeps back a medium alert, domutils in my-job-search
   (GHSA-qx47-vpjg-465w). With axon-take-home#1 to #8 that puts check 1 at 9.
 
   A default branch reads pending while any required check has not reported on
