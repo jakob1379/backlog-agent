@@ -279,7 +279,13 @@ class PlanTest(unittest.TestCase):
         for key in ["o/r#1", "o/r#2", "o/r#3"]:
             start(L, key, "t", NOW)
         finish(L, "o/r#1", "done", "", NOW)
-        finish(L, "o/r#2", "done", "", datetime(2026, 10, 19, 11, tzinfo=UTC))
+        finish(
+            L,
+            "o/r#2",
+            "done",
+            "https://github.com/o/r/pull/9",
+            datetime(2026, 10, 19, 11, tzinfo=UTC),
+        )
         result = plan(cands(repo(prs=[pr(2)])), L, NOW)
         self.assertEqual(result["resolved"], ["o/r#1"])
         self.assertEqual(
@@ -287,6 +293,10 @@ class PlanTest(unittest.TestCase):
             [{"key": "o/r#2", "note": "still open 48h after agent finished"}],
         )
         self.assertEqual(L["tasks"]["o/r#2"]["status"], "blocked")
+        self.assertEqual(
+            L["tasks"]["o/r#2"]["note"],
+            "https://github.com/o/r/pull/9\nstill open 48h after agent finished",
+        )
         self.assertEqual(sorted(L["tasks"]), ["o/r#2", "o/r#3"])
 
     def test_done_pr_still_red_2h_after_finish_is_blocked(self):

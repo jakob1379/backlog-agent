@@ -1327,14 +1327,18 @@ def plan(
             e["status"] == "done"
             and now - datetime.fromisoformat(e["finished"]) >= STALE_DONE_AFTER
         ):
-            e.update(status="blocked", note=STALE_NOTE)
+            e.update(
+                status="blocked", note="\n".join(filter(None, [e["note"], STALE_NOTE]))
+            )
             newly_blocked.append({"key": key, "note": STALE_NOTE})
         elif (
             e["status"] == "done"
             and key in red_prs
             and now - datetime.fromisoformat(e["finished"]) >= STUCK_AFTER
         ):
-            e.update(status="blocked", note=RED_NOTE)
+            e.update(
+                status="blocked", note="\n".join(filter(None, [e["note"], RED_NOTE]))
+            )
             newly_blocked.append({"key": key, "note": RED_NOTE})
     ledger["scans"] = scans
     present |= {k for k in ledger["tasks"] if scan_repo(k)}
