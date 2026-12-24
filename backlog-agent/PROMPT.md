@@ -251,18 +251,18 @@ repo:
   the owner action each one names. A `newly_blocked` note is `plan`'s own and
   names none, so put these words after it. For
   `still red 2h after agent finished`:
-  `read the PR's checks and fix it, or, when only an old default branch made it red, comment @dependabot rebase, or merge the default branch into the PR's branch if a second one gets no reaction`
-  (on 2026-12-24 the owner's second one worked on rich-card#74 and got no
-  reaction in about an hour on four other PRs). For
-  `still open 48h after agent finished`:
+  `read the PR's checks and fix it, or, when only an old default branch made it red, merge the default branch into the PR's branch and turn auto-merge on`
+  (on 2026-12-24 that merged opigen#44 in under three minutes, while the owner's
+  second `@dependabot rebase` worked on rich-card#74 and got no reaction in nine
+  hours on four other PRs). For `still open 48h after agent finished`:
   `review the PR, then merge or close it`, and when the title of its card (the
   snapshot's `board.cards`) names a required check still pending, add
   `click Update branch first, so the check gets a new push` (nix-config#187,
-  whose SonarCloud analysis was still missing after two days). Never post that
-  comment or update that branch yourself. This line also includes admin steps
-  from `add-ci` results, a failed `apply`, a `land` command that was refused or
-  failed, each `refused` entry of the `land` command with its `why`, each
-  `greenlit` entry whose `new` is true and whose `why` is none of
+  whose SonarCloud analysis was still missing after two days). Never update
+  either branch or turn auto-merge on yourself. This line also includes admin
+  steps from `add-ci` results, a failed `apply`, a `land` command that was
+  refused or failed, each `refused` entry of the `land` command with its `why`,
+  each `greenlit` entry whose `new` is true and whose `why` is none of
   `lands <time>`, `daily limit` and `default branch pending` (review and merge
   the PR yourself; the land gate holds it: `<why>`), and the steward's `OWNER:`
   line. A `triage` or `build` finish needs the owner too: `needs-approval`
