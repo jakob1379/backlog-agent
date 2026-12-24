@@ -790,10 +790,19 @@ whether work is moving.
   `Test pipeline` on `main` and turned opigen green. nonpareil-flake has the
   second reason too: its required `workflows` and `secrets` checks run on pull
   requests and a weekly schedule, not on a push, so the owner's merge of its #1
-  did not report them. Check 5 does not fail on them, and no `fix-main` task
-  starts, so pending there does not mean the checks will pass. In such a repo
-  the land gate holds a pull request that passes the rules before it as
+  did not report them. The owner's merge of rich-card#71 started `CI` on `main`
+  and turned rich-card green. Check 5 does not fail on them, and no `fix-main`
+  task starts, so pending there does not mean the checks will pass. In such a
+  repo the land gate holds a pull request that passes the rules before it as
   `default branch pending` (rule 11).
+
+  A required check whose job never got a runner makes the default branch red,
+  though no code ran. On 2026-12-24 that was 2 of the 3 red ones:
+  fast-anything-flake and nonpareil-flake, where GitHub never gave
+  `check (macos-latest)` a macOS runner. Each `fix-main` task ended blocked,
+  since the App can't rerun a job, so check 5 fails until the owner reruns it or
+  a newer commit's run passes. nonpareil-flake then reads pending again, for the
+  second reason above.
 
 - **Timing.** Everything happens on the existing hourly run, with no webhooks
   and no server.
