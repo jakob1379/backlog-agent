@@ -418,8 +418,9 @@ means GitHub is still computing it, so query again a few seconds later.
   rebase within two minutes. The owner's second one on rich-card#71,
   nonpareil-flake#1, opigen#44 and Canvas-Code-Correction#252, posted within
   three minutes of it, never got a reaction in the nine hours after
-  (2026-12-24). What worked on opigen#44 was the owner merging `main` into the
-  PR's branch and turning auto-merge on: it merged in under three minutes.
+  (2026-12-24). What worked on opigen#44 and rich-card#71 was the owner merging
+  `main` into the PR's branch and turning auto-merge on: they merged in under
+  three minutes and under one.
 - **Red**: follow `mattpocock-skills:diagnosing-bugs`. The feedback loop is the
   failing required check, reproduced locally from its Actions log
   (`gh run view <id> --log-failed`). Commit the fix onto the PR's head branch
