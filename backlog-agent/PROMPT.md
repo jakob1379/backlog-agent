@@ -228,7 +228,10 @@ repo:
 
 - **Started**: the keys from `dispatch`, each with the status its child finished
   with. A review's status is its verdict, `land` or `no-land`.
-- **Merged/closed**: the keys from `resolved`.
+- **Merged/closed**: the keys from `resolved`. It holds only tasks that ended
+  `done`: when a `blocked` task's PR merges or closes, `plan` drops the entry
+  without listing it, and only the `close` op of its card shows it
+  (Canvas-Code-Correction#252 and #253 on 2026-12-24).
 - **Landed**: each PR in the `land` command's `landed`, with its link
   `https://github.com/<repo>/pull/<pr>`.
 - **Lands next**: the plan's `greenlit` entries, each with its `why` (for
