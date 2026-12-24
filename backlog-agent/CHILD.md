@@ -406,7 +406,10 @@ means GitHub is still computing it, so query again a few seconds later.
   nothing: it is the one command this case allows. Otherwise comment
   `@dependabot rebase` once. Don't push a fix. Done, also when Dependabot has
   not reacted: on Canvas-Code-Correction#225 it did nothing within two hours,
-  and on rich-card#71 a second command, from the App, got no reaction either.
+  and on rich-card#71 a second command, from the App, got no reaction either. A
+  later repeat can work, but it is the owner's to post: on rich-card#74 the
+  owner's first command got no reaction in four hours, and their second got a
+  rebase within two minutes (2026-12-24).
 - **Red**: follow `mattpocock-skills:diagnosing-bugs`. The feedback loop is the
   failing required check, reproduced locally from its Actions log
   (`gh run view <id> --log-failed`). Commit the fix onto the PR's head branch
