@@ -289,19 +289,29 @@ children's first read skipped it (my-3d-prints#3, nix-config#192).
    fails on codespell in `render_report.py`: neither comes from your change. To
    run its linters without rewriting files, build
    `.#checks.x86_64-linux.pre-commit-check`, which fails on that codespell error
-   alone when your change is clean. Its home configurations are named in
-   `home/default.nix`, and yoga's is `jga@yoga`, not `jsg@yoga` (#193). For a
-   noctalia issue there, the log is `~/.cache/noctalia/noctalia.log`, not the
-   journal, and `~/.local/state/noctalia/settings.toml` overrides what Nix sets:
+   alone when your change is clean. Build it before you commit a Markdown edit
+   too, because its prettier hook rewraps whole paragraphs (#194). Its home
+   configurations are named in `home/default.nix`, and yoga's is `jga@yoga`, not
+   `jsg@yoga` (#193). To run one of its checks against a changed home config,
+   write a small `.nix` file under a literal path that takes
+   `builtins.getFlake "git+file://<clone>"`, calls
+   `homeConfigurations."jsg@amd".extendModules { modules = [ … ]; }` and passes
+   the result as `home` to the check's file in `tests/`, then build it with
+   `nix build --impure --no-link -L -f <file>`. Add `?rev=<sha>` to that URL for
+   the case before your change (#194). For a noctalia issue there, the log is
+   `~/.cache/noctalia/noctalia.log`, not the journal, and
+   `~/.local/state/noctalia/settings.toml` overrides what Nix sets:
    `noctalia config export merged` prints the result. `noctalia config validate`
    never reports a bar widget name that doesn't exist; only the log does, as
-   `unknown widget`. Run both in the sandbox with `XDG_CONFIG_HOME`,
-   `XDG_STATE_HOME` and `XDG_DATA_HOME` pointed at copies, and copy
-   `~/.local/state/noctalia/plugins` too, or validate warns about plugins that
-   are fine. The theme hooks are `share/noctalia/assets/templates/<id>/apply.sh`
-   in noctalia's store path. Never run `noctalia theme --builtin-config` outside
-   the sandbox: it processes every shipped template, not only the ones in
-   `builtin_ids` (#190, #191).
+   `unknown widget`. The names noctalia ships (`cpu`, `date`, `input_volume` and
+   others) need no definition: `src/config/widget_config.cpp` in
+   `noctalia-dev/noctalia` lists them, read at the tag of the installed version
+   (#194). Run both in the sandbox with `XDG_CONFIG_HOME`, `XDG_STATE_HOME` and
+   `XDG_DATA_HOME` pointed at copies, and copy `~/.local/state/noctalia/plugins`
+   too, or validate warns about plugins that are fine. The theme hooks are
+   `share/noctalia/assets/templates/<id>/apply.sh` in noctalia's store path.
+   Never run `noctalia theme --builtin-config` outside the sandbox: it processes
+   every shipped template, not only the ones in `builtin_ids` (#190, #191).
 
 Done when: the clone exists and you can name the command that reproduces each
 required check.
