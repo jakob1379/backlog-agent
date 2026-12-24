@@ -919,18 +919,24 @@ whether work is moving.
   looks unlinked. The other way, an issue the owner closes on GitHub moves its
   card within four seconds, to Done when closed as completed (pacify#11, #13 and
   #14, natit-dk#2 to #4) and to Canceled when closed as not planned
-  (nix-config#189), and the card's history names the owner as the mover. Whether
-  comments in a card's synced thread reach GitHub has not been seen. The sync
-  makes no cards for issues that existed before a repo was linked, which is why
-  `plan` creates them. Linear also posts link-back comments on GitHub issues in
-  private repos; they are not the owner's, so the trust rule ignores them. Still
-  unverified: whom a card's history names when someone other than the owner
-  closes the issue. By 2026-11-23 the sync had made no card and no move on JGA.
-  It made its first on 2026-11-26: AMAS#4, #5 and #6, filed by a scan at 20:05,
-  had cards (JGA-294 to JGA-296) by the 20:52 run, inside the hour in which
-  `plan` creates none. They sat in Backlog with neither `kind: backlog` nor
-  `repo: AMAS`, so `plan` added both. So the sync's cards land in Backlog
-  unlabelled, and the next `plan` labels them like its own.
+  (nix-config#189), and the card's history names the owner as the mover. The
+  sync also copies the card's label changes to the issue, a grouped label under
+  its own name: `kind: backlog` becomes `backlog`, and `repo: AMAS` becomes
+  `AMAS`. So the agent's labels show on GitHub, and a reason label it takes off
+  a card goes from the issue too: on 2026-12-24 the sync removed the
+  `needs-repro` the owner had put on nix-config#192 when its triage run started,
+  and put it back when the run ended `needs-repro`. Whether comments in a card's
+  synced thread reach GitHub has not been seen. The sync makes no cards for
+  issues that existed before a repo was linked, which is why `plan` creates
+  them. Linear also posts link-back comments on GitHub issues in private repos;
+  they are not the owner's, so the trust rule ignores them. Still unverified:
+  whom a card's history names when someone other than the owner closes the
+  issue. By 2026-11-23 the sync had made no card and no move on JGA. It made its
+  first on 2026-11-26: AMAS#4, #5 and #6, filed by a scan at 20:05, had cards
+  (JGA-294 to JGA-296) by the 20:52 run, inside the hour in which `plan` creates
+  none. They sat in Backlog with neither `kind: backlog` nor `repo: AMAS`, so
+  `plan` added both. So the sync's cards land in Backlog unlabelled, and the
+  next `plan` labels them like its own.
 - **What the first live run showed (2026-11-23).** A label-only move sends the
   card's current status, and Linear records no status change for it: the 72
   relabelled cards show only the label change, so the agent does not become the
