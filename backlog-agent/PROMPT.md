@@ -248,18 +248,24 @@ repo:
   snapshot's `board.cards`, matched on `id`; a `create` prints its new one), its
   new status, and the issue or pull request it links to.
 - **Needs you**: every `blocked` finish and every `newly_blocked` entry, with
-  the owner action each one names. This includes admin steps from `add-ci`
-  results, a failed `apply`, a `land` command that was refused or failed, each
-  `refused` entry of the `land` command with its `why`, each `greenlit` entry
-  whose `new` is true and whose `why` is none of `lands <time>`, `daily limit`
-  and `default branch pending` (review and merge the PR yourself; the land gate
-  holds it: `<why>`), and the steward's `OWNER:` line. A `triage` or `build`
-  finish needs the owner too: `needs-approval` (approve the plan by moving the
-  card to Approved, or turn it down with Canceled), and `needs-repro` or
-  `unable-to-fix` (answer on the issue). A `fix-pending` finish needs nothing
-  from the owner yet, because a review run takes its PRs next. A `review` finish
-  of `no-land` needs the owner (review the PR; the verdict comment on it says
-  why).
+  the owner action each one names. A `newly_blocked` note is `plan`'s own and
+  names none, so put these words after it. For
+  `still red 2h after agent finished`:
+  `read the PR's checks and fix it, or, when only an old default branch made it red, comment @dependabot rebase, again if the last one got no reaction`
+  (a second one by the owner worked on rich-card#74). For
+  `still open 48h after agent finished`:
+  `review the PR, then merge or close it`. Never post that comment yourself.
+  This line also includes admin steps from `add-ci` results, a failed `apply`, a
+  `land` command that was refused or failed, each `refused` entry of the `land`
+  command with its `why`, each `greenlit` entry whose `new` is true and whose
+  `why` is none of `lands <time>`, `daily limit` and `default branch pending`
+  (review and merge the PR yourself; the land gate holds it: `<why>`), and the
+  steward's `OWNER:` line. A `triage` or `build` finish needs the owner too:
+  `needs-approval` (approve the plan by moving the card to Approved, or turn it
+  down with Canceled), and `needs-repro` or `unable-to-fix` (answer on the
+  issue). A `fix-pending` finish needs nothing from the owner yet, because a
+  review run takes its PRs next. A `review` finish of `no-land` needs the owner
+  (review the PR; the verdict comment on it says why).
 - **Failed to start**: the keys whose `delegate_task` failed, with the error.
 - **Cleaned up**: the keys in `stale_locks`.
 - **Cap**: when `announce_cap` is true, say the daily cap of 100 is reached and
