@@ -138,12 +138,15 @@ the output of `cat` is cut off (opigen#32).
    `https://sonarcloud.io/api/qualitygates/project_status?projectKey=<owner>_<repo>`
    names the failed conditions, and
    `…/api/issues/search?componentKeys=<owner>_<repo>&resolved=false&types=BUG,VULNERABILITY`
-   lists what fails the reliability and security ratings. Its PR analysis can
-   lag by hours: while `…/api/project_pull_requests/list?project=<owner>_<repo>`
-   shows no `analysisDate` for the PR, it says nothing about your fix. It may
-   not come at all: nix-config#187 still had none 12 hours after its push, while
-   #186's came within about an hour. It is a required check there, so without it
-   the PR can't merge: name the missing check in your `RESULT:` note.
+   lists what fails the reliability and security ratings. Its PR analysis mostly
+   starts within half a minute of a push (nix-config#162, #169). While
+   `…/api/project_pull_requests/list?project=<owner>_<repo>` shows no
+   `analysisDate` for the PR, it says nothing about your fix. It may not come at
+   all: nix-config#187 still had none two days after its one push. It is a
+   required check there, so without it the PR can't merge: name the missing
+   check in your `RESULT:` note, with the owner action "click Update branch, so
+   SonarCloud gets a new push". That is untested on #187, but each later push to
+   #169, #170 and #171 was analysed.
    `gh run view <id> --json jobs --jq '.jobs[].steps[]|select(.conclusion!="success")|.name'`
    names the failing step. A job cancelled or failed with no steps
    (`.jobs[]|select(.steps|length==0)`) never got a runner: no code ran, and
