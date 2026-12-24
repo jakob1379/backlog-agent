@@ -79,8 +79,20 @@ children's first read skipped it (my-3d-prints#3, nix-config#192).
    repo, with `nix develop -c` wrapping only the repo's own check commands
    (never `gh`, `git push` or `curl`). Outside the sandbox `$TMPDIR` is a
    different directory, so pass literal paths. Every other command stays in the
-   sandbox. A scan has three more exceptions, listed in its own section. To
-   build one of nix-config's vicinae extensions without the whole home config,
+   sandbox. A scan has three more exceptions, listed in its own section. The
+   sandbox refuses to create Unix sockets, so `dbus-daemon`, a headless
+   compositor or any other Wayland program can't run there: don't build a GUI
+   test harness. A terminal program does run, as
+   `script -qec "stty cols 120 rows 30; <program>" /dev/null`. The sandbox also
+   hides the host's processes, so `pgrep` finds nothing. For a program the owner
+   is running, read `memory.current`, `memory.peak` and `memory.swap.current` in
+   `/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/<unit>/`.
+   For past sessions, `journalctl --user -g '<unit>.*Consumed'` gives each one's
+   peaks, and `journalctl -k -g '<process name>'` gives sizes from kernel
+   out-of-memory dumps. To see which version ran when, compare
+   `readlink -f ~/.local/state/nix/profiles/home-manager-*-link/home-path/bin/<program>`
+   with those links' dates (nix-config#192). To build one of nix-config's
+   vicinae extensions without the whole home config,
    `nix build --impure --expr 'builtins.head (builtins.filter (e: (e.name or "") == "<name>") (builtins.getFlake "git+file://<clone>").homeConfigurations."<cfg>".config.programs.vicinae.extensions)'`;
    they build with `importNpmLock`, so a lockfile change needs no hash update. A
    derivation bound in the flake's `let` and not exposed as a package, such as
@@ -268,7 +280,22 @@ children's first read skipped it (my-3d-prints#3, nix-config#192).
    or matplotlib). `fea.run(3.0)`, a coarse mesh, takes about 30 s, so test
    changes to `fea.py` with that. `fea.load_cases()` takes 30 to 35 minutes and
    over 4 GB of memory on this 14 GB machine: run it in the background, and
-   never two at once (#2, #3).
+   never two at once (#2, #3). On nix-config, `vm-test.yml` builds only the
+   flake checks it names, so a check you add doesn't run in CI unless you name
+   it there: build it locally and say so in the PR (#193). Its `flake-graph`
+   check is stale on `main` (a CI warning on e61eccf), and `nix fmt` always
+   fails on codespell in `render_report.py`: neither comes from your change. For
+   a noctalia issue there, the log is `~/.cache/noctalia/noctalia.log`, not the
+   journal, and `~/.local/state/noctalia/settings.toml` overrides what Nix sets:
+   `noctalia config export merged` prints the result. `noctalia config validate`
+   never reports a bar widget name that doesn't exist; only the log does, as
+   `unknown widget`. Run both in the sandbox with `XDG_CONFIG_HOME`,
+   `XDG_STATE_HOME` and `XDG_DATA_HOME` pointed at copies, and copy
+   `~/.local/state/noctalia/plugins` too, or validate warns about plugins that
+   are fine. The theme hooks are `share/noctalia/assets/templates/<id>/apply.sh`
+   in noctalia's store path. Never run `noctalia theme --builtin-config` outside
+   the sandbox: it processes every shipped template, not only the ones in
+   `builtin_ids` (#190, #191).
 
 Done when: the clone exists and you can name the command that reproduces each
 required check.
@@ -1023,8 +1050,9 @@ sandbox, including any analyzer you try for a stack that has no profile.
      for any repo's checks, and `git add` the file again. `nix fmt` exits
      non-zero when it rewrote any file, and on nix-config's default branch it
      rewrites other files on every run (`.github/workflows/nix-cache.yml` and
-     the skill's `agents/openai.yaml`, nix-config#157). So run it once more and
-     judge only your file: the step fails only when
+     the skill's `agents/openai.yaml`, nix-config#157) and fails on codespell in
+     `render_report.py` (nix-config#190). So run it once more and judge only
+     your file: the step fails only when
      `git --no-pager diff --no-ext-diff --quiet -- <your file>` fails after the
      second run. Then undo what it did to any other file with
      `git checkout -- <those files>`. Commit as
