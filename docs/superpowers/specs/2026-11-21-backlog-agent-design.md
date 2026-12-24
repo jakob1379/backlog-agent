@@ -947,16 +947,16 @@ whether work is moving.
 - **The GitHub token.** `mint-token` prints an hour-long token of the agent's
   own GitHub App (ADR 0005) with only what the agent and its children use:
   access to the repositories the App is installed on, Metadata read, Actions
-  read (`gh run`), Checks read, Commit statuses read, Dependabot alerts read,
-  Contents read and write (clone, push, merge, the backup push), Issues read and
-  write (comments, labels), Pull requests read and write (open, label, review,
-  auto-merge) and Workflows read and write (`add-ci` and action pin bumps). No
-  account permissions and no Administration. Git in the main checkout mints its
-  token the same way, so T3's fetch before each run doesn't depend on the
-  owner's keyring. Review runs and the land gate need no new permission: the
-  gate's merge uses Contents write, and replying to a review thread and
-  resolving one use Pull requests write with Contents write. Resolving a thread
-  with this token is still unverified.
+  read (`gh run`, but no rerun of a job: that is an owner action), Checks read,
+  Commit statuses read, Dependabot alerts read, Contents read and write (clone,
+  push, merge, the backup push), Issues read and write (comments, labels), Pull
+  requests read and write (open, label, review, auto-merge) and Workflows read
+  and write (`add-ci` and action pin bumps). No account permissions and no
+  Administration. Git in the main checkout mints its token the same way, so T3's
+  fetch before each run doesn't depend on the owner's keyring. Review runs and
+  the land gate need no new permission: the gate's merge uses Contents write,
+  and replying to a review thread and resolving one use Pull requests write with
+  Contents write. Resolving a thread with this token is still unverified.
 - **Top-up order is only as good as the labels.** Many issues have no labels,
   such as homelab's unauthenticated Traefik API. The owner labelling a few
   `security` or `Bug` is the cheapest way to steer the top-up.

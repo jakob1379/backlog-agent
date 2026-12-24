@@ -145,21 +145,27 @@ the output of `cat` is cut off (opigen#32).
    #186's came within about an hour. It is a required check there, so without it
    the PR can't merge: name the missing check in your `RESULT:` note.
    `gh run view <id> --json jobs --jq '.jobs[].steps[]|select(.conclusion!="success")|.name'`
-   names the failing step. On a private repo (my-job-search, offline-tts,
-   my-3d-prints) the token gets no Actions access: `gh run list`, `gh run view`,
-   `gh run watch`, job logs and `statusCheckRollup` all return 403. Read checks
-   there with `gh api repos/<repo>/commits/<sha>/check-runs` and each failure's
-   text with `gh api repos/<repo>/check-runs/<id>/annotations`
-   (my-job-search#7). On my-job-search these are red on every PR: `CLI checks`
-   for jobbank, jobdanmark, jobindex and jobnet and the `debian-bookworm`
-   compile, both red on `master` too, and `Dependency review`, which a private
-   repo doesn't support. The CLI jobs stop at the typecheck, so run each one's
-   `bun test` locally; those tests don't cover real portal pages, so for a
-   parser bump also compare the output for a few live postings before and after
-   (#8). No CI job there builds `nix/openwiki.nix` or `nix/node-modules.nix`:
-   build what you change and run the built binary (`<out>/bin/openwiki --help`),
-   since #9 built twice while the CLI crashed on start. `--log-failed` can bury
-   the error in teardown output; on Canvas-Code-Correction's `Test`,
+   names the failing step. A job cancelled or failed with no steps
+   (`.jobs[]|select(.steps|length==0)`) never got a runner: no code ran, and
+   `--log-failed` prints nothing. Its reason is in
+   `gh api repos/<repo>/check-runs/<job id>/annotations`. You can't rerun it:
+   the token only reads Actions, so `gh run rerun` is refused with
+   `Resource not accessible by integration` (fast-anything-flake, 2026-12-24).
+   On a private repo (my-job-search, offline-tts, my-3d-prints) the token gets
+   no Actions access: `gh run list`, `gh run view`, `gh run watch`, job logs and
+   `statusCheckRollup` all return 403. Read checks there with
+   `gh api repos/<repo>/commits/<sha>/check-runs` and each failure's text with
+   `gh api repos/<repo>/check-runs/<id>/annotations` (my-job-search#7). On
+   my-job-search these are red on every PR: `CLI checks` for jobbank,
+   jobdanmark, jobindex and jobnet and the `debian-bookworm` compile, both red
+   on `master` too, and `Dependency review`, which a private repo doesn't
+   support. The CLI jobs stop at the typecheck, so run each one's `bun test`
+   locally; those tests don't cover real portal pages, so for a parser bump also
+   compare the output for a few live postings before and after (#8). No CI job
+   there builds `nix/openwiki.nix` or `nix/node-modules.nix`: build what you
+   change and run the built binary (`<out>/bin/openwiki --help`), since #9 built
+   twice while the CLI crashed on start. `--log-failed` can bury the error in
+   teardown output; on Canvas-Code-Correction's `Test`,
    `grep -iE 'GHSA|vulnerab|exit code'` finds it. Its `ci:audit` step fails on
    orjson 3.11.8 or docutils 0.22.4 on every PR whose head lacks the owner's
    #255, merged on 2026-12-24: that bumps docutils and ignores the orjson
@@ -473,6 +479,11 @@ watch it with `gh run watch <id> --exit-status --interval 20 >/dev/null` in the
 foreground (`timeout: 600000`). If every required check is green, open nothing
 and end `done`. A red check that isn't required (Canvas-Code-Correction's
 `Docker image CI`, which has no Docker Hub secret) doesn't make the branch red.
+
+If the red required check never got a runner (Setup step 4) and its annotation
+blames GitHub's runners, not the workflow, there is nothing to reproduce or fix:
+open no PR, and end `blocked`, asking the owner to click "Re-run failed jobs" on
+the run, with its URL.
 
 Otherwise follow `mattpocock-skills:diagnosing-bugs` on the failing required
 check. Fix it on branch `backlog-agent/<key slug>`, open a PR with a
