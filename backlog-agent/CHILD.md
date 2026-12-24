@@ -177,28 +177,28 @@ the output of `cat` is cut off (opigen#32).
    #255, merged on 2026-12-24: that bumps docutils and ignores the orjson
    advisories (alerts #124 to #126) until a fix is released. The repo's `Test`
    checks out the PR's head commit, so a rerun never picks up a fix from `main`:
-   the PR needs a rebase (#252). In its unit tests, `test_canvas_block.py` can
-   error once on a timeout starting Prefect's temporary server; rerun before
-   blaming the PR (#253). Tests that compare terminal output can fail locally
-   only because the sandbox's long `$TMPDIR` paths wrap at 80 columns; rerun
-   them with `COLUMNS=250` before calling them red. Tests that write under a
-   hard-coded `/tmp` fail in the sandbox on every branch, e.g.
-   Canvas-Code-Correction's workspace-default tests in
-   `tests/unit/test_config.py` (`/tmp/ccc/workspaces`) and
-   `test_runner.py::test_execute_in_workspace`; they don't count against the PR.
-   jakob1379.github.io's Playwright suite can't run locally: under `nix develop`
-   the browser fails to launch with `GLIBC_2.43 not found` (alsa-lib's
-   libasound). Take the PR's CI `test` run on the head as that check (#47). Its
-   `rendercv render` (`poe build_rendercv`) runs in the sandbox under
-   `uv run --locked --python 3.13` with `packages.typst.org` declared next to
-   PyPI; `--markdown-path` gives output you can grep (#6). homelab's
-   `Test Docker Compose Configuration` runs `setup-dev.sh`, then
-   `docker compose config`. In the sandbox `setup-dev.sh` stops without `mkcert`
-   (and without `openssl`, its CI fallback), leaving `.env` incomplete; only the
-   flake's dev shell has `mkcert`, so run those steps as `nix develop -c`
-   outside the sandbox. To check that an image tag exists,
-   `curl https://hub.docker.com/v2/repositories/<ns>/<img>/tags/<tag>` with
-   `hub.docker.com` declared (#2). Run Python checks under the version the
+   the PR needs a rebase, or `main` merged into its branch, as the owner did on
+   #252 and #253. In its unit tests, `test_canvas_block.py` can error once on a
+   timeout starting Prefect's temporary server; rerun before blaming the PR
+   (#253). Tests that compare terminal output can fail locally only because the
+   sandbox's long `$TMPDIR` paths wrap at 80 columns; rerun them with
+   `COLUMNS=250` before calling them red. Tests that write under a hard-coded
+   `/tmp` fail in the sandbox on every branch, e.g. Canvas-Code-Correction's
+   workspace-default tests in `tests/unit/test_config.py`
+   (`/tmp/ccc/workspaces`) and `test_runner.py::test_execute_in_workspace`; they
+   don't count against the PR. jakob1379.github.io's Playwright suite can't run
+   locally: under `nix develop` the browser fails to launch with
+   `GLIBC_2.43 not found` (alsa-lib's libasound). Take the PR's CI `test` run on
+   the head as that check (#47). Its `rendercv render` (`poe build_rendercv`)
+   runs in the sandbox under `uv run --locked --python 3.13` with
+   `packages.typst.org` declared next to PyPI; `--markdown-path` gives output
+   you can grep (#6). homelab's `Test Docker Compose Configuration` runs
+   `setup-dev.sh`, then `docker compose config`. In the sandbox `setup-dev.sh`
+   stops without `mkcert` (and without `openssl`, its CI fallback), leaving
+   `.env` incomplete; only the flake's dev shell has `mkcert`, so run those
+   steps as `nix develop -c` outside the sandbox. To check that an image tag
+   exists, `curl https://hub.docker.com/v2/repositories/<ns>/<img>/tags/<tag>`
+   with `hub.docker.com` declared (#2). Run Python checks under the version the
    workflow sets up: the sandbox's uv picks the newest (3.14), but
    Canvas-Code-Correction's `Test` pins 3.13. When it sets up none, take the
    floor of `requires-python` (ai-job-search-reflex: 3.14; 3.13 won't resolve).
@@ -418,9 +418,9 @@ means GitHub is still computing it, so query again a few seconds later.
   rebase within two minutes. The owner's second one on rich-card#71,
   nonpareil-flake#1, opigen#44 and Canvas-Code-Correction#252, posted within
   three minutes of it, never got a reaction in the nine hours after
-  (2026-12-24). What worked on opigen#44 and rich-card#71 was the owner merging
-  `main` into the PR's branch and turning auto-merge on: they merged in under
-  three minutes and under one.
+  (2026-12-24). What worked on opigen#44, rich-card#71 and
+  Canvas-Code-Correction#252 and #253 was the owner merging `main` into the PR's
+  branch, with auto-merge on: each merged in under three minutes.
 - **Red**: follow `mattpocock-skills:diagnosing-bugs`. The feedback loop is the
   failing required check, reproduced locally from its Actions log
   (`gh run view <id> --log-failed`). Commit the fix onto the PR's head branch

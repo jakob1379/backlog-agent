@@ -252,10 +252,10 @@ repo:
   names none, so put these words after it. For
   `still red 2h after agent finished`:
   `read the PR's checks and fix it, or, when only an old default branch made it red, merge the default branch into the PR's branch and turn auto-merge on`
-  (on 2026-12-24 that merged opigen#44 in under three minutes and rich-card#71
-  in under one, while the owner's second `@dependabot rebase` worked on
-  rich-card#74 and got no reaction in nine hours on four other PRs). For
-  `still open 48h after agent finished`:
+  (on 2026-12-24 that merged opigen#44, rich-card#71 and
+  Canvas-Code-Correction#252 and #253, each in under three minutes, while the
+  owner's second `@dependabot rebase` worked on rich-card#74 and got no reaction
+  in nine hours on four other PRs). For `still open 48h after agent finished`:
   `review the PR, then merge or close it`, and when the title of its card (the
   snapshot's `board.cards`) names a required check still pending, add
   `click Update branch first, so the check gets a new push` (nix-config#187,
