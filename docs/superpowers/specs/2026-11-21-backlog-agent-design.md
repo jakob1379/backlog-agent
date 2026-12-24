@@ -1032,14 +1032,17 @@ whether work is moving.
   can only be shadow verdicts. #193 got the first review run the same evening:
   the converge review converged in two rounds and the verdict was no-land
   `off_plan`, because the fix drops `starship` from the template list and the
-  issue's diagnosis does not say so. The pull request had no feedback, so no run
-  has answered any yet. #194 has had no review run. The ledger still records no
-  landing. On 2026-11-28, before #3 merged, the owner tested it live in
-  `backlog-agent-land-test`: #2, #4 and #6 there carry verdicts written by hand,
-  with no review run, and were merged, and #7 reverted #6. Still unverified:
-  whether the token can resolve a review thread, how the auto mode classifier
-  treats the `land` command (it has refused a child's immediate merge), and
-  whether `mergeStateStatus` reads `CLEAN` on each of the owner's rulesets. It
-  does on nix-config's, which requires two checks and an up-to-date branch: #193
-  and #194 both read `CLEAN` with the App's token. Where it does not, the gate
-  holds every pull request as `merge state <state>`.
+  issue's diagnosis does not say so. #194 got the second that night: it
+  converged after one fix round, and the verdict was no-land
+  `insufficient_tests`, because no test fails without its removal of
+  `wallpaper.directory`. Neither pull request had feedback, so no run has
+  answered any yet. The ledger still records no landing. On 2026-11-28, before
+  #3 merged, the owner tested it live in `backlog-agent-land-test`: #2, #4 and
+  #6 there carry verdicts written by hand, with no review run, and were merged,
+  and #7 reverted #6. Still unverified: whether the token can resolve a review
+  thread, how the auto mode classifier treats the `land` command (it has refused
+  a child's immediate merge), and whether `mergeStateStatus` reads `CLEAN` on
+  each of the owner's rulesets. It does on nix-config's, which requires two
+  checks and an up-to-date branch: #193 and #194 both read `CLEAN` with the
+  App's token. Where it does not, the gate holds every pull request as
+  `merge state <state>`.
