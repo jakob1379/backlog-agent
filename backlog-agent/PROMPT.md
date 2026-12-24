@@ -258,19 +258,19 @@ repo:
   `review the PR, then merge or close it`, and when the title of its card (the
   snapshot's `board.cards`) names a required check still pending, add
   `click Update branch first, so the check gets a new push` (nix-config#187,
-  whose SonarCloud analysis was still missing after two days). Never update
-  either branch or turn auto-merge on yourself. This line also includes admin
-  steps from `add-ci` results, a failed `apply`, a `land` command that was
-  refused or failed, each `refused` entry of the `land` command with its `why`,
-  each `greenlit` entry whose `new` is true and whose `why` is none of
-  `lands <time>`, `daily limit` and `default branch pending` (review and merge
-  the PR yourself; the land gate holds it: `<why>`), and the steward's `OWNER:`
-  line. A `triage` or `build` finish needs the owner too: `needs-approval`
-  (approve the plan by moving the card to Approved, or turn it down with
-  Canceled), and `needs-repro` or `unable-to-fix` (answer on the issue). A
-  `fix-pending` finish needs nothing from the owner yet, because a review run
-  takes its PRs next. A `review` finish of `no-land` needs the owner (review the
-  PR; the verdict comment on it says why).
+  whose SonarCloud analysis was still missing after two days). Never post
+  `@dependabot rebase`, update either branch or turn auto-merge on yourself.
+  This line also includes admin steps from `add-ci` results, a failed `apply`, a
+  `land` command that was refused or failed, each `refused` entry of the `land`
+  command with its `why`, each `greenlit` entry whose `new` is true and whose
+  `why` is none of `lands <time>`, `daily limit` and `default branch pending`
+  (review and merge the PR yourself; the land gate holds it: `<why>`), and the
+  steward's `OWNER:` line. A `triage` or `build` finish needs the owner too:
+  `needs-approval` (approve the plan by moving the card to Approved, or turn it
+  down with Canceled), and `needs-repro` or `unable-to-fix` (answer on the
+  issue). A `fix-pending` finish needs nothing from the owner yet, because a
+  review run takes its PRs next. A `review` finish of `no-land` needs the owner
+  (review the PR; the verdict comment on it says why).
 - **Failed to start**: the keys whose `delegate_task` failed, with the error.
 - **Cleaned up**: the keys in `stale_locks`.
 - **Cap**: when `announce_cap` is true, say the daily cap of 100 is reached and
