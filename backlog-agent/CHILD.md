@@ -392,9 +392,15 @@ means GitHub is still computing it, so query again a few seconds later.
 
 - **Red only because the default branch was**, and every commit is Dependabot's:
   the failing check failed the same way on the default branch then, and is green
-  on its head now. Comment `@dependabot rebase` once; don't push a fix. Done.
-  Dependabot can ignore it: on Canvas-Code-Correction#225 it neither reacted nor
-  rebased within two hours.
+  on its head now. When that branch has no run for the older commit, run the
+  check on it in a worktree, as under **No required checks**. Then list the
+  commands already posted:
+  `gh api --paginate repos/<repo>/issues/<pr>/comments --jq '.[] | select(.user.login | IN("jakob1379", "jgalabs-backlog-agent[bot]")) | select(.body | startswith("@dependabot")) | "\(.created_at) \(.user.login) \(.reactions.total_count) \(.body)"'`.
+  If one is newer than the fix on the default branch, whoever posted it, post
+  nothing: it is the one command this case allows. Otherwise comment
+  `@dependabot rebase` once. Don't push a fix. Done, also when Dependabot has
+  not reacted: on Canvas-Code-Correction#225 it did nothing within two hours,
+  and on rich-card#71 a second command, from the App, got no reaction either.
 - **Red**: follow `mattpocock-skills:diagnosing-bugs`. The feedback loop is the
   failing required check, reproduced locally from its Actions log
   (`gh run view <id> --log-failed`). Commit the fix onto the PR's head branch
