@@ -409,7 +409,9 @@ means GitHub is still computing it, so query again a few seconds later.
   and on rich-card#71 a second command, from the App, got no reaction either. A
   later repeat can work, but it is the owner's to post: on rich-card#74 the
   owner's first command got no reaction in four hours, and their second got a
-  rebase within two minutes (2026-12-24).
+  rebase within two minutes. The owner's second one on rich-card#71,
+  nonpareil-flake#1, opigen#44 and Canvas-Code-Correction#252, posted within
+  three minutes of it, had no reaction about an hour later (2026-12-24).
 - **Red**: follow `mattpocock-skills:diagnosing-bugs`. The feedback loop is the
   failing required check, reproduced locally from its Actions log
   (`gh run view <id> --log-failed`). Commit the fix onto the PR's head branch

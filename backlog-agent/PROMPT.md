@@ -251,8 +251,9 @@ repo:
   the owner action each one names. A `newly_blocked` note is `plan`'s own and
   names none, so put these words after it. For
   `still red 2h after agent finished`:
-  `read the PR's checks and fix it, or, when only an old default branch made it red, comment @dependabot rebase, again if the last one got no reaction`
-  (a second one by the owner worked on rich-card#74). For
+  `read the PR's checks and fix it, or, when only an old default branch made it red, comment @dependabot rebase, or merge the default branch into the PR's branch if a second one gets no reaction`
+  (on 2026-12-24 the owner's second one worked on rich-card#74 and got no
+  reaction in about an hour on four other PRs). For
   `still open 48h after agent finished`:
   `review the PR, then merge or close it`. Never post that comment yourself.
   This line also includes admin steps from `add-ci` results, a failed `apply`, a
