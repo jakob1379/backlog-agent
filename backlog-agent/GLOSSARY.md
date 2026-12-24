@@ -139,9 +139,10 @@ one reason. It is one input to the land gate, and it counts only while that
 commit is the pull request's head. _Avoid_: approval, green light, decision
 
 **Shadow verdict**: A verdict in a repo without the land topic,
-`backlog-agent-land`. It is recorded and shown in the run report and never acted
-on, so the owner can judge a repo's verdicts before giving it the topic.
-_Avoid_: dry run, trial verdict
+`backlog-agent-land`, or in a repo that never lands whatever its topics, such as
+nix-config. It is recorded and shown in the run report and never acted on, so
+the owner can judge a repo's verdicts before giving it the topic. _Avoid_: dry
+run, trial verdict
 
 **Land gate**: The rule in `plan` that decides whether an agent pull request
 lands. Code checks its rules in a fixed order, among them the verdict and its
