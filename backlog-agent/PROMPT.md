@@ -273,8 +273,10 @@ repo:
   `needs-approval` (approve the plan by moving the card to Approved, or turn it
   down with Canceled), and `needs-repro` or `unable-to-fix` (answer on the
   issue). A `fix-pending` finish needs nothing from the owner yet, because a
-  review run takes its PRs next. A `review` finish of `no-land` needs the owner
-  (review the PR; the verdict comment on it says why).
+  review run takes its PRs next, unless its note names a step only the owner can
+  take, such as an edit on their machine after the merge (nix-config#190 and
+  #191 on 2026-12-24): put that step here. A `review` finish of `no-land` needs
+  the owner (review the PR; the verdict comment on it says why).
 - **Failed to start**: the keys whose `delegate_task` failed, with the error.
 - **Cleaned up**: the keys in `stale_locks`.
 - **Cap**: when `announce_cap` is true, say the daily cap of 100 is reached and
