@@ -772,7 +772,9 @@ whether work is moving.
   with an empty `dispatch`: rich-card#71 and #74 and axon-take-home#1 to #8. The
   cap makes no exception for severity: on 2026-12-23, still at 6 open, it also
   kept back a new high alert, es-toolkit in my-job-search (GHSA-mc5p-3gj7-h877),
-  and check 1 stood at 11.
+  and check 1 stood at 11. It started on 2026-12-24, in the first run after the
+  owner's merge of nonpareil-flake#1 left 4 open. Its my-job-search#10 made 5,
+  so the cap is full again.
 
   A default branch reads pending while any required check has not reported on
   its newest commit, and some never do. A merge made by a repo's auto-merge
