@@ -24,7 +24,9 @@ children's first read skipped it (my-3d-prints#3, nix-config#192).
 1. Start every Bash command that talks to GitHub with
    `export GH_TOKEN=$(~/.local/state/backlog-agent/mint-token/bin/mint-token);`.
    Shell state does not persist between commands, and the token stays out of
-   every output you show.
+   every output you show. When minting fails, as on a 502 from GitHub, the token
+   reads `mint-failed` and `gh` reports `Bad credentials` (401): rerun the same
+   command (nix-config#193).
 2. Declare the hosts each networked command needs in `allowed_domains`:
    `api.github.com`, `github.com`, `objects.githubusercontent.com`, plus the
    registries the repo uses (`pypi.org`, `files.pythonhosted.org`,
@@ -284,8 +286,12 @@ children's first read skipped it (my-3d-prints#3, nix-config#192).
    flake checks it names, so a check you add doesn't run in CI unless you name
    it there: build it locally and say so in the PR (#193). Its `flake-graph`
    check is stale on `main` (a CI warning on e61eccf), and `nix fmt` always
-   fails on codespell in `render_report.py`: neither comes from your change. For
-   a noctalia issue there, the log is `~/.cache/noctalia/noctalia.log`, not the
+   fails on codespell in `render_report.py`: neither comes from your change. To
+   run its linters without rewriting files, build
+   `.#checks.x86_64-linux.pre-commit-check`, which fails on that codespell error
+   alone when your change is clean. Its home configurations are named in
+   `home/default.nix`, and yoga's is `jga@yoga`, not `jsg@yoga` (#193). For a
+   noctalia issue there, the log is `~/.cache/noctalia/noctalia.log`, not the
    journal, and `~/.local/state/noctalia/settings.toml` overrides what Nix sets:
    `noctalia config export merged` prints the result. `noctalia config validate`
    never reports a bar widget name that doesn't exist; only the log does, as
@@ -817,7 +823,9 @@ answered and the fixes still pushed.
    - You are the orchestrator and apply the fixes yourself. The seats, the fresh
      re-reviewers and the verifier that skill dispatches are subagents you may
      start. Start no others except the verdict reviewer of step 7: the caps
-     count one start for the whole review run.
+     count one start for the whole review run. The tool result of a foreground
+     subagent can be only a pointer, with its report in a separate message right
+     after: read that one, and don't start the subagent again (nix-config#193).
    - Give no subagent any feedback text: each one reviews the patch file.
    - Three hours after the time you noted, start no further fix round: the
      review has then not converged.
