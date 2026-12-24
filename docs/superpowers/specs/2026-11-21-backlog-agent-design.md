@@ -722,15 +722,15 @@ whether work is moving.
   and cron-parser tasks at 48h: their notes still name #8 and #9, #8 got no
   second card, and both dependency cards stayed in In Review. Before that `plan`
   overwrote the note, so three tasks blocked earlier have lost theirs:
-  my-job-search#7, nonpareil-flake#1 and rich-card#71, whose card (JGA-621) says
-  only `still red 2h after agent finished`. `plan` closes these cards once
-  GitHub shows the item resolved, to Done from whichever open lane the card is
-  in, so a `kind: pr` card the owner moved out of In Review still closes when
-  its pull request merges or closes. A dependency card's title starts with its
-  ledger key, which is how `plan` finds it again, because an alert, a red
-  default branch or missing CI has no GitHub URL to link. Only a Dependabot pull
-  request's card is linked. A dependency card the owner closed by hand comes
-  back while the work still needs the owner.
+  my-job-search#7, nonpareil-flake#1 and rich-card#71, whose card (JGA-621) said
+  only `still red 2h after agent finished` until it closed. `plan` closes these
+  cards once GitHub shows the item resolved, to Done from whichever open lane
+  the card is in, so a `kind: pr` card the owner moved out of In Review still
+  closes when its pull request merges or closes. A dependency card's title
+  starts with its ledger key, which is how `plan` finds it again, because an
+  alert, a red default branch or missing CI has no GitHub URL to link. Only a
+  Dependabot pull request's card is linked. A dependency card the owner closed
+  by hand comes back while the work still needs the owner.
 - **A card for every backlog issue.** `plan` creates a Backlog card, with
   `kind: backlog` and its `repo` label, for every open issue in an in-scope repo
   that no card links, once the issue is an hour old. The sync only creates cards
@@ -774,7 +774,9 @@ whether work is moving.
   kept back a new high alert, es-toolkit in my-job-search (GHSA-mc5p-3gj7-h877),
   and check 1 stood at 11. It started on 2026-12-24, in the first run after the
   owner's merge of nonpareil-flake#1 left 4 open. Its my-job-search#10 made 5,
-  so the cap is full again.
+  so the cap is full again, and it keeps back a medium alert, domutils in
+  my-job-search (GHSA-qx47-vpjg-465w). With axon-take-home#1 to #8 that puts
+  check 1 at 9.
 
   A default branch reads pending while any required check has not reported on
   its newest commit, and some never do. A merge made by a repo's auto-merge
@@ -791,10 +793,12 @@ whether work is moving.
   second reason too: its required `workflows` and `secrets` checks run on pull
   requests and a weekly schedule, not on a push, so the owner's merge of its #1
   did not report them. The owner's merge of rich-card#71 started `CI` on `main`
-  and turned rich-card green. Check 5 does not fail on them, and no `fix-main`
-  task starts, so pending there does not mean the checks will pass. In such a
-  repo the land gate holds a pull request that passes the rules before it as
-  `default branch pending` (rule 11).
+  and turned rich-card green. Canvas-Code-Correction went back to pending when
+  its workflow merged #252 and #253, so the day's 17:23 UTC snapshot counted 4,
+  the same repos as on 2026-12-23. Check 5 does not fail on them, and no
+  `fix-main` task starts, so pending there does not mean the checks will pass.
+  In such a repo the land gate holds a pull request that passes the rules before
+  it as `default branch pending` (rule 11).
 
   A required check whose job never got a runner makes the default branch red,
   though no code ran. On 2026-12-24 that was 2 of the 3 red ones:
