@@ -766,17 +766,19 @@ whether work is moving.
 
   `plan` counts them from the `collect` snapshot. Check 1 also counts work the
   needs-review cap keeps back (2026-10-20 design, Planning changes): while 5 or
-  more open PRs carry `needs-review`, no task starts in a repo without CI. Such
-  a task is in neither `queued` nor `held` and gets no card, so only the count
-  shows it. On 2026-12-22 the cap was full with 6 open, and check 1 stood at 10
-  with an empty `dispatch`: rich-card#71 and #74 and axon-take-home#1 to #8. The
-  cap makes no exception for severity: on 2026-12-23, still at 6 open, it also
-  kept back a new high alert, es-toolkit in my-job-search (GHSA-mc5p-3gj7-h877),
-  and check 1 stood at 11. It started on 2026-12-24, in the first run after the
-  owner's merge of nonpareil-flake#1 left 4 open. Its my-job-search#10 made 5,
-  so the cap is full again, and it keeps back a medium alert, domutils in
-  my-job-search (GHSA-qx47-vpjg-465w). With axon-take-home#1 to #8 that puts
-  check 1 at 9.
+  more open PRs carry `needs-review`, no task starts in a repo without CI. A
+  pull request that links an issue doesn't count, so a triage or build run's
+  never fills the cap: on 2026-12-24 nix-config#193 and #194 brought the open
+  `needs-review` PRs to 7, of which 5 count. Such a task is in neither `queued`
+  nor `held` and gets no card, so only the count shows it. On 2026-12-22 the cap
+  was full with 6 open, and check 1 stood at 10 with an empty `dispatch`:
+  rich-card#71 and #74 and axon-take-home#1 to #8. The cap makes no exception
+  for severity: on 2026-12-23, still at 6 open, it also kept back a new high
+  alert, es-toolkit in my-job-search (GHSA-mc5p-3gj7-h877), and check 1 stood
+  at 11. It started on 2026-12-24, in the first run after the owner's merge of
+  nonpareil-flake#1 left 4 open. Its my-job-search#10 made 5, so the cap is full
+  again, and it keeps back a medium alert, domutils in my-job-search
+  (GHSA-qx47-vpjg-465w). With axon-take-home#1 to #8 that puts check 1 at 9.
 
   A default branch reads pending while any required check has not reported on
   its newest commit, and some never do. A merge made by a repo's auto-merge
@@ -1012,13 +1014,16 @@ whether work is moving.
   moved to Needs approval on 2026-12-22: `plan` counted 188 before those two
   moves and queued no further triage run, so the count now only falls as the
   owner clears it.
-- **Review runs and the land gate (2026-11-27).** The agent's own runs have not
-  used it yet: as of 2026-12-22 the App has opened no pull request from a triage
-  or build run, and the ledger records no landing. On 2026-11-28, before #3
-  merged, the owner tested it live in `backlog-agent-land-test`: #2, #4 and #6
-  there carry verdicts written by hand, with no review run, and were merged, and
-  #7 reverted #6. Still unverified: whether the token can resolve a review
-  thread, how the auto mode classifier treats the `land` command (it has refused
-  a child's immediate merge), and whether `mergeStateStatus` reads `CLEAN` on
-  the owner's rulesets. Where it does not, the gate holds every pull request as
-  `merge state <state>`.
+- **Review runs and the land gate (2026-11-27).** The App opened its first pull
+  requests from triage runs on 2026-12-24: nix-config#193 and #194, for issues
+  the owner had opened that evening. Neither has had a review run yet, and
+  nix-config never lands, so their verdicts can only be shadow verdicts. The
+  ledger still records no landing. On 2026-11-28, before #3 merged, the owner
+  tested it live in `backlog-agent-land-test`: #2, #4 and #6 there carry
+  verdicts written by hand, with no review run, and were merged, and #7 reverted
+  #6. Still unverified: whether the token can resolve a review thread, how the
+  auto mode classifier treats the `land` command (it has refused a child's
+  immediate merge), and whether `mergeStateStatus` reads `CLEAN` on each of the
+  owner's rulesets. It does on nix-config's, which requires two checks and an
+  up-to-date branch: #193 and #194 both read `CLEAN` with the App's token. Where
+  it does not, the gate holds every pull request as `merge state <state>`.
