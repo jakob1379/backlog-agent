@@ -206,7 +206,12 @@ children's first read skipped it (my-3d-prints#3, nix-config#192).
    `tests/unit/test_config.py` (`test_load_settings_from_course_block` and
    `test_workspace_settings_default`, on `/tmp/ccc/workspaces`) and
    `test_runner.py::test_execute_in_workspace`; they pass in CI and don't count
-   against the PR (#256). jakob1379.github.io's Playwright suite can't run
+   against the PR (#256). Its unit tests take about 30 s in the sandbox as
+   `uv run --locked --python 3.13 pytest tests/unit --no-cov -p no:cacheprovider`;
+   set `PYTHONDONTWRITEBYTECODE=1 RUFF_NO_CACHE=true` too, so the clone stays
+   clean for reviewers. `zensical build --strict --clean` stops there on three
+   broken links on `main` too, and no PR check runs it, so don't count that
+   against a PR (#256). jakob1379.github.io's Playwright suite can't run
    locally: under `nix develop` the browser fails to launch with
    `GLIBC_2.43 not found` (alsa-lib's libasound). Take the PR's CI `test` run on
    the head as that check (#47). Its `rendercv render` (`poe build_rendercv`)
