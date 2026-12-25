@@ -196,15 +196,17 @@ children's first read skipped it (my-3d-prints#3, nix-config#192).
    advisories (alerts #124 to #126) until a fix is released. The repo's `Test`
    checks out the PR's head commit, so a rerun never picks up a fix from `main`:
    the PR needs a rebase, or `main` merged into its branch, as the owner did on
-   #252 and #253. In its unit tests, `test_canvas_block.py` can error once on a
-   timeout starting Prefect's temporary server; rerun before blaming the PR
-   (#253). Tests that compare terminal output can fail locally only because the
-   sandbox's long `$TMPDIR` paths wrap at 80 columns; rerun them with
-   `COLUMNS=250` before calling them red. Tests that write under a hard-coded
-   `/tmp` fail in the sandbox on every branch, e.g. Canvas-Code-Correction's
-   workspace-default tests in `tests/unit/test_config.py`
-   (`/tmp/ccc/workspaces`) and `test_runner.py::test_execute_in_workspace`; they
-   don't count against the PR. jakob1379.github.io's Playwright suite can't run
+   #252 and #253. A branch you cut from `main` now passes it (#256). In its unit
+   tests, `test_canvas_block.py` can error once on a timeout starting Prefect's
+   temporary server; rerun before blaming the PR (#253). Tests that compare
+   terminal output can fail locally only because the sandbox's long `$TMPDIR`
+   paths wrap at 80 columns; rerun them with `COLUMNS=250` before calling them
+   red. Tests that write under a hard-coded `/tmp` fail in the sandbox on every
+   branch, e.g. Canvas-Code-Correction's workspace-default tests in
+   `tests/unit/test_config.py` (`test_load_settings_from_course_block` and
+   `test_workspace_settings_default`, on `/tmp/ccc/workspaces`) and
+   `test_runner.py::test_execute_in_workspace`; they pass in CI and don't count
+   against the PR (#256). jakob1379.github.io's Playwright suite can't run
    locally: under `nix develop` the browser fails to launch with
    `GLIBC_2.43 not found` (alsa-lib's libasound). Take the PR's CI `test` run on
    the head as that check (#47). Its `rendercv render` (`poe build_rendercv`)
@@ -385,10 +387,13 @@ When `has_ci` is false, the PR always goes to the review lane, because a repo
 with no required checks merges the moment auto-merge is on. Its workflows may
 still run on the PR: run their steps locally, and before you finish, watch each
 run on your final head commit (`gh run list --commit <sha>`, then
-`gh run watch <id> --exit-status` in the foreground, `timeout: 600000`). Fix a
-red job as you would a red required check, unless it fails the same way on the
-default branch; then name it in a PR comment. ai-job-search#34 was handed to
-review with CI still running, and four `bun run typecheck` jobs then went red.
+`gh run watch <id> --exit-status` in the foreground, `timeout: 600000`). That
+command also exits 1 for a run that was skipped, such as `Dependabot auto-merge`
+on a PR that isn't Dependabot's: a skipped run isn't red
+(Canvas-Code-Correction#256). Fix a red job as you would a red required check,
+unless it fails the same way on the default branch; then name it in a PR
+comment. ai-job-search#34 was handed to review with CI still running, and four
+`bun run typecheck` jobs then went red.
 
 Make each check pass by fixing what it reports. Every check, step and test stays
 at least as strict as you found it. If the only path to green runs less of a
