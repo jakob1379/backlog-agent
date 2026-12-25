@@ -217,9 +217,11 @@ children's first read skipped it (my-3d-prints#3, nix-config#192).
    clean for reviewers. `zensical build --strict --clean` stops there on three
    broken links on `main` too, and no PR check runs it, so don't count that
    against a PR (#256). Run both `ruff format --check` and `ruff check` there
-   before you push: a missing trailing comma (COM812) fails only the second. Its
-   CLI, batch and webhook paths run in the sandbox without a server or Docker,
-   under `prefect_test_harness()` with `PREFECT_HOME` under `$TMPDIR` and the
+   before you push: a missing trailing comma (COM812), a string literal split
+   over two lines inside a tuple or list (ISC004) and a docstring that starts
+   with a lowercase word (D403) fail only the second (#257). Its CLI, batch and
+   webhook paths run in the sandbox without a server or Docker, under
+   `prefect_test_harness()` with `PREFECT_HOME` under `$TMPDIR` and the
    workspace and grader steps patched in `flows.correction` (#239). For a fake
    Canvas, patch `requests.adapters.HTTPAdapter.send`, which leaves Prefect
    alone since it uses httpx, and give `Settings(…)` an explicit
@@ -870,7 +872,21 @@ answered and the fixes still pushed.
      count one start for the whole review run. The tool result of a foreground
      subagent can be only a pointer, with its report in a separate message right
      after: read that one, and don't start the subagent again (nix-config#193).
-   - Give no subagent any feedback text: each one reviews the patch file.
+   - Give no subagent any feedback text: each one reviews the patch file. Write
+     every patch file with `git --no-pager diff --no-ext-diff`, since plain
+     `git diff` runs through difftastic. Give each seat its own scratch folder
+     under `$TMPDIR`, and on Canvas-Code-Correction its own `PREFECT_HOME`
+     there.
+   - Any new defect a re-review reports in a fix diff, even a cosmetic Minor,
+     means the review has not converged, and three fix rounds is the limit. So
+     try each fix on many kinds of input before its first re-review. On
+     Canvas-Code-Correction#257 a regex that strips tokens from error text broke
+     on a new kind in each round (a `;` between two errors, an apostrophe, a `?`
+     in prose), and that used up all three.
+   - To show that a test fails on the old source, unpack `git archive HEAD` into
+     a folder under `$TMPDIR`, put the base version of the source file back
+     there and run pytest in it with `PYTHONPATH=<that folder>/src` (#257). The
+     clone stays unchanged for the reviewers.
    - Three hours after the time you noted, start no further fix round: the
      review has then not converged.
 6. **Push.** Commit the fixes and push them, never with force. If the push is
@@ -883,7 +899,9 @@ answered and the fixes still pushed.
    converged. A job still red on the final head makes the verdict no-land
    `build_or_ci_risk`. The head commit after your last push, with its runs
    finished, is the head the verdict names: `git rev-parse HEAD`, which must
-   equal `gh pr view <pr> --json headRefOid`.
+   equal `gh pr view <pr> --json headRefOid`. That can still show the old head
+   for a few seconds after a push: when the two differ, query it again before
+   you conclude that the branch moved (Canvas-Code-Correction#257).
 7. **The verdict.** A no-land that an earlier step set is the verdict, and the
    first one set when there are several. Otherwise, when the converge review did
    not converge by that skill's own definition, the verdict is no-land
