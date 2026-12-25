@@ -366,7 +366,12 @@ whether work is moving.
   bot's other comments, its replies and everything from other people are never
   read, because those are where someone else's text could ride along. The
   agent's own comments on a pull request start with its marker, so they never
-  count as the owner's.
+  count as the owner's. A bot can also write into the body of a pull request the
+  agent opened: the review app cubic appended its summary to nix-config#193 and
+  #194 and to Canvas-Code-Correction#256, 15 seconds after that one was opened.
+  `CHILD.md` has a review run cut that block off when it reads the body, since
+  2026-12-25. The cut knows cubic's opening line only, so another app that edits
+  bodies needs its own.
 - **Bugs and the origin of a run.** `plan` records the origin of each triage run
   in the ledger (`origins`). It is `owner` when the owner moved the card to
   Needs triage or wrote the new issue, `topup` when the top-up picked the issue,
