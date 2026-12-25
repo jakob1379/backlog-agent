@@ -976,7 +976,8 @@ whether work is moving.
   `plan` still added `repo: backlog-agent` to every card it moved. On 2026-12-22
   `apply` still listed it in `missing_labels`, with `repo: fast-anything-flake`
   and `repo: nonpareil-flake`, and 10 of the run's 12 moves only resent a card's
-  status for them.
+  status for them. On 2026-12-25 the same three were still missing, and all 8
+  moves of the 20:25 UTC run did only that.
 - **Linear's rate limit on links.** Linear allows 20 attachment links a minute
   and answers HTTP 429 past that. The first board sync on 2026-11-23 had 53
   creates and failed partway on it, so the Linear module now waits a minute on a
@@ -1079,21 +1080,26 @@ whether work is moving.
   used all three fix rounds, the last re-review still reported one new Minor
   defect, and the verdict was no-land `not_converged`, a shadow verdict too. Its
   fixes changed `flows/uploader.py` and `cli_course.py`, which the approved plan
-  does not list, and the verdict comment tells the owner so. #258 has had no
-  review run yet, since one runs at a time. None of the four reviewed pull
-  requests had feedback, so no run has answered any yet. The ledger still
-  records no landing. On 2026-11-28, before #3 merged, the owner tested it live
-  in `backlog-agent-land-test`: #2, #4 and #6 there carry verdicts written by
-  hand, with no review run, and were merged, and #7 reverted #6. Still
-  unverified: whether the token can resolve a review thread, how the auto mode
-  classifier treats the `land` command (it has refused a child's immediate
-  merge), and whether `mergeStateStatus` reads `CLEAN` on each of the owner's
-  rulesets. It does on nix-config's, which requires two checks and an up-to-date
-  branch: #193 and #194 both read `CLEAN` with the App's token on 2026-12-24.
-  Both read `BEHIND` a day later, once `main` had moved. So in a repo that
-  requires an up-to-date branch, any commit to the default branch during the
-  24-hour delay holds the pull request as `merge state behind` until someone
-  updates its branch, and the new head then needs a new verdict.
-  Canvas-Code-Correction's ruleset requires two checks and no up-to-date branch,
-  and #256 reads `CLEAN` there. In a repo where it never reads `CLEAN`, the gate
-  holds every pull request as `merge state <state>`.
+  does not list, and the verdict comment tells the owner so. #258 got the fifth
+  review run that evening, in the first run after #257's had finished, since one
+  runs at a time. It converged after one fix round, and the verdict was no-land
+  `not_trivial`, a shadow verdict too: the reviewer found no defect, but the
+  patch holds three separate fixes. #258 merged cleanly with #257 when it was
+  opened. Since #257's review run pushed its fixes the two conflict on one line
+  of `tests/unit/test_cli.py`, so whichever the owner merges second needs that
+  line resolved. None of the five reviewed pull requests had feedback, so no run
+  has answered any yet. The ledger still records no landing. On 2026-11-28,
+  before #3 merged, the owner tested it live in `backlog-agent-land-test`: #2,
+  #4 and #6 there carry verdicts written by hand, with no review run, and were
+  merged, and #7 reverted #6. Still unverified: whether the token can resolve a
+  review thread, how the auto mode classifier treats the `land` command (it has
+  refused a child's immediate merge), and whether `mergeStateStatus` reads
+  `CLEAN` on each of the owner's rulesets. It does on nix-config's, which
+  requires two checks and an up-to-date branch: #193 and #194 both read `CLEAN`
+  with the App's token on 2026-12-24. Both read `BEHIND` a day later, once
+  `main` had moved. So in a repo that requires an up-to-date branch, any commit
+  to the default branch during the 24-hour delay holds the pull request as
+  `merge state behind` until someone updates its branch, and the new head then
+  needs a new verdict. Canvas-Code-Correction's ruleset requires two checks and
+  no up-to-date branch, and #256 reads `CLEAN` there. In a repo where it never
+  reads `CLEAN`, the gate holds every pull request as `merge state <state>`.

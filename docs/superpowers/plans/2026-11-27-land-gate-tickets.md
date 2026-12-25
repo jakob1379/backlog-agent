@@ -7,10 +7,10 @@ Integration branch: `feat/backlog-agent-auto-pr-pipeline`.
 
 Status: all six tickets shipped, squash-merged as `65edb94` (#3) on 2026-11-28.
 On the integration branch, T1 to T3 are `04757b6`, T4 and T5 are `74068fe`, and
-T6 is `2cdf15d`. Later commits there fixed what reviews found. The first four
+T6 is `2cdf15d`. Later commits there fixed what reviews found. The first five
 review runs, on nix-config#193 and #194 on 2026-12-24 and on
-Canvas-Code-Correction#256 and #257 on 2026-12-25, all ended no-land. Nothing
-has landed.
+Canvas-Code-Correction#256, #257 and #258 on 2026-12-25, all ended no-land.
+Nothing has landed.
 
 ## Task graph
 
