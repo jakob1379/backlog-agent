@@ -887,6 +887,18 @@ answered and the fixes still pushed.
      a folder under `$TMPDIR`, put the base version of the source file back
      there and run pytest in it with `PYTHONPATH=<that folder>/src` (#257). The
      clone stays unchanged for the reviewers.
+   - Another open pull request of the agent's can change the same files. List
+     them with
+     `gh pr list --repo <repo> --author app/jgalabs-backlog-agent --json number,headRefName,files --jq '.[] | "\(.number) \(.headRefName) \([.files[].path] | join(" "))"'`.
+     Before you fix a finding in a file one of them changes, read
+     `git --no-pager diff --no-ext-diff origin/<base>...origin/<its branch> -- <file>`:
+     #257 already had the fix the run on Canvas-Code-Correction#258 made, and
+     covered a second finding of that run. On the final head, run
+     `git fetch origin` (with the two `-c` flags a push needs) and
+     `git merge-tree --write-tree HEAD origin/<its branch>` for each of them,
+     and name a conflict in the verdict comment. Don't rely on what the build
+     run said: #258 merged cleanly with #257 when it was opened, and stopped
+     doing so when #257's review run pushed its fixes.
    - Three hours after the time you noted, start no further fix round: the
      review has then not converged.
 6. **Push.** Commit the fixes and push them, never with force. If the push is
