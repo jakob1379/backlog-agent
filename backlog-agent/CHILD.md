@@ -74,20 +74,25 @@ children's first read skipped it (my-3d-prints#3, nix-config#192).
    (`dirname "$(readlink -f ~/.nix-profile/bin/bun)"`) first in PATH
    (my-job-search#8). `$TMPDIR` is shared with every earlier task and keeps
    their files (`$TMPDIR/main` and `$TMPDIR/venv-main` already exist), so put
-   your slug in every name you create there. No `nix` command (`nix develop`,
-   `nix build`, `nix flake check`, `nix fmt`) can reach the nix daemon from the
-   sandbox. Only for those, set `dangerouslyDisableSandbox: true` (owner,
-   2026-10-28): run them from your `work/<slug>/` checkout to build or check the
-   repo, with `nix develop -c` wrapping only the repo's own check commands
-   (never `gh`, `git push` or `curl`). Outside the sandbox `$TMPDIR` is a
-   different directory, so pass literal paths. Every other command stays in the
-   sandbox. A scan has three more exceptions, listed in its own section. The
-   sandbox refuses to create Unix sockets, so `dbus-daemon`, a headless
-   compositor or any other Wayland program can't run there: don't build a GUI
-   test harness. A terminal program does run, as
-   `script -qec "stty cols 120 rows 30; <program>" /dev/null`. The sandbox also
-   hides the host's processes, so `pgrep` finds nothing. For a program the owner
-   is running, read `memory.current`, `memory.peak` and `memory.swap.current` in
+   your slug in every name you create there. Never run a Python script that lies
+   directly in `$TMPDIR`: Python imports from the script's own directory first,
+   so a leftover like `h2.py` there shadows an installed package and runs
+   another task's code. Put scripts in their own new directory,
+   `$TMPDIR/<slug>-run/` (Canvas-Code-Correction#239). No `nix` command
+   (`nix develop`, `nix build`, `nix flake check`, `nix fmt`) can reach the nix
+   daemon from the sandbox. Only for those, set
+   `dangerouslyDisableSandbox: true` (owner, 2026-10-28): run them from your
+   `work/<slug>/` checkout to build or check the repo, with `nix develop -c`
+   wrapping only the repo's own check commands (never `gh`, `git push` or
+   `curl`). Outside the sandbox `$TMPDIR` is a different directory, so pass
+   literal paths. Every other command stays in the sandbox. A scan has three
+   more exceptions, listed in its own section. The sandbox refuses to create
+   Unix sockets, so `dbus-daemon`, a headless compositor or any other Wayland
+   program can't run there: don't build a GUI test harness. A terminal program
+   does run, as `script -qec "stty cols 120 rows 30; <program>" /dev/null`. The
+   sandbox also hides the host's processes, so `pgrep` finds nothing. For a
+   program the owner is running, read `memory.current`, `memory.peak` and
+   `memory.swap.current` in
    `/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/<unit>/`.
    For past sessions, `journalctl --user -g '<unit>.*Consumed'` gives each one's
    peaks, and `journalctl -k -g '<process name>'` gives sizes from kernel
@@ -211,19 +216,28 @@ children's first read skipped it (my-3d-prints#3, nix-config#192).
    set `PYTHONDONTWRITEBYTECODE=1 RUFF_NO_CACHE=true` too, so the clone stays
    clean for reviewers. `zensical build --strict --clean` stops there on three
    broken links on `main` too, and no PR check runs it, so don't count that
-   against a PR (#256). jakob1379.github.io's Playwright suite can't run
-   locally: under `nix develop` the browser fails to launch with
-   `GLIBC_2.43 not found` (alsa-lib's libasound). Take the PR's CI `test` run on
-   the head as that check (#47). Its `rendercv render` (`poe build_rendercv`)
-   runs in the sandbox under `uv run --locked --python 3.13` with
-   `packages.typst.org` declared next to PyPI; `--markdown-path` gives output
-   you can grep (#6). homelab's `Test Docker Compose Configuration` runs
-   `setup-dev.sh`, then `docker compose config`. In the sandbox `setup-dev.sh`
-   stops without `mkcert` (and without `openssl`, its CI fallback), leaving
-   `.env` incomplete; only the flake's dev shell has `mkcert`, so run those
-   steps as `nix develop -c` outside the sandbox. To check that an image tag
-   exists, `curl https://hub.docker.com/v2/repositories/<ns>/<img>/tags/<tag>`
-   with `hub.docker.com` declared (#2). Run Python checks under the version the
+   against a PR (#256). Run both `ruff format --check` and `ruff check` there
+   before you push: a missing trailing comma (COM812) fails only the second. Its
+   CLI, batch and webhook paths run in the sandbox without a server or Docker,
+   under `prefect_test_harness()` with `PREFECT_HOME` under `$TMPDIR` and the
+   workspace and grader steps patched in `flows.correction` (#239). For a fake
+   Canvas, patch `requests.adapters.HTTPAdapter.send`, which leaves Prefect
+   alone since it uses httpx, and give `Settings(…)` an explicit
+   `workspace=WorkspaceSettings()`.
+   `/tmp/claude-1000/ccc-243-run/canvas_check.py` is a working example while it
+   exists (#243). jakob1379.github.io's Playwright suite can't run locally:
+   under `nix develop` the browser fails to launch with `GLIBC_2.43 not found`
+   (alsa-lib's libasound). Take the PR's CI `test` run on the head as that check
+   (#47). Its `rendercv render` (`poe build_rendercv`) runs in the sandbox under
+   `uv run --locked --python 3.13` with `packages.typst.org` declared next to
+   PyPI; `--markdown-path` gives output you can grep (#6). homelab's
+   `Test Docker Compose Configuration` runs `setup-dev.sh`, then
+   `docker compose config`. In the sandbox `setup-dev.sh` stops without `mkcert`
+   (and without `openssl`, its CI fallback), leaving `.env` incomplete; only the
+   flake's dev shell has `mkcert`, so run those steps as `nix develop -c`
+   outside the sandbox. To check that an image tag exists,
+   `curl https://hub.docker.com/v2/repositories/<ns>/<img>/tags/<tag>` with
+   `hub.docker.com` declared (#2). Run Python checks under the version the
    workflow sets up: the sandbox's uv picks the newest (3.14), but
    Canvas-Code-Correction's `Test` pins 3.13. When it sets up none, take the
    floor of `requires-python` (ai-job-search-reflex: 3.14; 3.13 won't resolve).
