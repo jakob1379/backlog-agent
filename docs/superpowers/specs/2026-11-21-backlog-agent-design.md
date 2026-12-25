@@ -821,7 +821,9 @@ whether work is moving.
   read pending for the first reason above, and the 11:25 UTC snapshot counted 6
   pending: these two, bank-focus, br18, Canvas-Code-Correction and pacify. The
   one red branch was nix-config, on SonarCloud, whose fix #187 still waits for
-  the owner.
+  the owner. The owner's merge of Canvas-Code-Correction#256 that afternoon
+  started `Test` on `main` and turned it green, so the 17:25 UTC snapshot
+  counted 5 pending.
 
   `plan` drops a `fix-main` entry only when the default branch reads green
   (`present_keys`). So the blocked entries of those two repos, and their cards
@@ -939,24 +941,27 @@ whether work is moving.
   looks unlinked. The other way, an issue the owner closes on GitHub moves its
   card within four seconds, to Done when closed as completed (pacify#11, #13 and
   #14, natit-dk#2 to #4) and to Canceled when closed as not planned
-  (nix-config#189), and the card's history names the owner as the mover. The
-  sync also copies the card's label changes to the issue, a grouped label under
-  its own name: `kind: backlog` becomes `backlog`, and `repo: AMAS` becomes
-  `AMAS`. So the agent's labels show on GitHub, and a reason label it takes off
-  a card goes from the issue too: on 2026-12-24 the sync removed the
-  `needs-repro` the owner had put on nix-config#192 when its triage run started,
-  and put it back when the run ended `needs-repro`. Whether comments in a card's
-  synced thread reach GitHub has not been seen. The sync makes no cards for
-  issues that existed before a repo was linked, which is why `plan` creates
-  them. Linear also posts link-back comments on GitHub issues in private repos;
-  they are not the owner's, so the trust rule ignores them. Still unverified:
-  whom a card's history names when someone other than the owner closes the
-  issue. By 2026-11-23 the sync had made no card and no move on JGA. It made its
-  first on 2026-11-26: AMAS#4, #5 and #6, filed by a scan at 20:05, had cards
-  (JGA-294 to JGA-296) by the 20:52 run, inside the hour in which `plan` creates
-  none. They sat in Backlog with neither `kind: backlog` nor `repo: AMAS`, so
-  `plan` added both. So the sync's cards land in Backlog unlabelled, and the
-  next `plan` labels them like its own.
+  (nix-config#189), and the card's history names the owner as the mover. An
+  issue closed by the owner's merge of its pull request does the same: merging
+  Canvas-Code-Correction#256 on 2026-12-25 closed #238 and moved JGA-331 to Done
+  in the same minute, with the owner as the mover. The sync also copies the
+  card's label changes to the issue, a grouped label under its own name:
+  `kind: backlog` becomes `backlog`, and `repo: AMAS` becomes `AMAS`. So the
+  agent's labels show on GitHub, and a reason label it takes off a card goes
+  from the issue too: on 2026-12-24 the sync removed the `needs-repro` the owner
+  had put on nix-config#192 when its triage run started, and put it back when
+  the run ended `needs-repro`. Whether comments in a card's synced thread reach
+  GitHub has not been seen. The sync makes no cards for issues that existed
+  before a repo was linked, which is why `plan` creates them. Linear also posts
+  link-back comments on GitHub issues in private repos; they are not the
+  owner's, so the trust rule ignores them. Still unverified: whom a card's
+  history names when someone other than the owner closes the issue. By
+  2026-11-23 the sync had made no card and no move on JGA. It made its first on
+  2026-11-26: AMAS#4, #5 and #6, filed by a scan at 20:05, had cards (JGA-294 to
+  JGA-296) by the 20:52 run, inside the hour in which `plan` creates none. They
+  sat in Backlog with neither `kind: backlog` nor `repo: AMAS`, so `plan` added
+  both. So the sync's cards land in Backlog unlabelled, and the next `plan`
+  labels them like its own.
 - **What the first live run showed (2026-11-23).** A label-only move sends the
   card's current status, and Linear records no status change for it: the 72
   relabelled cards show only the label change, so the agent does not become the
@@ -1065,19 +1070,25 @@ whether work is moving.
   the run added sentences to two docs pages the repo's `CONTRIBUTING.md` asks
   for and the plan does not name. Without them it would have been `not_trivial`,
   since `--force` is a new option. The repo has no land topic, so that is a
-  shadow verdict too. None of the three pull requests had feedback, so no run
-  has answered any yet. The ledger still records no landing. On 2026-11-28,
-  before #3 merged, the owner tested it live in `backlog-agent-land-test`: #2,
-  #4 and #6 there carry verdicts written by hand, with no review run, and were
-  merged, and #7 reverted #6. Still unverified: whether the token can resolve a
-  review thread, how the auto mode classifier treats the `land` command (it has
-  refused a child's immediate merge), and whether `mergeStateStatus` reads
-  `CLEAN` on each of the owner's rulesets. It does on nix-config's, which
-  requires two checks and an up-to-date branch: #193 and #194 both read `CLEAN`
-  with the App's token on 2026-12-24. Both read `BEHIND` a day later, once
-  `main` had moved. So in a repo that requires an up-to-date branch, any commit
-  to the default branch during the 24-hour delay holds the pull request as
-  `merge state behind` until someone updates its branch, and the new head then
-  needs a new verdict. Canvas-Code-Correction's ruleset requires two checks and
-  no up-to-date branch, and #256 reads `CLEAN` there. In a repo where it never
-  reads `CLEAN`, the gate holds every pull request as `merge state <state>`.
+  shadow verdict too. The owner merged #256 as it was three hours later, the
+  first of these verdicts the owner has acted on. In the same minute the owner
+  approved the plans of Canvas-Code-Correction#239 and #243, and the next two
+  build runs opened #257 and #258 from them that evening, each in under 8
+  minutes. All three issues are findings the top-up had triaged. #257 and #258
+  have had no review run yet. None of the three reviewed pull requests had
+  feedback, so no run has answered any yet. The ledger still records no landing.
+  On 2026-11-28, before #3 merged, the owner tested it live in
+  `backlog-agent-land-test`: #2, #4 and #6 there carry verdicts written by hand,
+  with no review run, and were merged, and #7 reverted #6. Still unverified:
+  whether the token can resolve a review thread, how the auto mode classifier
+  treats the `land` command (it has refused a child's immediate merge), and
+  whether `mergeStateStatus` reads `CLEAN` on each of the owner's rulesets. It
+  does on nix-config's, which requires two checks and an up-to-date branch: #193
+  and #194 both read `CLEAN` with the App's token on 2026-12-24. Both read
+  `BEHIND` a day later, once `main` had moved. So in a repo that requires an
+  up-to-date branch, any commit to the default branch during the 24-hour delay
+  holds the pull request as `merge state behind` until someone updates its
+  branch, and the new head then needs a new verdict. Canvas-Code-Correction's
+  ruleset requires two checks and no up-to-date branch, and #256 reads `CLEAN`
+  there. In a repo where it never reads `CLEAN`, the gate holds every pull
+  request as `merge state <state>`.
