@@ -643,7 +643,9 @@ a fix. In Canvas-Code-Correction, a change to
 `src/canvas_code_correction/cli*.py` must also update `README.md`,
 `docs/reference/02-cli.md` and any platform setup page that shows the command.
 The plan for #238 left out two of those, and the verdict on #256 was `off_plan`
-because its review run added them.
+because its review run added them. Plans posted before 2026-12-25 can leave them
+out too, as #243's does: when you build one, name the missing files in the PR
+body. The review run on #258 named them in its verdict comment.
 
 **Plan format.** A plan is one comment:
 
