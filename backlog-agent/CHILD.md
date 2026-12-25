@@ -621,6 +621,13 @@ Never close, edit or relabel the issue; the card's move does the rest.
 
 **Recorded decisions.** Read the repo's README, `docs/adr/`, and any
 `CONTEXT.md` or `GLOSSARY.md`, so a fix or plan names the decisions it touches.
+Read `CONTRIBUTING.md` too: when it says a change must also update other files,
+list each of them under the plan's **Changes**, or in the diagnosis comment for
+a fix. In Canvas-Code-Correction, a change to
+`src/canvas_code_correction/cli*.py` must also update `README.md`,
+`docs/reference/02-cli.md` and any platform setup page that shows the command.
+The plan for #238 left out two of those, and the verdict on #256 was `off_plan`
+because its review run added them.
 
 **Plan format.** A plan is one comment:
 
