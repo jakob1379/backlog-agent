@@ -811,9 +811,20 @@ whether work is moving.
   though no code ran. On 2026-12-24 that was 2 of the 3 red ones:
   fast-anything-flake and nonpareil-flake, where GitHub never gave
   `check (macos-latest)` a macOS runner. Each `fix-main` task ended blocked,
-  since the App can't rerun a job, so check 5 fails until the owner reruns it or
-  a newer commit's run passes. nonpareil-flake then reads pending again, for the
-  second reason above.
+  since the App can't rerun a job. Check 5 then fails until the owner reruns the
+  job or a newer commit lands, whose own state counts instead. On 2026-12-25
+  both repos had newer commits, merged by their auto-merge workflows, so both
+  read pending for the first reason above, and the 11:25 UTC snapshot counted 6
+  pending: these two, bank-focus, br18, Canvas-Code-Correction and pacify. The
+  one red branch was nix-config, on SonarCloud, whose fix #187 still waits for
+  the owner.
+
+  `plan` drops a `fix-main` entry only when the default branch reads green
+  (`present_keys`). So the blocked entries of those two repos, and their cards
+  JGA-620 and JGA-625 in Needs info, outlive the red commit they name: they
+  still ask the owner to rerun a job on an old commit. While such an entry
+  stays, no new `fix-main` task starts in that repo, even if its default branch
+  turns red for a real fault.
 
 - **Timing.** Everything happens on the existing hourly run, with no webhooks
   and no server.
