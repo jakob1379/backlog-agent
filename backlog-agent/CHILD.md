@@ -227,10 +227,14 @@ children's first read skipped it (my-3d-prints#3, nix-config#192).
    alone since it uses httpx, and give `Settings(…)` an explicit
    `workspace=WorkspaceSettings()`.
    `/tmp/claude-1000/ccc-243-run/canvas_check.py` is a working example while it
-   exists (#243). jakob1379.github.io's Playwright suite can't run locally:
-   under `nix develop` the browser fails to launch with `GLIBC_2.43 not found`
-   (alsa-lib's libasound). Take the PR's CI `test` run on the head as that check
-   (#47). Its `rendercv render` (`poe build_rendercv`) runs in the sandbox under
+   exists (#243). To keep the real `canvasapi` requests too, serve the fake
+   Canvas over HTTP on 127.0.0.1 in the same process, as
+   `/tmp/claude-1000/ccc-258r/seat-ocr/probe/test_probe.py` does while it
+   exists; its `test_grade_rejected` fails on any branch without #257 (#258).
+   jakob1379.github.io's Playwright suite can't run locally: under `nix develop`
+   the browser fails to launch with `GLIBC_2.43 not found` (alsa-lib's
+   libasound). Take the PR's CI `test` run on the head as that check (#47). Its
+   `rendercv render` (`poe build_rendercv`) runs in the sandbox under
    `uv run --locked --python 3.13` with `packages.typst.org` declared next to
    PyPI; `--markdown-path` gives output you can grep (#6). homelab's
    `Test Docker Compose Configuration` runs `setup-dev.sh`, then
