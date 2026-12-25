@@ -450,15 +450,19 @@ whether work is moving.
     records, when feedback is newer than the entry's start, or when its required
     checks are red and its head commit's date is newer than the entry's start.
   - **When not.** No review run starts without a board, or while a linked issue
-    has no card in In Review. None starts while the pull request is a draft or
-    carries the `agent:hold` or `agent:blocked` label, while its checks are
-    pending, or within 30 minutes (`REVIEW_QUIET`) of the later of its head
-    commit's date and its newest feedback. The head commit's date stands in for
-    the push time, which GitHub does not give on this read. None starts for a
-    pull request whose base is not the repo's default branch, or that is no
-    longer open when it is read. None starts while a triage or build entry of a
-    linked issue is running or failed. One review run runs at a time: none
-    starts while any review entry is running or its lockfile is held.
+    has no card in In Review. `plan` reads that status from the `collect`
+    snapshot, so the run that moves a card to In Review never starts its review:
+    the next run is the first that can. On 2026-12-25 the 12:25 UTC run moved
+    Canvas-Code-Correction#238's card, and only the card's old status, In
+    Progress, kept #256 out of that run's `dispatch`. None starts while the pull
+    request is a draft or carries the `agent:hold` or `agent:blocked` label,
+    while its checks are pending, or within 30 minutes (`REVIEW_QUIET`) of the
+    later of its head commit's date and its newest feedback. The head commit's
+    date stands in for the push time, which GitHub does not give on this read.
+    None starts for a pull request whose base is not the repo's default branch,
+    or that is no longer open when it is read. None starts while a triage or
+    build entry of a linked issue is running or failed. One review run runs at a
+    time: none starts while any review entry is running or its lockfile is held.
   - **Rounds.** A pull request gets at most three review runs (`REVIEW_ROUNDS`).
     The entry's attempts count them, and the task carries `round`, the attempts
     plus one. After the third, another starts only when feedback by the owner is
