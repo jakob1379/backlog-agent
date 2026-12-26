@@ -1128,10 +1128,11 @@ whether work is moving.
   someone updates its branch, and the new head then needs a new verdict.
   Canvas-Code-Correction's ruleset requires two checks and no up-to-date branch,
   and #259 and #260 read `CLEAN` there on 2026-12-26, as opigen#47 and #48 did.
-  find-with-ar#13 read `UNSTABLE` that day: its required check is green, but the
-  `connected` job, which is not required, ran into its 30-minute limit, as it
-  does on `main`. Until that job passes or is gone, the gate holds each pull
-  request there as `merge state unstable`, and no review run there can end
-  `land`: `CHILD.md` sets no-land `build_or_ci_risk` for a job still red on the
-  head. In a repo where it never reads `CLEAN`, the gate holds every pull
-  request as `merge state <state>`.
+  find-with-ar#13 and #14 read `UNSTABLE` that day: their required check is
+  green, but the `connected` job, which is not required, has failing tests and
+  runs into its 30-minute limit, as it does on `main` (find-with-ar#11). Until
+  that job passes or is gone, the gate holds each pull request there as
+  `merge state unstable`, and no review run there can end `land`: `CHILD.md`
+  sets no-land `build_or_ci_risk` for a job still red on the head. In a repo
+  where it never reads `CLEAN`, the gate holds every pull request as
+  `merge state <state>`.
