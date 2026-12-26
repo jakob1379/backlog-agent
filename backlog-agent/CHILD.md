@@ -16,8 +16,10 @@ Read this file with the Read tool, which returns it whole. It is about 80 KB, so
 the output of `cat` is cut off (opigen#32).
 
 For a `triage`, `build` or `review` task, your very first read of the issue, and
-of a PR's feedback, already goes through the filter in the task's section. Two
-children's first read skipped it (my-3d-prints#3, nix-config#192).
+of a PR's feedback, already goes through the filter in the task's section. Three
+children's first read skipped it (my-3d-prints#3, nix-config#192,
+Canvas-Code-Correction#17), the last because it sent that read in the same batch
+as the read of this file.
 
 ## Setup (every task)
 

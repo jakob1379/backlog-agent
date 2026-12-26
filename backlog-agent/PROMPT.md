@@ -194,7 +194,7 @@ To start a task:
    - `mode: "async"`, `isolation: "shared"`, `role: "implementation"`
    - `title: "backlog: <key>"`
    - `clientRequestId: "<key>#<attempt>"`
-   - `task: "Read and follow /home/jsg/Documents/jsg/backlog-agent/backlog-agent/CHILD.md exactly. Task: <the task object as JSON>"`,
+   - `task: "Read /home/jsg/Documents/jsg/backlog-agent/backlog-agent/CHILD.md on its own, before any other call, and follow it exactly. Task: <the task object as JSON>"`,
      followed by `Handoff from earlier agents in this run:` and every `HANDOFF:`
      block collected so far this run, when there is one.
 2. Once `delegate_task` returns a `taskId`, run `$B start '<key>' <taskId>`. If
