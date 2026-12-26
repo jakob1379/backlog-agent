@@ -1166,17 +1166,28 @@ whether work is moving.
   bank-focus#29, converge-review#8 and jakob1379.github.io#54, the first build
   run in each of those repos, in 21 minutes together. None has the land topic,
   and converge-review never lands whatever its topics. Their cards moved to In
-  Review only in the 22:27 UTC run, since the 21:27 run read no board, so none
-  of the three has a verdict yet. The 22:27 run's children built the two queued
-  plans, as nix-config#197 and my-3d-prints#5, in 14 minutes together. Each adds
-  one small thing its plan does not name, and says so on the issue: an error for
-  an empty destination, and a corrected README note. my-3d-prints is private and
-  GitHub offers it no rulesets, so the gate holds #5 as `checks none` even with
-  a `land` verdict. On 2026-11-28, before #3 merged, the owner tested the land
-  gate live in `backlog-agent-land-test`: #2, #4 and #6 there carry verdicts
-  written by hand, with no review run, and were merged, and #7 reverted #6.
-  Still unverified: whether the token can resolve a review thread, how the auto
-  mode classifier treats the `land` command (it has refused a child's immediate
+  Review only in the 22:27 UTC run, since the 21:27 run read no board, so the
+  23:27 run was the first that could review one. The 22:27 run's children built
+  the two queued plans, as nix-config#197 and my-3d-prints#5, in 14 minutes
+  together. Each adds one small thing its plan does not name, and says so on the
+  issue: an error for an empty destination, and a corrected README note.
+  my-3d-prints is private and GitHub offers it no rulesets, so the gate holds #5
+  as `checks none` even with a `land` verdict. The 23:27 UTC run moved the cards
+  of these two to In Review and gave bank-focus#29, the oldest push of the three
+  before them, the tenth review run. It took 8 minutes, and there was no
+  feedback to answer. It did not converge: it stopped after one round with no
+  fix and one Important finding open, and the verdict was no-land
+  `not_converged`, a shadow verdict too. The patch matches its plan and every
+  job is green, but it makes a bug reachable from the popup: a ticked row that
+  loads after a filter is chosen can go missing. The plan leaves the cause,
+  `hideRow()`, to bank-focus#24 and #25, so the run did not fix it. The verdict
+  comment asks the owner to approve the plan on either one, or to accept the bug
+  until then. converge-review#8 and jakob1379.github.io#54 still have no
+  verdict. On 2026-11-28, before #3 merged, the owner tested the land gate live
+  in `backlog-agent-land-test`: #2, #4 and #6 there carry verdicts written by
+  hand, with no review run, and were merged, and #7 reverted #6. Still
+  unverified: whether the token can resolve a review thread, how the auto mode
+  classifier treats the `land` command (it has refused a child's immediate
   merge), and whether `mergeStateStatus` reads `CLEAN` on each of the owner's
   rulesets. It does on nix-config's, which requires two checks and an up-to-date
   branch: #193 and #194 both read `CLEAN` with the App's token on 2026-12-24.
