@@ -1121,9 +1121,10 @@ whether work is moving.
   `main`. A no-land set before the verdict step skips the verdict reviewer, so
   the verdict does not say whether the patch itself fits a safe class. Seven
   minutes after that verdict the owner merged #13, at the head it names, and
-  find-with-ar#14 and opigen#47 and #48, all within 21 seconds. Those three had
-  no review run yet, since one runs at a time, so they have no verdict. Within
-  the next 13 minutes the owner approved the plans of find-with-ar#4 and
+  find-with-ar#14 and opigen#47 and #48, all within 21 seconds. Those three have
+  no verdict: their cards had moved to In Review only in the last hourly run
+  before that, and the next run is the first that can start a review. Within the
+  next 13 minutes the owner approved the plans of find-with-ar#4 and
   name-ranking#6 and #9, all findings with plans the agent posted itself. The
   next run's three build runs opened find-with-ar#15 and name-ranking#16 and
   #17. The first took 39 minutes, 30 of them for the `connected` job, and the
