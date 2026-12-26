@@ -1004,6 +1004,16 @@ whether work is moving.
   that card, JGA-298, with no error. So the limit was the old plan's. The agent
   can't read the workspace's limits, so if the error comes back it goes under
   **Needs you** for the owner to check.
+- **A failed board read costs that run its backlog work.** The 21:27 UTC run on
+  2026-12-26 printed
+  `board not read, so no card moves this run: linear Tunnel connection failed: 502 Bad Gateway`:
+  the sandbox proxy answered 502 instead of connecting to Linear's API.
+  `graphql` in `linear.py` retries only a 429, for reads too, so one dropped
+  connection loses the whole read. `plan` then decided no card moves and
+  dispatched nothing. The three build runs that had finished since the last plan
+  kept their `fix-pending` in the ledger, and the approved plans of
+  nix-config#167 and my-3d-prints#4, queued an hour earlier, did not start.
+  `health` prints 0 for checks 2 to 4 in such a run, which means not counted.
 - **No card is lost, and none is doubled.** Every run, `plan` takes the open
   cards that link the same in-scope issue or pull request and keeps one: the one
   the owner has moved out of Backlog, then one with its GitHub link attached,
