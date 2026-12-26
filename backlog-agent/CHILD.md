@@ -13,7 +13,7 @@ and the vocabulary in
 `/home/jsg/Documents/jsg/backlog-agent/backlog-agent/GLOSSARY.md`.
 
 Read this whole file with the Read tool before you do anything else. It is about
-90 KB, more than one Read call returns: a page that ends in a `PARTIAL view`
+95 KB, more than one Read call returns: a page that ends in a `PARTIAL view`
 notice is not the end, so call Read again with the `offset` the notice names
 until no notice comes. The guardrails and the `RESULT:` format are on the last
 page. The output of `cat` is cut off (opigen#32).
@@ -280,20 +280,31 @@ as the read of this file.
    extension. For one browser, run
    `HEADLESS=true nix run .#run-tests -- --project=<chromium|firefox>` with the
    sandbox off. Its Firefox run always skips
-   `filter selection in popup affects content script` (#23). converge-review has
-   no CI, ruleset or ADRs. Its only tests are `python3 -m unittest test_bench`,
-   run from `benchmark/`, and they take under a second in the sandbox. A plain
-   `git ls-files` there prints 3,500 paths: leave out `benchmark/cache`,
-   `benchmark/out`, `benchmark/verify` and `benchmark/replay`. Copy every edit
-   to `skills/converge-review/SKILL.md` to `benchmark/skill/SKILL.shipped.md`
-   too, since `benchmark/README.md` says the two are equal (#2). homelab's
-   `Test Docker Compose Configuration` runs `setup-dev.sh`, then
-   `docker compose config`. In the sandbox `setup-dev.sh` stops without `mkcert`
-   (and without `openssl`, its CI fallback), leaving `.env` incomplete; only the
-   flake's dev shell has `mkcert`, so run those steps as `nix develop -c`
-   outside the sandbox. To check that an image tag exists,
-   `curl https://hub.docker.com/v2/repositories/<ns>/<img>/tags/<tag>` with
-   `hub.docker.com` declared (#2). find-with-ar's `connected` job, not a
+   `filter selection in popup affects content script` (#23). The runner tests
+   the folder it starts in. So to test a changed copy, unpack `git archive HEAD`
+   into a scratch folder and run `nix run <clone>#run-tests -- <spec file>` from
+   there, with the sandbox off: the clone stays clean. The runner always serves
+   its fixtures on port 8080, so when two subagents can run it at the same time,
+   have each put `flock <lock file>` in front of `nix run`, all with the same
+   literal path (#29). While it exists,
+   `/tmp/claude-1000/bank-focus-29-review-run/orch/tree/tests/probe.spec.ts` is
+   a ready test for the plans on #24 and #25. It loads rows late against four
+   copies of the content script in `src/` beside it: `content.base.js` (`main`),
+   `content.js` (#29), and `content.24.js` and `content.25.js` (#29 with that
+   plan's change). Three of its four tests fail on `content.js`, and all four
+   pass on the last two (#29). converge-review has no CI, ruleset or ADRs. Its
+   only tests are `python3 -m unittest test_bench`, run from `benchmark/`, and
+   they take under a second in the sandbox. A plain `git ls-files` there prints
+   3,500 paths: leave out `benchmark/cache`, `benchmark/out`, `benchmark/verify`
+   and `benchmark/replay`. Copy every edit to `skills/converge-review/SKILL.md`
+   to `benchmark/skill/SKILL.shipped.md` too, since `benchmark/README.md` says
+   the two are equal (#2). homelab's `Test Docker Compose Configuration` runs
+   `setup-dev.sh`, then `docker compose config`. In the sandbox `setup-dev.sh`
+   stops without `mkcert` (and without `openssl`, its CI fallback), leaving
+   `.env` incomplete; only the flake's dev shell has `mkcert`, so run those
+   steps as `nix develop -c` outside the sandbox. To check that an image tag
+   exists, `curl https://hub.docker.com/v2/repositories/<ns>/<img>/tags/<tag>`
+   with `hub.docker.com` declared (#2). find-with-ar's `connected` job, not a
    required check, is red on every branch: 5 of its emulator tests fail, then
    one hangs until the 30-minute limit cancels the job (its issue #11). A sixth,
    `dismissDoesNotFinalize`, fails in some runs only: it failed in one of two
