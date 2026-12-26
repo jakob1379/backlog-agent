@@ -979,11 +979,15 @@ answered and the fixes still pushed.
    way. A fix pushed after the converge review ended needs one more scoped
    re-review as in step 5: with no round or time left for it, the review has not
    converged. A job still red on the final head makes the verdict no-land
-   `build_or_ci_risk`. The head commit after your last push, with its runs
-   finished, is the head the verdict names: `git rev-parse HEAD`, which must
-   equal `gh pr view <pr> --json headRefOid`. That can still show the old head
-   for a few seconds after a push: when the two differ, query it again before
-   you conclude that the branch moved (Canvas-Code-Correction#257).
+   `build_or_ci_risk`, also when it isn't required or fails the same way on the
+   default branch: **Lanes** then spares you the fix, not the verdict, because
+   the land gate holds a PR with any red job. Name that job in the verdict
+   comment's Why instead of a separate PR comment (find-with-ar#13). The head
+   commit after your last push, with its runs finished, is the head the verdict
+   names: `git rev-parse HEAD`, which must equal
+   `gh pr view <pr> --json headRefOid`. That can still show the old head for a
+   few seconds after a push: when the two differ, query it again before you
+   conclude that the branch moved (Canvas-Code-Correction#257).
 7. **The verdict.** A no-land that an earlier step set is the verdict, and the
    first one set when there are several. Otherwise, when the converge review did
    not converge by that skill's own definition, the verdict is no-land
