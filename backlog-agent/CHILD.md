@@ -290,10 +290,12 @@ as the read of this file.
    `nix develop -c bash -c "cd <that folder> && ./gradlew …"` from the clone,
    which reuses its Gradle cache (#13). For one test class,
    `nix develop -c ./gradlew --no-daemon :app:testDebugUnitTest --tests '*LocatorViewModelTest'`
-   took 3m16s in a fresh clone (#15). To test a race during a trace write, pass
-   that class's `QueuedDispatcher` as `ioDispatcher` and act while
-   `io.hasQueued()` is true, as #15's test does. name-ranking's only workflow
-   runs on pushes to `main`, so a PR there gets no check but a skipped
+   took 3m16s in a fresh clone (#15). Once `just check` has filled the clone's
+   cache, that class on the unpacked old source took 42 s and
+   `:app:compileDebugAndroidTestKotlin` 20 s (#15). To test a race during a
+   trace write, pass that class's `QueuedDispatcher` as `ioDispatcher` and act
+   while `io.hasQueued()` is true, as #15's test does. name-ranking's only
+   workflow runs on pushes to `main`, so a PR there gets no check but a skipped
    CodeRabbit: run its tests in the sandbox. After `uv sync --python 3.12`, use
    `<venv>/bin/python -m pytest -o addopts= -p no:cacheprovider --run-integration <paths> 2>/dev/null`:
    the repo's own options add `--headed` and stop at the first failure. On its
@@ -453,8 +455,8 @@ other Dependabot PR when you add nothing to it (bank-focus#16).
 - **Review lane**: everything else, including any edit to a workflow, a script,
   test, lint, coverage or audit config, or source code. Add the label
   `needs-review` (create it first with
-  `gh label create needs-review --color FBCA04 --force`). Whenever you add
-  `needs-review`, for any kind, also run
+  `gh label create needs-review --color FBCA04 --force`, which prints nothing
+  when it succeeds). Whenever you add `needs-review`, for any kind, also run
   `gh label create agent:hold --color B60205 --force` as its own command, and
   never apply that label: it is the owner's stop for the land gate. On a
   Dependabot PR, request a review from `jakob1379`, and assign `jakob1379` if
@@ -963,7 +965,8 @@ answered and the fixes still pushed.
      environment variables, the test command, the known sandbox failures and
      that skill's override block, verbatim. Each prompt then names that file,
      the seat's skill and its scratch folder. Never put a finding in the file.
-     On Canvas-Code-Correction#260 no seat had environment trouble that way.
+     On Canvas-Code-Correction#260 and find-with-ar#15 no seat had environment
+     trouble that way.
    - Any new defect a re-review reports in a fix diff, even a cosmetic Minor,
      means the review has not converged, and three fix rounds is the limit. So
      try each fix on many kinds of input before its first re-review. On
