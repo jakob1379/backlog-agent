@@ -1143,21 +1143,21 @@ whether work is moving.
   bank-focus#23, converge-review#2 and my-3d-prints#4. The plans of
   nix-config#167 and my-3d-prints#4 were revisions posted from the owner's
   account with the marker, each within 12 seconds before the approval; the other
-  three were the agent's own. The 20:28 UTC run started those three, as many as
-  may run at once, and queued the two others. It opened bank-focus#29,
-  converge-review#8 and jakob1379.github.io#54, the first build run in each of
-  those repos, in 21 minutes together. None has the land topic, and
-  converge-review never lands whatever its topics. On 2026-11-28, before #3
-  merged, the owner tested it live in `backlog-agent-land-test`: #2, #4 and #6
-  there carry verdicts written by hand, with no review run, and were merged, and
-  #7 reverted #6. Still unverified: whether the token can resolve a review
-  thread, how the auto mode classifier treats the `land` command (it has refused
-  a child's immediate merge), and whether `mergeStateStatus` reads `CLEAN` on
-  each of the owner's rulesets. It does on nix-config's, which requires two
-  checks and an up-to-date branch: #193 and #194 both read `CLEAN` with the
-  App's token on 2026-12-24. Both read `BEHIND` a day later, once `main` had
-  moved. So in a repo that requires an up-to-date branch, any commit to the
-  default branch during the 24-hour delay holds the pull request as
+  three were the agent's own. The 20:28 UTC run claimed those three, the most
+  the 3-running cap allows, and queued the two others. Its children opened
+  bank-focus#29, converge-review#8 and jakob1379.github.io#54, the first build
+  run in each of those repos, in 21 minutes together. None has the land topic,
+  and converge-review never lands whatever its topics. On 2026-11-28, before #3
+  merged, the owner tested the land gate live in `backlog-agent-land-test`: #2,
+  #4 and #6 there carry verdicts written by hand, with no review run, and were
+  merged, and #7 reverted #6. Still unverified: whether the token can resolve a
+  review thread, how the auto mode classifier treats the `land` command (it has
+  refused a child's immediate merge), and whether `mergeStateStatus` reads
+  `CLEAN` on each of the owner's rulesets. It does on nix-config's, which
+  requires two checks and an up-to-date branch: #193 and #194 both read `CLEAN`
+  with the App's token on 2026-12-24. Both read `BEHIND` a day later, once
+  `main` had moved. So in a repo that requires an up-to-date branch, any commit
+  to the default branch during the 24-hour delay holds the pull request as
   `merge state behind` until someone updates its branch, and the new head then
   needs a new verdict. Canvas-Code-Correction's ruleset requires two checks and
   no up-to-date branch, and #259 and #260 read `CLEAN` there on 2026-12-26, as

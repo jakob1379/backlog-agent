@@ -270,13 +270,14 @@ as the read of this file.
    "Home" out of the blog index's navigation, on `main` too (10 of 60 builds in
    #54): delete `site` and `.cache` before you compare two builds. The live site
    can't be read with `curl https://jgalabs.dk`: the sandbox proxy answers 502
-   with the host declared. Its `rendercv render` (`poe build_rendercv`) runs in
-   the sandbox under `uv run --locked --python 3.13` with `packages.typst.org`
-   declared next to PyPI; `--markdown-path` gives output you can grep (#6).
-   bank-focus's `nix run .#run-tests` first runs `tests/setup-tests.sh`, which
-   copies `src/` into `chrome/` and `firefox/` only where a file is missing. So
-   after each edit to a file in `src/`, delete its gitignored copy in both
-   folders, or the Chromium tests load the old extension. For one browser, run
+   with the host declared. That repo's `rendercv render` (`poe build_rendercv`)
+   runs in the sandbox under `uv run --locked --python 3.13` with
+   `packages.typst.org` declared next to PyPI; `--markdown-path` gives output
+   you can grep (#6). bank-focus's `nix run .#run-tests` first runs
+   `tests/setup-tests.sh`, which copies `src/` into `chrome/` and `firefox/`
+   only where a file is missing. So after each edit to a file in `src/`, delete
+   its gitignored copy in both folders, or the Chromium tests load the old
+   extension. For one browser, run
    `HEADLESS=true nix run .#run-tests -- --project=<chromium|firefox>` with the
    sandbox off. Its Firefox run always skips
    `filter selection in popup affects content script` (#23). converge-review has
