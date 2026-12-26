@@ -255,18 +255,44 @@ as the read of this file.
    `requests.Response` you build by hand needs `raw = io.BytesIO()` and
    `_content_consumed = True`: without the second, `iter_content` returns
    nothing and a download is silently empty. jakob1379.github.io's Playwright
-   suite can't run locally: under `nix develop` the browser fails to launch with
-   `GLIBC_2.43 not found` (alsa-lib's libasound). Take the PR's CI `test` run on
-   the head as that check (#47). Its `rendercv render` (`poe build_rendercv`)
-   runs in the sandbox under `uv run --locked --python 3.13` with
-   `packages.typst.org` declared next to PyPI; `--markdown-path` gives output
-   you can grep (#6). homelab's `Test Docker Compose Configuration` runs
-   `setup-dev.sh`, then `docker compose config`. In the sandbox `setup-dev.sh`
-   stops without `mkcert` (and without `openssl`, its CI fallback), leaving
-   `.env` incomplete; only the flake's dev shell has `mkcert`, so run those
-   steps as `nix develop -c` outside the sandbox. To check that an image tag
-   exists, `curl https://hub.docker.com/v2/repositories/<ns>/<img>/tags/<tag>`
-   with `hub.docker.com` declared (#2). find-with-ar's `connected` job, not a
+   suite runs in the sandbox, in both browsers in under a minute, but not under
+   `nix develop`, where the browser fails to launch with `GLIBC_2.43 not found`
+   (alsa-lib's libasound, #47). While it exists, run
+   `source /tmp/claude-1000/jgio49build-env.sh; cd <clone> && uv run --python 3.13 --extra test poe test`,
+   with that `;`: the script ends with a `cd` into #49's deleted clone, which
+   fails. It puts `minhtml`, which #54's `poe test` needs, on PATH, points
+   `PLAYWRIGHT_BROWSERS_PATH` at the store's `playwright-browsers` that holds
+   `chromium-1200`, the build Playwright 1.57 wants, and sets
+   `PLAYWRIGHT_NODEJS_PATH`, `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` and,
+   as for greenlet below, `LD_LIBRARY_PATH`. `poe` starts uv itself, so
+   `UV_CACHE_DIR` and `UV_PROJECT_ENVIRONMENT` must be exported even when you
+   call it from the venv (#49). With a warm `.cache`, Zensical sometimes leaves
+   "Home" out of the blog index's navigation, on `main` too (10 of 60 builds in
+   #54): delete `site` and `.cache` before you compare two builds. The live site
+   can't be read with `curl https://jgalabs.dk`: the sandbox proxy answers 502
+   with the host declared. Its `rendercv render` (`poe build_rendercv`) runs in
+   the sandbox under `uv run --locked --python 3.13` with `packages.typst.org`
+   declared next to PyPI; `--markdown-path` gives output you can grep (#6).
+   bank-focus's `nix run .#run-tests` first runs `tests/setup-tests.sh`, which
+   copies `src/` into `chrome/` and `firefox/` only where a file is missing. So
+   after each edit to a file in `src/`, delete its gitignored copy in both
+   folders, or the Chromium tests load the old extension. For one browser, run
+   `HEADLESS=true nix run .#run-tests -- --project=<chromium|firefox>` with the
+   sandbox off. Its Firefox run always skips
+   `filter selection in popup affects content script` (#23). converge-review has
+   no CI, ruleset or ADRs. Its only tests are `python3 -m unittest test_bench`,
+   run from `benchmark/`, and they take under a second in the sandbox. A plain
+   `git ls-files` there prints 3,500 paths: leave out `benchmark/cache`,
+   `benchmark/out`, `benchmark/verify` and `benchmark/replay`. Copy every edit
+   to `skills/converge-review/SKILL.md` to `benchmark/skill/SKILL.shipped.md`
+   too, since `benchmark/README.md` says the two are equal (#2). homelab's
+   `Test Docker Compose Configuration` runs `setup-dev.sh`, then
+   `docker compose config`. In the sandbox `setup-dev.sh` stops without `mkcert`
+   (and without `openssl`, its CI fallback), leaving `.env` incomplete; only the
+   flake's dev shell has `mkcert`, so run those steps as `nix develop -c`
+   outside the sandbox. To check that an image tag exists,
+   `curl https://hub.docker.com/v2/repositories/<ns>/<img>/tags/<tag>` with
+   `hub.docker.com` declared (#2). find-with-ar's `connected` job, not a
    required check, is red on every branch: 5 of its emulator tests fail, then
    one hangs until the 30-minute limit cancels the job (its issue #11). A sixth,
    `dismissDoesNotFinalize`, fails in some runs only: it failed in one of two
