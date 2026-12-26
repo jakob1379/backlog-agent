@@ -270,9 +270,10 @@ as the read of this file.
    required check, is red on every branch: 5 of its emulator tests fail, then
    one hangs until the 30-minute limit cancels the job (its issue #11). A sixth,
    `dismissDoesNotFinalize`, fails in some runs only: it failed in one of two
-   runs on the same commit of #13. The job runs on push and again on
-   pull_request. Its log names only the tests that fail: compare yours with
-   `main`'s run 45813061159 through
+   runs on the same commit of #13, and again of #15. The job runs on push and
+   again on pull_request, for the full 30 minutes each time, so post the issue
+   comment while you wait (#15). Its log names only the tests that fail: compare
+   yours with `main`'s run 51977273956 through
    `gh run view --repo <repo> --job <job id> --log | grep -aE 'FAILED|Tests [0-9]+/'`,
    and look into any other name there. To show a new emulator test failing
    first, push it in its own commit, then push the fix at once: the workflow
@@ -287,8 +288,12 @@ as the read of this file.
    (#14). To run new tests on the old source, unpack `git archive` into a folder
    under `/tmp/claude-1000/` and run
    `nix develop -c bash -c "cd <that folder> && ./gradlew …"` from the clone,
-   which reuses its Gradle cache (#13). Run Python checks under the version the
-   workflow sets up: the sandbox's uv picks the newest (3.14), but
+   which reuses its Gradle cache (#13). For one test class,
+   `nix develop -c ./gradlew --no-daemon :app:testDebugUnitTest --tests '*LocatorViewModelTest'`
+   took 3m16s in a fresh clone (#15). To test a race during a trace write, pass
+   that class's `QueuedDispatcher` as `ioDispatcher` and act while
+   `io.hasQueued()` is true, as #15's test does. Run Python checks under the
+   version the workflow sets up: the sandbox's uv picks the newest (3.14), but
    Canvas-Code-Correction's `Test` pins 3.13. When it sets up none, take the
    floor of `requires-python` (ai-job-search-reflex: 3.14; 3.13 won't resolve).
    Use `uv run --python <ver>` with
