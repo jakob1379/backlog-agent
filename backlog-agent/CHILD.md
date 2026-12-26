@@ -911,8 +911,14 @@ answered and the fixes still pushed.
      in prose), and that used up all three.
    - To show that a test fails on the old source, unpack `git archive HEAD` into
      a folder under `$TMPDIR`, put the base version of the source file back
-     there and run pytest in it with `PYTHONPATH=<that folder>/src` (#257). The
-     clone stays unchanged for the reviewers.
+     there and run `<venv>/bin/python -m pytest` in it with
+     `PYTHONPATH=<that folder>/src` (#257). `<venv>` is the clone's own, so no
+     second `uv sync` is needed (#259). The clone stays unchanged for the
+     reviewers.
+   - A fix for a side effect the spec never mentions makes the verdict
+     `off_plan`, even when the pull request itself caused that side effect
+     (Canvas-Code-Correction#259). Make the fix anyway, and name it in the
+     verdict comment's Why, so the owner knows what to approve.
    - Another open pull request of the agent's can change the same files. List
      them with
      `gh pr list --repo <repo> --author app/jgalabs-backlog-agent --json number,headRefName,files --jq '.[] | "\(.number) \(.headRefName) \([.files[].path] | join(" "))"'`.
