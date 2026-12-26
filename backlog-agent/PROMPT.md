@@ -113,12 +113,14 @@ Run it with `allowed_domains: ["api.github.com", "api.linear.app"]` and
 `timeout: 600000`, since `collect` waits out rate limits. If it fails, reply
 with the error's last line and stop. `collect` reads the GitHub repos and, when
 `~/.config/backlog-agent/linear-client` exists, the board. Without it there is
-no board yet: `plan` decides no card moves and starts no `triage` or `build`
-task. If `collect` prints a `board not read` line, the credentials exist but
-Linear failed: put that line under **Needs you** and go on; this run makes no
-card moves. If it prints a `<repo>#<pr> not read` line, GitHub failed on that
-one PR: it gets no review run and cannot land this run. Put that line under
-**Needs you** and go on.
+no board yet: `plan` decides no card moves and starts no `review`, `triage` or
+`build` task. If `collect` prints a `board not read` line, the credentials exist
+but the read failed, at Linear or at the sandbox proxy on the way there
+(`Tunnel connection failed`): put that line under **Needs you** and go on; this
+run is then like one with no board. The ledger keeps the finished outcomes, so
+the next run that reads the board makes their card moves. If it prints a
+`<repo>#<pr> not read` line, GitHub failed on that one PR: it gets no review run
+and cannot land this run. Put that line under **Needs you** and go on.
 
 Then apply the card moves `plan` decided before starting any child:
 
@@ -304,8 +306,9 @@ it passes or ! in `--warning` when not. Take them from `plan`'s `health`:
    in muted text.
 
 They are counted at `collect` time, before this run's children. When `collect`
-read no board (no Linear token yet), checks 2–4 can't be counted: dim them to
-55% with `no board` in place of the ✓ or !, and don't count them as passing.
+read no board (no Linear credentials, or a `board not read` line), checks 2–4
+can't be counted, though `health` prints their counts as 0: dim them to 55% with
+`no board` in place of the ✓ or !, and don't count them as passing.
 
 The tiles summarise the text lines below, one tile per section that has
 something in it, each with its count and a one-line hint (for example
