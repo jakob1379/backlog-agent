@@ -263,11 +263,13 @@ as the read of this file.
    `.env` incomplete; only the flake's dev shell has `mkcert`, so run those
    steps as `nix develop -c` outside the sandbox. To check that an image tag
    exists, `curl https://hub.docker.com/v2/repositories/<ns>/<img>/tags/<tag>`
-   with `hub.docker.com` declared (#2). Run Python checks under the version the
-   workflow sets up: the sandbox's uv picks the newest (3.14), but
-   Canvas-Code-Correction's `Test` pins 3.13. When it sets up none, take the
-   floor of `requires-python` (ai-job-search-reflex: 3.14; 3.13 won't resolve).
-   Use `uv run --python <ver>` with
+   with `hub.docker.com` declared (#2). find-with-ar's `connected` job ran into
+   its 30-minute limit on `main`'s newest commit and in both runs on #13. It is
+   not a required check, and its red there does not come from your change. Run
+   Python checks under the version the workflow sets up: the sandbox's uv picks
+   the newest (3.14), but Canvas-Code-Correction's `Test` pins 3.13. When it
+   sets up none, take the floor of `requires-python` (ai-job-search-reflex:
+   3.14; 3.13 won't resolve). Use `uv run --python <ver>` with
    `UV_PROJECT_ENVIRONMENT=$TMPDIR/<slug>-venv`. A wheel that fails to import
    with `libstdc++.so.6: cannot open shared object file` (greenlet) imports with
    `LD_LIBRARY_PATH=$(ls -d /nix/store/*-gcc-*-lib/lib | head -1)` in front of
@@ -293,23 +295,31 @@ as the read of this file.
    wait with a foreground loop on its log. `flutter analyze` and `flutter test`
    need no Android SDK and finish in seconds, so run those first (#6). opigen's
    tests run in the sandbox in seconds, without `nix`:
-   `uv run --no-project --python 3.14 --with typer==0.27.2 --with click==8.4.2 --with structlog==26.1.0 --with docker==7.2.0 --with pytest==9.1.1 -- python -m pytest -q`,
-   the versions its `flake.lock` pinned on 2026-12-22. To see its CLI's exit
-   codes without Docker, set `backup.cli.DockerClient` to
+   `uv run --no-project --python 3.14 --with typer==0.27.2 --with click==8.5.1 --with structlog==26.1.0 --with docker==7.2.0 --with pytest==9.1.1 -- python -m pytest -q`,
+   the versions its `flake.lock` pins since #46 (2026-12-26). To see its CLI's
+   exit codes without Docker, set `backup.cli.DockerClient` to
    `tests.fakes.FakeDockerClient` in a small script and call `main()` with
    `--config` naming a copy of `config/backup.toml` whose state path is under
    `$TMPDIR`. Its `ruff` rules cover `tests/` too: run `ruff check --no-cache .`
    and `ruff format --no-cache --check src tests` before you push (#30). They
    include `ARG`, so a test stub with an unused parameter fails. The fake client
    only returns worker results: to test a worker that raises, set
-   `backup.cli.DockerClient` to a subclass whose `run_worker` raises (#32). To
-   test its signal handling, run that script as a child process and send it a
-   real SIGTERM. To exercise the real Docker SDK, serve a small stub HTTP API
-   and set `DOCKER_HOST=tcp://127.0.0.1:<port>`, with server and client in one
-   command; its container JSON needs `Config.Tty`, or `logs()` raises
-   `KeyError`. Lock and exit code claims about restic can be tested on a local
-   repository with `$(ls -d /nix/store/*-restic-0.20.0/bin/restic | head -1)`,
-   the version its `flake.lock` pinned on 2026-12-22. For an S3 repository, run
+   `backup.cli.DockerClient` to a subclass whose `run_worker` raises (#32). A
+   `FakeContainer` needs both the `backup.enabled` and the `backup.group` label:
+   without the group it is skipped and backs up nothing, so an exit code test
+   can pass for the wrong reason. Don't use `capsys` in a test that calls
+   `main()`: `configure_logging` keeps the captured stdout, and later tests that
+   log can fail with `I/O operation on closed file`. With `[health] port = 0` in
+   the config, a test can run `serve` for real. `nix flake check` there, with
+   its Docker image build, finished within one 600 s call; `git add` new files
+   first, or the flake doesn't see them (#47). To test its signal handling, run
+   that script as a child process and send it a real SIGTERM. To exercise the
+   real Docker SDK, serve a small stub HTTP API and set
+   `DOCKER_HOST=tcp://127.0.0.1:<port>`, with server and client in one command;
+   its container JSON needs `Config.Tty`, or `logs()` raises `KeyError`. Lock
+   and exit code claims about restic can be tested on a local repository with
+   `$(ls -d /nix/store/*-restic-0.20.0/bin/restic | head -1)`, the version its
+   `flake.lock` pinned on 2026-12-26. For an S3 repository, run
    `rclone serve s3 --auth-key <id>,<secret> --addr 127.0.0.1:<port> <dir>`
    (`rclone` is on PATH) in the same command as restic, with `<dir>/<bucket>`
    already there. restic retries a repository it can't reach for up to 15
