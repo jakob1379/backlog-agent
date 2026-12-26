@@ -1085,21 +1085,29 @@ whether work is moving.
   runs at a time. It converged after one fix round, and the verdict was no-land
   `not_trivial`, a shadow verdict too: the reviewer found no defect, but the
   patch holds three separate fixes. #258 merged cleanly with #257 when it was
-  opened. Since #257's review run pushed its fixes the two conflict on one line
-  of `tests/unit/test_cli.py`, so whichever the owner merges second needs that
-  line resolved. None of the five reviewed pull requests had feedback, so no run
-  has answered any yet. The ledger still records no landing. On 2026-11-28,
-  before #3 merged, the owner tested it live in `backlog-agent-land-test`: #2,
-  #4 and #6 there carry verdicts written by hand, with no review run, and were
-  merged, and #7 reverted #6. Still unverified: whether the token can resolve a
-  review thread, how the auto mode classifier treats the `land` command (it has
-  refused a child's immediate merge), and whether `mergeStateStatus` reads
-  `CLEAN` on each of the owner's rulesets. It does on nix-config's, which
-  requires two checks and an up-to-date branch: #193 and #194 both read `CLEAN`
-  with the App's token on 2026-12-24. Both read `BEHIND` a day later, once
-  `main` had moved. So in a repo that requires an up-to-date branch, any commit
-  to the default branch during the 24-hour delay holds the pull request as
-  `merge state behind` until someone updates its branch, and the new head then
-  needs a new verdict. Canvas-Code-Correction's ruleset requires two checks and
-  no up-to-date branch, and #256 reads `CLEAN` there. In a repo where it never
-  reads `CLEAN`, the gate holds every pull request as `merge state <state>`.
+  opened. Once #257's review run had pushed its fixes, the two conflicted on one
+  line of `tests/unit/test_cli.py`. Early on 2026-12-26 the owner merged #257,
+  merged `main` into #258's branch and merged #258, all within four minutes. So
+  the owner has merged all three reviewed pull requests of
+  Canvas-Code-Correction, each after a no-land, and #193 and #194 are still
+  open. In the same minutes the owner approved the plans of
+  Canvas-Code-Correction#17, an issue the owner wrote, and #244, a finding. Both
+  plans were revisions posted from the owner's account with the marker, like
+  #238's. The next run's two build runs opened #259 and #260 from them, each in
+  under 8 minutes, and neither has had a review run yet. None of the five
+  reviewed pull requests had feedback, so no run has answered any yet. The
+  ledger still records no landing. On 2026-11-28, before #3 merged, the owner
+  tested it live in `backlog-agent-land-test`: #2, #4 and #6 there carry
+  verdicts written by hand, with no review run, and were merged, and #7 reverted
+  #6. Still unverified: whether the token can resolve a review thread, how the
+  auto mode classifier treats the `land` command (it has refused a child's
+  immediate merge), and whether `mergeStateStatus` reads `CLEAN` on each of the
+  owner's rulesets. It does on nix-config's, which requires two checks and an
+  up-to-date branch: #193 and #194 both read `CLEAN` with the App's token on
+  2026-12-24. Both read `BEHIND` a day later, once `main` had moved. So in a
+  repo that requires an up-to-date branch, any commit to the default branch
+  during the 24-hour delay holds the pull request as `merge state behind` until
+  someone updates its branch, and the new head then needs a new verdict.
+  Canvas-Code-Correction's ruleset requires two checks and no up-to-date branch,
+  and #256 reads `CLEAN` there. In a repo where it never reads `CLEAN`, the gate
+  holds every pull request as `merge state <state>`.
