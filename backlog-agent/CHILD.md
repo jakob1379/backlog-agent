@@ -905,7 +905,12 @@ answered and the fixes still pushed.
      every patch file with `git --no-pager diff --no-ext-diff`, since plain
      `git diff` runs through difftastic. Give each seat its own scratch folder
      under `$TMPDIR`, and on Canvas-Code-Correction its own `PREFECT_HOME`
-     there.
+     there. Write what every seat needs once, to one file in
+     `$TMPDIR/<slug>-run/`: the paths of the patch, the spec and the clone, the
+     environment variables, the test command, the known sandbox failures and
+     that skill's override block, verbatim. Each prompt then names that file,
+     the seat's skill and its scratch folder. Never put a finding in the file.
+     On Canvas-Code-Correction#260 no seat had environment trouble that way.
    - Any new defect a re-review reports in a fix diff, even a cosmetic Minor,
      means the review has not converged, and three fix rounds is the limit. So
      try each fix on many kinds of input before its first re-review. On
