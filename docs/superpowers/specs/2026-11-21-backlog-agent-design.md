@@ -340,6 +340,11 @@ whether work is moving.
   | Approved       | In Progress    | agent               | a build run starts                                      |
   | Needs info     | Needs triage   | agent               | the owner commented after the agent's last comment      |
   | In Review      | Done           | sync or agent       | every linked pull request merged, whoever merged it     |
+  | any open       | Done           | agent               | its issue is closed and no open pull request links it   |
+
+  The agent leaves a card whose issue looks closed alone while a run works on
+  it, when the card is newer than the issue list, and when that list is cut
+  at 100.
 
   A move to Approved by anyone but the owner is undone back to Needs approval. A
   card that arrives in Approved any other way is ignored. A review run and a
