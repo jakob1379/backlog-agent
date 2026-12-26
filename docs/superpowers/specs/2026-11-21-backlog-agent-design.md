@@ -90,7 +90,8 @@ whether work is moving.
     one pull request per repo, all linked from the issue, so that each repo's
     checks and review stay separate.
 19. As the owner, I want a card to reach Done only when all of its pull requests
-    have merged, so that half-finished work doesn't look finished.
+    have merged, or when its issue is closed and no open pull request links it,
+    so that half-finished work doesn't look finished.
 20. As the owner, I want every pull request from a build run labelled for review
     and assigned to me, and merged without me only when the land gate clears it,
     so that no agent-written source change is merged outside rules I can read in
@@ -343,8 +344,8 @@ whether work is moving.
   | any open       | Done           | agent               | its issue is closed and no open pull request links it   |
 
   The agent leaves a card whose issue looks closed alone while a run works on
-  it, when the card is newer than the issue list, and when that list is cut
-  at 100.
+  it, when the card is newer than the issue list, and when that list or the
+  repo's list of open pull requests is cut short.
 
   A move to Approved by anyone but the owner is undone back to Needs approval. A
   card that arrives in Approved any other way is ignored. A review run and a

@@ -865,7 +865,9 @@ def backlog_work(
         if e["status"] == "running" and backlog_kind(k)
     }
     cut = {
-        r["repo"] for r in candidates["repos"] if len(r.get("issues", [])) >= ISSUE_PAGE
+        r["repo"]
+        for r in candidates["repos"]
+        if len(r.get("issues", [])) >= ISSUE_PAGE or r.get("prs_cut", True)
     }
     origins = {k: v for k, v in ledger.get("origins", {}).items() if k in issues}
     ledger["origins"] = origins
