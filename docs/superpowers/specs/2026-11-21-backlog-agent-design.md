@@ -1113,16 +1113,22 @@ whether work is moving.
   which opened #47 and #48. All four issues are findings, and neither repo has
   the land topic. The plan built for opigen#30 was again a revision posted from
   the owner's account with the marker; the other three were the agent's own.
-  None of the seven reviewed pull requests had feedback, so no run has answered
-  any yet. The ledger still records no landing. On 2026-11-28, before #3 merged,
-  the owner tested it live in `backlog-agent-land-test`: #2, #4 and #6 there
-  carry verdicts written by hand, with no review run, and were merged, and #7
-  reverted #6. Still unverified: whether the token can resolve a review thread,
-  how the auto mode classifier treats the `land` command (it has refused a
-  child's immediate merge), and whether `mergeStateStatus` reads `CLEAN` on each
-  of the owner's rulesets. It does on nix-config's, which requires two checks
-  and an up-to-date branch: #193 and #194 both read `CLEAN` with the App's token
-  on 2026-12-24. Both read `BEHIND` a day later, once `main` had moved. So in a
+  find-with-ar#13 got the eighth review run two hours after it was opened. It
+  converged after one round with no fix, and the verdict was no-land
+  `build_or_ci_risk`, a shadow verdict too: the reviewers found no defect and
+  the required check is green, but the `connected` job is red, as it is on
+  `main`. A no-land set before the verdict step skips the verdict reviewer, so
+  the verdict does not say whether the patch itself fits a safe class. None of
+  the eight reviewed pull requests had feedback, so no run has answered any yet.
+  The ledger still records no landing. On 2026-11-28, before #3 merged, the
+  owner tested it live in `backlog-agent-land-test`: #2, #4 and #6 there carry
+  verdicts written by hand, with no review run, and were merged, and #7 reverted
+  #6. Still unverified: whether the token can resolve a review thread, how the
+  auto mode classifier treats the `land` command (it has refused a child's
+  immediate merge), and whether `mergeStateStatus` reads `CLEAN` on each of the
+  owner's rulesets. It does on nix-config's, which requires two checks and an
+  up-to-date branch: #193 and #194 both read `CLEAN` with the App's token on
+  2026-12-24. Both read `BEHIND` a day later, once `main` had moved. So in a
   repo that requires an up-to-date branch, any commit to the default branch
   during the 24-hour delay holds the pull request as `merge state behind` until
   someone updates its branch, and the new head then needs a new verdict.
