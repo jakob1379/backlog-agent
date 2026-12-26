@@ -13,7 +13,7 @@ and the vocabulary in
 `/home/jsg/Documents/jsg/backlog-agent/backlog-agent/GLOSSARY.md`.
 
 Read this whole file with the Read tool before you do anything else. It is about
-87 KB, more than one Read call returns: a page that ends in a `PARTIAL view`
+90 KB, more than one Read call returns: a page that ends in a `PARTIAL view`
 notice is not the end, so call Read again with the `offset` the notice names
 until no notice comes. The guardrails and the `RESULT:` format are on the last
 page. The output of `cat` is cut off (opigen#32).
@@ -292,8 +292,24 @@ as the read of this file.
    `nix develop -c ./gradlew --no-daemon :app:testDebugUnitTest --tests '*LocatorViewModelTest'`
    took 3m16s in a fresh clone (#15). To test a race during a trace write, pass
    that class's `QueuedDispatcher` as `ioDispatcher` and act while
-   `io.hasQueued()` is true, as #15's test does. Run Python checks under the
-   version the workflow sets up: the sandbox's uv picks the newest (3.14), but
+   `io.hasQueued()` is true, as #15's test does. name-ranking's only workflow
+   runs on pushes to `main`, so a PR there gets no check but a skipped
+   CodeRabbit: run its tests in the sandbox. After `uv sync --python 3.12`, use
+   `<venv>/bin/python -m pytest -o addopts= -p no:cacheprovider --run-integration <paths> 2>/dev/null`:
+   the repo's own options add `--headed` and stop at the first failure. On its
+   `main`, `--ignore=tests/browser -n 4` gives 36 to 38 failures and 14 errors
+   in about 30 s, `ruff check .` reports 147 errors, `CPY001` on every file
+   among them, and `ruff format --check .` flags 5 files. A few tests are flaky,
+   so compare the names of the failing ones over two runs on each side (#16). To
+   run its old source, unpack `git archive` and set
+   `PYTHONPATH=<that folder>/src` with the same venv. For a scratch database,
+   call `database.set_db_path(<file>)`, then `database.init_database()` (#16).
+   To run its real app in a test, use `AppTest.from_file(main_module.__file__)`
+   with the `initialized_db` fixture and a few inserted names, and deselect a
+   pill with `app.button_group[0].unselect(<value>)`: `set_value([])` raises on
+   Streamlit 1.69, and on 1.55, the oldest version the repo allows, `unselect`
+   leaves the pill selected (#17). Run Python checks under the version the
+   workflow sets up: the sandbox's uv picks the newest (3.14), but
    Canvas-Code-Correction's `Test` pins 3.13. When it sets up none, take the
    floor of `requires-python` (ai-job-search-reflex: 3.14; 3.13 won't resolve).
    Use `uv run --python <ver>` with
