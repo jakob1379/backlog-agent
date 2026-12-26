@@ -825,7 +825,8 @@ whether work is moving.
   started `Test` on `main` and turned it green, so the 17:25 UTC snapshot
   counted 5 pending. On 2026-12-26 the 15:26 UTC snapshot counted 7: homelab and
   opigen had joined for the first reason, when their workflows merged homelab#82
-  and opigen#46.
+  and opigen#46. The owner's merges of opigen#47 and #48 that afternoon started
+  `CI` on `main` and turned opigen green, so the 17:26 UTC snapshot counted 6.
 
   `plan` drops a `fix-main` entry only when the default branch reads green
   (`present_keys`). So the blocked entries of those two repos, and their cards
@@ -1118,10 +1119,18 @@ whether work is moving.
   `build_or_ci_risk`, a shadow verdict too: the reviewers found no defect and
   the required check is green, but the `connected` job is red, as it is on
   `main`. A no-land set before the verdict step skips the verdict reviewer, so
-  the verdict does not say whether the patch itself fits a safe class. None of
-  the eight reviewed pull requests had feedback, so no run has answered any yet.
-  The ledger still records no landing. On 2026-11-28, before #3 merged, the
-  owner tested it live in `backlog-agent-land-test`: #2, #4 and #6 there carry
+  the verdict does not say whether the patch itself fits a safe class. Seven
+  minutes after that verdict the owner merged #13, at the head it names, and
+  find-with-ar#14 and opigen#47 and #48, all within 21 seconds. Those three had
+  no review run yet, since one runs at a time, so they have no verdict. Within
+  the next 13 minutes the owner approved the plans of find-with-ar#4 and
+  name-ranking#6 and #9, all findings with plans the agent posted itself. The
+  next run's three build runs opened find-with-ar#15 and name-ranking#16 and
+  #17. The first took 39 minutes, 30 of them for the `connected` job, and the
+  other two under 8 each. name-ranking has no land topic either. None of the
+  eight reviewed pull requests had feedback, so no run has answered any yet. The
+  ledger still records no landing. On 2026-11-28, before #3 merged, the owner
+  tested it live in `backlog-agent-land-test`: #2, #4 and #6 there carry
   verdicts written by hand, with no review run, and were merged, and #7 reverted
   #6. Still unverified: whether the token can resolve a review thread, how the
   auto mode classifier treats the `land` command (it has refused a child's
@@ -1134,11 +1143,15 @@ whether work is moving.
   someone updates its branch, and the new head then needs a new verdict.
   Canvas-Code-Correction's ruleset requires two checks and no up-to-date branch,
   and #259 and #260 read `CLEAN` there on 2026-12-26, as opigen#47 and #48 did.
-  find-with-ar#13 and #14 read `UNSTABLE` that day: their required check is
+  find-with-ar#13, #14 and #15 read `UNSTABLE` that day: their required check is
   green, but the `connected` job, which is not required, has failing tests and
   runs into its 30-minute limit, as it does on `main` (find-with-ar#11). Until
   that job passes or is gone, the gate holds each pull request there as
   `merge state unstable`, and no review run there can end `land`: `CHILD.md`
   sets no-land `build_or_ci_risk` for a job still red on the head. In a repo
   where it never reads `CLEAN`, the gate holds every pull request as
-  `merge state <state>`.
+  `merge state <state>`. `CLEAN` alone is not enough: name-ranking#16 and #17
+  read `CLEAN` that day with no check run on them, since its ruleset requires no
+  checks and its only workflow runs on pushes to `main`. The gate would hold
+  them as `checks none`, also with the land topic, until the owner adds a
+  required check.
