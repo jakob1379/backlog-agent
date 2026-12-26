@@ -228,12 +228,15 @@ as the read of this file.
    `tests/`, although `sonar-project.properties` excludes it: one setup block
    copied into a second new test made 40% on #259, so share a helper instead.
    `pyrefly check src` prints 13 warnings there when it passes: look for
-   `INFO 0 errors` (#260). Its CLI, batch and webhook paths run in the sandbox
-   without a server or Docker, under `prefect_test_harness()` with
-   `PREFECT_HOME` under `$TMPDIR` and the workspace and grader steps patched in
-   `flows.correction` (#239). For a fake Canvas, patch
-   `requests.adapters.HTTPAdapter.send`, which leaves Prefect alone since it
-   uses httpx, and give `Settings(…)` an explicit
+   `INFO 0 errors` (#260). Run it as
+   `uv run --locked --python 3.13 pyrefly check src`, or add
+   `--python-interpreter-path <venv>/bin/python`: `<venv>/bin/pyrefly` alone
+   checks against the system's Python 3.14 and reports 74 false errors (#260).
+   Its CLI, batch and webhook paths run in the sandbox without a server or
+   Docker, under `prefect_test_harness()` with `PREFECT_HOME` under `$TMPDIR`
+   and the workspace and grader steps patched in `flows.correction` (#239). For
+   a fake Canvas, patch `requests.adapters.HTTPAdapter.send`, which leaves
+   Prefect alone since it uses httpx, and give `Settings(…)` an explicit
    `workspace=WorkspaceSettings()`.
    `/tmp/claude-1000/ccc-243-run/canvas_check.py` is a working example while it
    exists (#243). To keep the real `canvasapi` requests too, serve the fake
