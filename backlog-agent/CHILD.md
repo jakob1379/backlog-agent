@@ -266,13 +266,30 @@ as the read of this file.
    `.env` incomplete; only the flake's dev shell has `mkcert`, so run those
    steps as `nix develop -c` outside the sandbox. To check that an image tag
    exists, `curl https://hub.docker.com/v2/repositories/<ns>/<img>/tags/<tag>`
-   with `hub.docker.com` declared (#2). find-with-ar's `connected` job ran into
-   its 30-minute limit on `main`'s newest commit and in both runs on #13. It is
-   not a required check, and its red there does not come from your change. Run
-   Python checks under the version the workflow sets up: the sandbox's uv picks
-   the newest (3.14), but Canvas-Code-Correction's `Test` pins 3.13. When it
-   sets up none, take the floor of `requires-python` (ai-job-search-reflex:
-   3.14; 3.13 won't resolve). Use `uv run --python <ver>` with
+   with `hub.docker.com` declared (#2). find-with-ar's `connected` job, not a
+   required check, is red on every branch: 5 of its emulator tests fail, then
+   one hangs until the 30-minute limit cancels the job (its issue #11). A sixth,
+   `dismissDoesNotFinalize`, fails in some runs only: it failed in one of two
+   runs on the same commit of #13. The job runs on push and again on
+   pull_request. Its log names only the tests that fail: compare yours with
+   `main`'s run 45813061159 through
+   `gh run view --repo <repo> --job <job id> --log | grep -aE 'FAILED|Tests [0-9]+/'`,
+   and look into any other name there. To show a new emulator test failing
+   first, push it in its own commit, then push the fix at once: the workflow
+   cancels no older run (#14). Its `release` job failed once because the
+   `org.jetbrains.kotlin.plugin.compose` plugin was not found, and passed on the
+   next commit (#14). `nix develop -c just check` took under 10 minutes there
+   with a cold cache, and its dev shell keeps the Gradle and Android homes in
+   the clone (#13). It doesn't compile the emulator tests, so also run
+   `nix develop -c ./gradlew --no-daemon :app:compileDebugAndroidTestKotlin`
+   (#14). To run new tests on the old source, unpack `git archive` into a folder
+   under `/tmp/claude-1000/` and run
+   `nix develop -c bash -c "cd <that folder> && ./gradlew …"` from the clone,
+   which reuses its Gradle cache (#13). Run Python checks under the version the
+   workflow sets up: the sandbox's uv picks the newest (3.14), but
+   Canvas-Code-Correction's `Test` pins 3.13. When it sets up none, take the
+   floor of `requires-python` (ai-job-search-reflex: 3.14; 3.13 won't resolve).
+   Use `uv run --python <ver>` with
    `UV_PROJECT_ENVIRONMENT=$TMPDIR/<slug>-venv`. A wheel that fails to import
    with `libstdc++.so.6: cannot open shared object file` (greenlet) imports with
    `LD_LIBRARY_PATH=$(ls -d /nix/store/*-gcc-*-lib/lib | head -1)` in front of
