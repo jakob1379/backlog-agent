@@ -1053,6 +1053,12 @@ answered and the fixes still pushed.
      `off_plan`, even when the pull request itself caused that side effect
      (Canvas-Code-Correction#259). Make the fix anyway, and name it in the
      verdict comment's Why, so the owner knows what to approve.
+   - A Critical or Important finding can need a fix that the approved plan puts
+     under **Out of scope**. Don't make that fix, even when the pull request is
+     what makes the bug reachable: the finding stays open, so the review has not
+     converged. Name in the verdict comment's Why the bug and, when another
+     issue's plan fixes it, that issue (bank-focus#29, whose bug the plans on
+     #24 and #25 fix).
    - Another open pull request of the agent's can change the same files. List
      them with
      `gh pr list --repo <repo> --author app/jgalabs-backlog-agent --json number,headRefName,files --jq '.[] | "\(.number) \(.headRefName) \([.files[].path] | join(" "))"'`.
