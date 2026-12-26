@@ -321,9 +321,18 @@ as the read of this file.
    cache, that class on the unpacked old source took 42 s and
    `:app:compileDebugAndroidTestKotlin` 20 s (#15). To test a race during a
    trace write, pass that class's `QueuedDispatcher` as `ioDispatcher` and act
-   while `io.hasQueued()` is true, as #15's test does. name-ranking's only
-   workflow runs on pushes to `main`, so a PR there gets no check but a skipped
-   CodeRabbit: run its tests in the sandbox. After `uv sync --python 3.12`, use
+   while `io.hasQueued()` is true, as #15's test does. A write still queued when
+   Finish is pressed never runs (`TraceStore.matches()`), so to test a write
+   that fails during Finish, call `completeTrace` from inside the fake writer
+   (#16). All of `:app:testDebugUnitTest` on a second unpacked copy took 51 s
+   once the clone's cache was warm. While it exists,
+   `/tmp/claude-1000/find-with-ar-16-triage-lab/` holds a prototype for the plan
+   on #16, which includes #5's: `new/` with the change, `old/` with the old
+   source and the same tests, and every edit in `run/edit.py`. Drop its
+   `println("LAB …")` lines and class-level failure lists before you use it.
+   name-ranking's only workflow runs on pushes to `main`, so a PR there gets no
+   check but a skipped CodeRabbit: run its tests in the sandbox. After
+   `uv sync --python 3.12`, use
    `<venv>/bin/python -m pytest -o addopts= -p no:cacheprovider --run-integration <paths> 2>/dev/null`:
    the repo's own options add `--headed` and stop at the first failure. On its
    `main`, `--ignore=tests/browser -n 4` gives 36 to 38 failures and 14 errors
@@ -408,15 +417,19 @@ as the read of this file.
    venv's `lib/libmkl_rt.so*` for the solver. While they exist,
    `/tmp/claude-1000/my-3d-prints-3-fea/run.sh <script>` runs a script with both
    set, in the venv `/tmp/claude-1000/my-3d-prints-2-venv` (it has no cadquery
-   or matplotlib). `fea.run(3.0)`, a coarse mesh, takes about 30 s, so test
-   changes to `fea.py` with that. `fea.load_cases()` takes 30 to 35 minutes and
-   over 4 GB of memory on this 14 GB machine: run it in the background, and
-   never two at once (#2, #3). On nix-config, `vm-test.yml` builds only the
-   flake checks it names, so a check you add doesn't run in CI unless you name
-   it there: build it locally and say so in the PR (#193). Its `flake-graph`
-   check is stale on `main` (a CI warning on e61eccf), and `nix fmt` always
-   fails on codespell in `render_report.py`: neither comes from your change. To
-   run its linters without rewriting files, build
+   or matplotlib). Set `PYTHONDONTWRITEBYTECODE=1` too, because the repo doesn't
+   ignore `__pycache__`. Its first test, `active/trx_hook/test_fea.py`, comes
+   with #5, which edits the same `fea.py` and `load_cases()` as the plans on #2
+   and #3: add to that file once it is on `main`, and expect a rebase while it
+   isn't (#4). `fea.run(3.0)`, a coarse mesh, takes about 30 s, so test changes
+   to `fea.py` with that. `fea.load_cases()` takes 30 to 35 minutes and over 4
+   GB of memory on this 14 GB machine: run it in the background, and never two
+   at once (#2, #3). On nix-config, `vm-test.yml` builds only the flake checks
+   it names, so a check you add doesn't run in CI unless you name it there:
+   build it locally and say so in the PR (#193). Its `flake-graph` check is
+   stale on `main` (a CI warning on e61eccf), and `nix fmt` always fails on
+   codespell in `render_report.py`: neither comes from your change. To run its
+   linters without rewriting files, build
    `.#checks.x86_64-linux.pre-commit-check`, which fails on that codespell error
    alone when your change is clean. Build it before you commit a Markdown edit
    too, because its prettier hook rewraps whole paragraphs (#194). Its home
@@ -427,9 +440,16 @@ as the read of this file.
    `homeConfigurations."jsg@amd".extendModules { modules = [ … ]; }` and passes
    the result as `home` to the check's file in `tests/`, then build it with
    `nix build --impure --no-link -L -f <file>`. Add `?rev=<sha>` to that URL for
-   the case before your change (#194). For a noctalia issue there, the log is
-   `~/.cache/noctalia/noctalia.log`, not the journal, and
-   `~/.local/state/noctalia/settings.toml` overrides what Nix sets:
+   the case before your change (#194). To build one `writeShellApplication`
+   package from `home/modules/package-sets.nix`, which also runs shellcheck on
+   it, filter `homeConfigurations."jsg@amd".config.home.packages` by name with
+   `nix build --impure --expr`, as for a vicinae extension above. `shellcheck`
+   and `shfmt` aren't on PATH but are in the store and run in the sandbox
+   (`ls -d /nix/store/*shellcheck-0.11.0-bin/bin/shellcheck`). Every PR that
+   adds a test there edits the same `tests/` line in `README.md`, so #193, #194
+   and #197 conflict on it: name the conflict in the PR body (#197). For a
+   noctalia issue there, the log is `~/.cache/noctalia/noctalia.log`, not the
+   journal, and `~/.local/state/noctalia/settings.toml` overrides what Nix sets:
    `noctalia config export merged` prints the result. `noctalia config validate`
    never reports a bar widget name that doesn't exist; only the log does, as
    `unknown widget`. The names noctalia ships (`cpu`, `date`, `input_volume` and
@@ -804,7 +824,11 @@ body. The review run on #258 named them in its verdict comment.
    and name the `dotfiles/skills/` path in your comment. When another open issue
    in the repo touches the same code, read its plan through the filter above
    before you write yours, and name the overlap: opigen#32 and #35 both touch
-   what the plan on opigen#31 changes. Base what you post on how the code
+   what the plan on opigen#31 changes. When one plan covers a second issue too,
+   as the owner asked on find-with-ar#16, say in it that the owner approves only
+   this one, and moves the second issue's card to In Review once the PR is open:
+   the agent moves only this issue's card, and no review run starts while a
+   linked issue's card is in another status. Base what you post on how the code
    behaves, not on the issue's wording.
 2. End with exactly one of these outcomes:
    - `fix-pending`: only when `origin` is `owner` or `finding`, the issue is a
@@ -829,7 +853,15 @@ body. The review run on #258 named them in its verdict comment.
    exactly that. Build that plan, not the issue text. Read the owner's comments
    after it for answers within the plan; a request that goes beyond it needs a
    new plan. If there is no plan, or it can't be built as written, post a
-   revised plan and end `needs-approval`.
+   revised plan and end `needs-approval`. Look in `$TMPDIR` for a folder the
+   triage run left with a working prototype, such as
+   `/tmp/claude-1000/my-3d-prints-4-proto`
+   (`ls -d $TMPDIR/<repo name>-<issue>-*`), and check it against the plan before
+   you use it. Try a script the plan spells out on empty arguments first: the
+   one approved for nix-config#167 copied into a volume that Docker then
+   deleted, and exited 0. The review rubric calls anything outside the plan
+   `off_plan`, so name each addition in the PR body and in the issue comment, as
+   nix-config#197 does.
 2. Change only in-scope repos: owned by `jakob1379`, not archived, and not a
    fork unless it has the `backlog-agent` topic
    (`gh repo view <repo> --json owner,isArchived,isFork,repositoryTopics`).
