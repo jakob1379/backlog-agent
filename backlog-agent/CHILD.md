@@ -279,8 +279,10 @@ as the read of this file.
    cancels no older run (#14). Its `release` job failed once because the
    `org.jetbrains.kotlin.plugin.compose` plugin was not found, and passed on the
    next commit (#14). `nix develop -c just check` took under 10 minutes there
-   with a cold cache, and its dev shell keeps the Gradle and Android homes in
-   the clone (#13). It doesn't compile the emulator tests, so also run
+   with a cold cache (Gradle's part 5m46s), so a review run can start it with
+   `run_in_background` while the seats read the code, and its dev shell keeps
+   the Gradle and Android homes in the clone (#13). It doesn't compile the
+   emulator tests, so also run
    `nix develop -c ./gradlew --no-daemon :app:compileDebugAndroidTestKotlin`
    (#14). To run new tests on the old source, unpack `git archive` into a folder
    under `/tmp/claude-1000/` and run
