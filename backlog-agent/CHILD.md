@@ -223,13 +223,17 @@ as the read of this file.
    against a PR (#256). Run both `ruff format --check` and `ruff check` there
    before you push: a missing trailing comma (COM812), a string literal split
    over two lines inside a tuple or list (ISC004) and a docstring that starts
-   with a lowercase word (D403) fail only the second (#257). `pyrefly check src`
-   prints 13 warnings there when it passes: look for `INFO 0 errors` (#260). Its
-   CLI, batch and webhook paths run in the sandbox without a server or Docker,
-   under `prefect_test_harness()` with `PREFECT_HOME` under `$TMPDIR` and the
-   workspace and grader steps patched in `flows.correction` (#239). For a fake
-   Canvas, patch `requests.adapters.HTTPAdapter.send`, which leaves Prefect
-   alone since it uses httpx, and give `Settings(…)` an explicit
+   with a lowercase word (D403) fail only the second (#257). SonarCloud, a
+   required check there, fails above 3% duplicated new lines and counts
+   `tests/`, although `sonar-project.properties` excludes it: one setup block
+   copied into a second new test made 40% on #259, so share a helper instead.
+   `pyrefly check src` prints 13 warnings there when it passes: look for
+   `INFO 0 errors` (#260). Its CLI, batch and webhook paths run in the sandbox
+   without a server or Docker, under `prefect_test_harness()` with
+   `PREFECT_HOME` under `$TMPDIR` and the workspace and grader steps patched in
+   `flows.correction` (#239). For a fake Canvas, patch
+   `requests.adapters.HTTPAdapter.send`, which leaves Prefect alone since it
+   uses httpx, and give `Settings(…)` an explicit
    `workspace=WorkspaceSettings()`.
    `/tmp/claude-1000/ccc-243-run/canvas_check.py` is a working example while it
    exists (#243). To keep the real `canvasapi` requests too, serve the fake
@@ -428,7 +432,10 @@ run on your final head commit (`gh run list --commit <sha>`, then
 `gh run watch <id> --exit-status` in the foreground, `timeout: 600000`). That
 command also exits 1 for a run that was skipped, such as `Dependabot auto-merge`
 on a PR that isn't Dependabot's: a skipped run isn't red
-(Canvas-Code-Correction#256). Fix a red job as you would a red required check,
+(Canvas-Code-Correction#256). `gh run list` leaves out app checks such as
+SonarCloud's, so a green `gh run watch` says nothing about them: read them on
+the same commit with `gh api repos/<repo>/commits/<sha>/check-runs` too
+(Canvas-Code-Correction#259). Fix a red job as you would a red required check,
 unless it fails the same way on the default branch; then name it in a PR
 comment. ai-job-search#34 was handed to review with CI still running, and four
 `bun run typecheck` jobs then went red.
