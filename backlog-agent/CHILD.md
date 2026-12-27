@@ -301,21 +301,28 @@ as the read of this file.
    there, with the sandbox off: the clone stays clean. The runner always serves
    its fixtures on port 8080, so when two subagents can run it at the same time,
    have each put `flock <lock file>` in front of `nix run`, all with the same
-   literal path (#29). To test a branch merged with another open PR, unpack
+   literal path (#29); four seats tested at once that way, with the command in
+   their shared file (#30). With a warm store, `nix flake check` and both
+   browser suites take under a minute together, so test the head, the tree
+   merged with `main` and the old source before you start the seats (#30).
+   `nix flake check` can print `running 0 flake checks` and pass: the PR's
+   `checks` job runs it too, so read that job's result as well (#30). To test a
+   branch merged with another open PR, unpack
    `git archive $(git merge-tree --write-tree HEAD origin/<its branch>)` into
    the scratch folder instead (#30). A test that loads `src/content.js` needs a
    `browser` mock with `storage.local.set`, and on a branch cut before #29
-   merged (2026-12-27) also `action.setIcon`: without them the message listener
-   throws, and the test fails for the wrong reason (#30). `Test` took 4 minutes
-   on #29 but 15 on #30, where `Post Setup Nix cache` ran for up to 11 minutes
-   after the tests had passed: post the issue comment while you wait, and expect
-   `gh run watch` to pass the 600 s limit. While it exists,
+   merged (2026-12-27) also `action.setIcon`, which `main` no longer calls:
+   without them the message listener throws, and the test fails for the wrong
+   reason (#30). `Test` took 4 minutes on #29 but 15 on #30, where
+   `Post Setup Nix cache` ran for up to 11 minutes after the tests had passed:
+   post the issue comment while you wait, and expect `gh run watch` to pass the
+   600 s limit. While it exists,
    `/tmp/claude-1000/bank-focus-29-review-run/orch/tree/tests/probe.spec.ts` is
-   a ready test for #30 and the plan on #25. It loads rows late against four
-   copies of the content script in `src/` beside it: `content.base.js` (`main`
-   before #29), `content.js` (`main` with #29), and `content.24.js` and
-   `content.25.js` (#29 with the change from the plan on #24 or #25). Three of
-   its four tests fail on `content.js`, and all four pass on the last two (#29).
+   a ready test for the plan on #25. It loads rows late against four copies of
+   the content script in `src/` beside it: `content.base.js` (`main` before
+   #29), `content.js` (`main` with #29), and `content.24.js` and `content.25.js`
+   (#29 with the change from the plan on #24 or #25). Three of its four tests
+   fail on `content.js`, and all four pass on the last two (#29).
    converge-review has no CI, ruleset or ADRs. Its only tests are
    `python3 -m unittest test_bench`, run from `benchmark/`, and they take under
    a second in the sandbox. A plain `git ls-files` there prints 3,500 paths:
