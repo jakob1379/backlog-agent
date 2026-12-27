@@ -169,7 +169,8 @@ leaves the pull request to the owner. _Avoid_: auto-merge, merge gate, risk gate
 
 **Landing**: The merge `backlog.py land` makes of a pull request the land gate
 cleared, pinned to the commit the verdict names. To land is to be merged this
-way: a merge the owner makes is not a landing. _Avoid_: auto-merge, ship, deploy
+way: a merge the owner makes is not a landing, though a status comment says
+"landed" for any merge. _Avoid_: auto-merge, ship, deploy
 
 **Findings record**: The number of landings of a finding's pull request in the
 last 60 days, counted across all repos. A revert of any landing the gate made
