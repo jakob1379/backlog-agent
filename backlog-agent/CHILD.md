@@ -1051,8 +1051,11 @@ answered and the fixes still pushed.
      reviewers.
    - A fix for a side effect the spec never mentions makes the verdict
      `off_plan`, even when the pull request itself caused that side effect
-     (Canvas-Code-Correction#259). Make the fix anyway, and name it in the
-     verdict comment's Why, so the owner knows what to approve.
+     (Canvas-Code-Correction#259). So does a fix that departs from what the plan
+     says to do, also when the review showed that the plan's way does not work
+     (converge-review#8). Make the fix anyway, and name it in the verdict
+     comment's Why, so the owner knows what to approve. You set this verdict
+     here, so step 7 starts no verdict reviewer.
    - A Critical or Important finding can need a fix that the approved plan puts
      under **Out of scope**. Don't make that fix, even when the pull request is
      what makes the bug reachable: the finding stays open, so the review has not
