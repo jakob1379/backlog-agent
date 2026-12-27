@@ -859,6 +859,16 @@ def backlog_work(
         for p in r.get("other_prs", [])
         for ref in issue_links(r["repo"], p)
     }
+    busy = {
+        k.rsplit(":", 1)[0]
+        for k, e in ledger["tasks"].items()
+        if e["status"] == "running" and backlog_kind(k)
+    }
+    cut = {
+        r["repo"]
+        for r in candidates["repos"]
+        if len(r.get("issues", [])) >= ISSUE_PAGE or r.get("prs_cut", True)
+    }
     origins = {k: v for k, v in ledger.get("origins", {}).items() if k in issues}
     ledger["origins"] = origins
     ops, ranked, chosen = [], [], {}
@@ -877,7 +887,12 @@ def backlog_work(
                 and c["status"] not in CLOSED_STATUSES
             ):
                 chosen[ref] = c
-        elif c["status"] == "In Review" and ref not in linked:
+        elif (
+            c["status"] not in CLOSED_STATUSES
+            and ref not in linked | busy
+            and link["repo"] not in cut
+            and not later(c["created_at"], candidates["generated"])
+        ):
             ops.append({"op": "close", "card": c["id"], "to": "Done"})
     cards = list(chosen.items())
     status = {c["id"]: c["status"] for c in chosen.values()}

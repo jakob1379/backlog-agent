@@ -752,6 +752,48 @@ class TriagePlanTest(unittest.TestCase):
             [{"op": "close", "card": "card-1", "to": "Done"}],
         )
 
+    def test_a_card_in_any_open_status_closes_once_its_issue_is_closed(self):
+        open_statuses = (
+            "Backlog",
+            "Needs triage",
+            "Needs approval",
+            "Approved",
+            "In Progress",
+            "Needs info",
+        )
+        cards = [card(n, status) for n, status in enumerate(open_statuses, 1)]
+        cards += [card(8, "Done"), card(9, "Canceled")]
+        self.assertEqual(
+            plan(snap(backlog_repo(), cards=cards), empty(), NOW)["card_ops"],
+            [
+                {"op": "close", "card": f"card-{n}", "to": "Done"}
+                for n in range(1, len(open_statuses) + 1)
+            ],
+        )
+
+    def test_a_card_stays_open_while_its_issue_may_still_be_open_or_worked_on(self):
+        running = empty()
+        start(running, "o/r#1:build", "t", NOW)
+        full = backlog_repo(*(issue(n) for n in range(100, 200)))
+        more_prs = {**backlog_repo(), "prs_cut": True}
+        newer = (NOW + timedelta(minutes=1)).isoformat()
+        for name, ledger, listed, c in [
+            ("a run is going", running, backlog_repo(), card(1, "In Progress")),
+            ("the issue list is cut", empty(), full, card(1, "Needs info")),
+            ("the PR list is cut", empty(), more_prs, card(1, "Needs info")),
+            (
+                "the card is newer than the issue list",
+                empty(),
+                backlog_repo(),
+                {**card(1), "created_at": newer},
+            ),
+        ]:
+            with self.subTest(name):
+                result = plan(snap(listed, cards=[c]), ledger, NOW)
+                self.assertEqual(
+                    [op for op in result["card_ops"] if op["op"] == "close"], []
+                )
+
     def test_an_outcome_move_is_repeated_until_the_card_leaves_in_progress(self):
         L = empty()
         plan(snap(backlog_repo(issue(5)), cards=[asked(5)]), L, NOW)
