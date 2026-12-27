@@ -13,7 +13,7 @@ and the vocabulary in
 `/home/jsg/Documents/jsg/backlog-agent/backlog-agent/GLOSSARY.md`.
 
 Read this whole file with the Read tool before you do anything else. It is about
-98 KB, close to the most one Read call returns: some runs got it whole, others
+99 KB, close to the most one Read call returns: some runs got it whole, others
 only a first page. A page that ends in a `PARTIAL view` notice is not the end,
 so call Read again with the `offset` the notice names until no notice comes. The
 guardrails and the `RESULT:` format are on the last page. The output of `cat` is
@@ -258,11 +258,13 @@ as the read of this file.
    nothing and a download is silently empty. jakob1379.github.io's Playwright
    suite runs in the sandbox, in both browsers in under a minute, but not under
    `nix develop`, where the browser fails to launch with `GLIBC_2.43 not found`
-   (alsa-lib's libasound, #47). While it exists, run
-   `source /tmp/claude-1000/jgio54review-run/env.sh; cd <clone> && uv run --python 3.13 --extra test poe test`
-   (28 s, #54). It puts `minhtml`, which #54's `poe test` needs, on PATH, points
-   `PLAYWRIGHT_BROWSERS_PATH` at the store's `playwright-browsers` that holds
-   `chromium-1200`, the build Playwright 1.57 wants, and sets
+   (alsa-lib's libasound, #47). While it exists, copy
+   `/tmp/claude-1000/jgio54review-run/env.sh` to your own run folder, put your
+   slug in the names of its uv cache and venv, and run
+   `source <your copy>; cd <clone> && uv run --python 3.13 --extra test poe test`
+   (about 30 s, #54, #55). It puts `minhtml`, which `poe test` needs, on PATH,
+   points `PLAYWRIGHT_BROWSERS_PATH` at the store's `playwright-browsers` that
+   holds `chromium-1200`, the build Playwright 1.57 wants, and sets
    `PLAYWRIGHT_NODEJS_PATH`, `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` and,
    as for greenlet below, `LD_LIBRARY_PATH`. `poe` starts uv itself, so
    `UV_CACHE_DIR` and `UV_PROJECT_ENVIRONMENT` must be exported even when you
@@ -275,15 +277,22 @@ as the read of this file.
    `nix flake check`, which CI does not run, fails on `main` too, in the hooks
    `end-of-file-fixer`, `mixed-line-endings`, `trim-trailing-whitespace` and
    `yamlfix`, on the encrypted files under `cv/vault/`: only another failing
-   hook can come from your change (#54). The live site can't be read with
-   `curl https://jgalabs.dk`: the sandbox proxy answers 502 with the host
-   declared. That repo's `rendercv render` (`poe build_rendercv`) runs in the
-   sandbox under `uv run --locked --python 3.13` with `packages.typst.org`
-   declared next to PyPI; `--markdown-path` gives output you can grep (#6).
-   bank-focus's `nix run .#run-tests` first runs `tests/setup-tests.sh`, which
-   copies `src/` into `chrome/` and `firefox/` only where a file is missing. So
-   after each edit to a file in `src/`, delete its gitignored copy in both
-   folders, or the Chromium tests load the old extension. For one browser, run
+   hook can come from your change (#54). For a small text change, run the
+   linters alone: `cspell`, `markdownlint-cli2` and `toml-sort` are in the store
+   and run in the sandbox (`ls -d /nix/store/*-cspell-*/bin/cspell`, #55). Its
+   Pages source is already GitHub Actions:
+   `gh api repos/jakob1379/jakob1379.github.io/pages --jq .build_type` reads
+   `workflow`, and the `gh-pages` branch that `.source` still names is not used.
+   The plan on #48 asks the owner to switch it, which is not needed. The live
+   site can't be read with `curl https://jgalabs.dk`: the sandbox proxy answers
+   502 with the host declared. That repo's `rendercv render`
+   (`poe build_rendercv`) runs in the sandbox under
+   `uv run --locked --python 3.13` with `packages.typst.org` declared next to
+   PyPI; `--markdown-path` gives output you can grep (#6). bank-focus's
+   `nix run .#run-tests` first runs `tests/setup-tests.sh`, which copies `src/`
+   into `chrome/` and `firefox/` only where a file is missing. So after each
+   edit to a file in `src/`, delete its gitignored copy in both folders, or the
+   Chromium tests load the old extension. For one browser, run
    `HEADLESS=true nix run .#run-tests -- --project=<chromium|firefox>` with the
    sandbox off. Its Firefox run always skips
    `filter selection in popup affects content script` (#23). The runner tests
@@ -292,19 +301,28 @@ as the read of this file.
    there, with the sandbox off: the clone stays clean. The runner always serves
    its fixtures on port 8080, so when two subagents can run it at the same time,
    have each put `flock <lock file>` in front of `nix run`, all with the same
-   literal path (#29). While it exists,
+   literal path (#29). To test a branch merged with another open PR, unpack
+   `git archive $(git merge-tree --write-tree HEAD origin/<its branch>)` into
+   the scratch folder instead (#30). A test that loads `src/content.js` needs a
+   `browser` mock with `storage.local.set`, and on a branch cut before #29
+   merged (2026-12-27) also `action.setIcon`: without them the message listener
+   throws, and the test fails for the wrong reason (#30). `Test` took 4 minutes
+   on #29 but 15 on #30, where `Post Setup Nix cache` ran for up to 11 minutes
+   after the tests had passed: post the issue comment while you wait, and expect
+   `gh run watch` to pass the 600 s limit. While it exists,
    `/tmp/claude-1000/bank-focus-29-review-run/orch/tree/tests/probe.spec.ts` is
-   a ready test for the plans on #24 and #25. It loads rows late against four
-   copies of the content script in `src/` beside it: `content.base.js` (`main`),
-   `content.js` (#29), and `content.24.js` and `content.25.js` (#29 with that
-   plan's change). Three of its four tests fail on `content.js`, and all four
-   pass on the last two (#29). converge-review has no CI, ruleset or ADRs. Its
-   only tests are `python3 -m unittest test_bench`, run from `benchmark/`, and
-   they take under a second in the sandbox. A plain `git ls-files` there prints
-   3,500 paths: leave out `benchmark/cache`, `benchmark/out`, `benchmark/verify`
-   and `benchmark/replay`. Copy every edit to `skills/converge-review/SKILL.md`
-   to `benchmark/skill/SKILL.shipped.md` too, since `benchmark/README.md` says
-   the two are equal (#2). To see the skill as the flake ships it, run
+   a ready test for #30 and the plan on #25. It loads rows late against four
+   copies of the content script in `src/` beside it: `content.base.js` (`main`
+   before #29), `content.js` (`main` with #29), and `content.24.js` and
+   `content.25.js` (#29 with the change from the plan on #24 or #25). Three of
+   its four tests fail on `content.js`, and all four pass on the last two (#29).
+   converge-review has no CI, ruleset or ADRs. Its only tests are
+   `python3 -m unittest test_bench`, run from `benchmark/`, and they take under
+   a second in the sandbox. A plain `git ls-files` there prints 3,500 paths:
+   leave out `benchmark/cache`, `benchmark/out`, `benchmark/verify` and
+   `benchmark/replay`. Copy every edit to `skills/converge-review/SKILL.md` to
+   `benchmark/skill/SKILL.shipped.md` too, since `benchmark/README.md` says the
+   two are equal (#2). To see the skill as the flake ships it, run
    `nix build .#default --no-link --print-out-paths` with the sandbox off: it
    takes under a minute (#8). homelab's `Test Docker Compose Configuration` runs
    `setup-dev.sh`, then `docker compose config`. In the sandbox `setup-dev.sh`
@@ -429,25 +447,25 @@ as the read of this file.
    restic's temporary files are already unlinked. PID 1 behaviour and a tmpfs
    with a size limit can't be reproduced, since the sandbox refuses `unshare`
    and `bwrap`; `RLIMIT_FSIZE` on the child process is the closest stand-in for
-   a full disk (#31, #33). my-3d-prints has no CI or ADRs, and no tests on
-   `main`, and its flake only brings OrcaSlicer, so run the TRX hook's Python in
-   the sandbox from a `uv venv --python 3.13` with
-   `active/trx_hook/requirements.txt`. It needs `LD_LIBRARY_PATH` as for
-   greenlet above, and `PYPARDISO_MKL_RT` set to the venv's `lib/libmkl_rt.so*`
-   for the solver. While they exist,
+   a full disk (#31, #33). my-3d-prints has no CI or ADRs, and its flake only
+   brings OrcaSlicer, so run the TRX hook's Python in the sandbox from a
+   `uv venv --python 3.13` with `active/trx_hook/requirements.txt`. It needs
+   `LD_LIBRARY_PATH` as for greenlet above, and `PYPARDISO_MKL_RT` set to the
+   venv's `lib/libmkl_rt.so*` for the solver. While they exist,
    `/tmp/claude-1000/my-3d-prints-3-fea/run.sh <script>` runs a script with both
    set, in the venv `/tmp/claude-1000/my-3d-prints-2-venv` (it has no cadquery
    or matplotlib). Set `PYTHONDONTWRITEBYTECODE=1` too, because the repo doesn't
-   ignore `__pycache__`. Its first test, `active/trx_hook/test_fea.py`, comes
-   with #5, which edits the same `fea.py` and `load_cases()` as the plans on #2
-   and #3: add to that file once it is on `main`, and expect a rebase while it
-   isn't (#4). That test reads the committed layout of `fea_load_cases.json`: a
-   `cases` list with `side_deg` at the top level of each case. `load_cases()`
-   still writes a bare list, so the build of #2 has to keep that test working
-   (#5). `active/trx_hook/trx_hook.zip` is a tracked copy of that whole folder,
-   and nothing rebuilds it: rebuild it in every PR that changes a file there,
-   and name it in the PR body, since the plans on #2 and #3 don't mention it.
-   `zip` and `unzip` aren't on PATH, so use Python's `zipfile`. While it exists,
+   ignore `__pycache__`. Its only test file, `active/trx_hook/test_fea.py`, is
+   on `main` since #5 merged on 2026-12-27: add to that file. #5 edited the same
+   `fea.py` and `load_cases()` as the older plans on #2 and #3, so check their
+   line numbers against `main`. That test reads the committed layout of
+   `fea_load_cases.json`: a `cases` list with `side_deg` at the top level of
+   each case. `load_cases()` still writes a bare list, so the build of #2 has to
+   keep that test working (#5). `active/trx_hook/trx_hook.zip` is a tracked copy
+   of that whole folder, and nothing rebuilds it: rebuild it in every PR that
+   changes a file there, and name it in the PR body, since the plans on #2 and
+   #3 don't mention it. `zip` and `unzip` aren't on PATH, so use Python's
+   `zipfile`. While it exists,
    `python3 /tmp/claude-1000/my-3d-prints-5-review-run/fix/zipcheck.py`, run
    from the clone's root, lists stale and missing entries (#5). `fea.run(3.0)`,
    a coarse mesh, takes about 30 s, or 40 s with `side_deg=10, stick=True`, so
