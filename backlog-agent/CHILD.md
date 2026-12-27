@@ -484,7 +484,7 @@ as the read of this file.
    never two at once (#2, #3). On nix-config, `vm-test.yml` builds only the
    flake checks it names, so a check you add doesn't run in CI unless you name
    it there: build it locally and say so in the PR (#193). Its `flake-graph`
-   check is stale on `main` (a CI warning on e61eccf), and `nix fmt` always
+   check is stale on `main` (e61eccf, and still 8f0f93f), and `nix fmt` always
    fails on codespell in `render_report.py`: neither comes from your change. To
    run its linters without rewriting files, build
    `.#checks.x86_64-linux.pre-commit-check`, which fails on that codespell error
@@ -533,10 +533,19 @@ as the read of this file.
    To run a check your branch adds against `main`'s source, write a small `.nix`
    file that imports the clone's test file with `pkgs` and `home` from
    `builtins.getFlake "git+file://<clone>?rev=<main sha>"`; while it exists,
-   `/tmp/claude-1000/nix-config-193-rr2-run/red.nix` is an example (#193). To
-   see yazi's startup messages in the sandbox, run it in a pty that answers its
-   `ESC]11;?` background query, with `TMPDIR` set and an empty `yazi.toml`:
-   otherwise it stops early or hides theme errors. While it exists,
+   `/tmp/claude-1000/nix-config-193-rr2-run/red.nix` is an example (#193). Run
+   the whole gate there as one job list with `xargs -P4` and the sandbox off:
+   the seven home evaluations, your check against `main`'s source, the tree
+   merged with each open PR and the other flake checks. That took about two
+   minutes on this 14 GB machine; while it exists,
+   `/tmp/claude-1000/nix-config-194-review-r2run/gate/job.sh` is an example
+   (#194). In a review run, put the store paths you built (the noctalia package
+   and `home-manager-files`) in the seats' shared file: all four seats of #194
+   then ran `noctalia config validate` in the sandbox, without nix. While it
+   exists, `/tmp/claude-1000/nix-config-194-review-r2run/shared.md` is an
+   example. To see yazi's startup messages in the sandbox, run it in a pty that
+   answers its `ESC]11;?` background query, with `TMPDIR` set and an empty
+   `yazi.toml`: otherwise it stops early or hides theme errors. While it exists,
    `/tmp/claude-1000/nix-config-193-rr2-run/pty2.py` does the pty part (#193).
 
 Done when: the clone exists and you can name the command that reproduces each
@@ -1116,10 +1125,10 @@ answered and the fixes still pushed.
      that skill's override block, verbatim. Each prompt then names that file,
      the seat's skill and its scratch folder. Never put a finding in the file.
      On Canvas-Code-Correction#260 and find-with-ar#15 no seat had environment
-     trouble that way. `ocr delegate preview` leaves out Markdown files
-     (`unsupported_ext`), so when the patch changes one, say in the shared file
-     that the `delegate-review` seat reads those changes in the patch itself
-     (converge-review#8).
+     trouble that way. `ocr delegate preview` accepts `.nix` files but leaves
+     out Markdown files (`unsupported_ext`), so when the patch changes one, say
+     in the shared file that the `delegate-review` seat reads those changes in
+     the patch itself (converge-review#8).
    - Any new defect a re-review reports in a fix diff, even a cosmetic Minor,
      means the review has not converged, and three fix rounds is the limit. So
      try each fix on many kinds of input before its first re-review. On
