@@ -135,7 +135,7 @@ which lacked it until the owner merged `origin/main` there on 2026-12-27. The
 jakob1379.github.io#48 each got one when their build run started, and `finish`
 edited it in place with the report. The 13:30 UTC run put the first one on a
 pull request, bank-focus#30, when its review run started, and `finish` edited it
-with the verdict, a `land`. That comment says "Lands no sooner than 2026-12-28
+with the verdict, a `land`. That comment said "Lands no sooner than 2026-12-28
 14:43", though the repo has no land topic, so the gate will not land it:
 `finish` does not know what the gate says, and the comment names the gate's
 reason only once the next `plan` has recorded it. The next run's `plan`, at
