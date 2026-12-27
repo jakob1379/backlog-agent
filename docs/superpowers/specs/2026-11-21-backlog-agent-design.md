@@ -1252,10 +1252,17 @@ whether work is moving.
   `land` with `clean`, the second land, and a shadow verdict too. Unlike #54,
   #30 passes every rule before the land topic: on that run's snapshot
   `land_block` holds it as `shadow` (rule 16), and with the topic only the
-  24-hour delay would be left. #55 has no verdict yet. It changes
-  `pyproject.toml`, so the gate would hold it like #54 even with the land topic.
-  The plan of jakob1379.github.io#48 also asks the owner to switch the Pages
-  source to GitHub Actions, which is not needed: the Pages API already reads
+  24-hour delay would be left. The next plan listed it in `greenlit` as
+  `shadow`. That run gave jakob1379.github.io#55 the sixteenth review run. It
+  took 6 minutes, there was no feedback to answer, and it converged after one
+  round with no finding. The verdict was no-land `insufficient_tests`, a shadow
+  verdict too: the patch fixes a bug by deleting a command, and the approved
+  plan says to add no test. The report says a test would not make it land,
+  because removing a working command is `not_trivial`. It also changes
+  `pyproject.toml`, so the gate would hold it like #54 even with a `land` and
+  the land topic. So the owner merges it. The plan of jakob1379.github.io#48 and
+  the body of #55 also ask the owner to switch the Pages source to GitHub
+  Actions, which is not needed: the Pages API already reads
   `build_type: workflow`. On 2026-11-28, before #3 merged, the owner tested the
   land gate live in `backlog-agent-land-test`: #2, #4 and #6 there carry
   verdicts written by hand, with no review run, and were merged, and #7 reverted
