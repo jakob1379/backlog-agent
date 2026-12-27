@@ -112,10 +112,12 @@ account is no longer true.
   comments again or merges it.
 - GitHub sends the owner no notice of the agent's comments, since they share an
   account. The run report is where a pending merge shows.
-- `backlog.py` now writes to GitHub: the one merge command. The auto mode
-  classifier may refuse it as it has refused a child's immediate merge. A merge
-  that was offered or tried and not made is not tried again for that head, so
-  the pull request waits for the owner.
+- `backlog.py` now writes to GitHub: the one merge command, and since the status
+  comments (`docs/superpowers/specs/2026-11-28-status-comments-design.md`) one
+  comment per issue or pull request, which no rule of the gate reads. The auto
+  mode classifier may refuse it as it has refused a child's immediate merge. A
+  merge that was offered or tried and not made is not tried again for that head,
+  so the pull request waits for the owner.
 - The agent's own repo, nix-config and converge-review never land, whatever
   their topics: they hold the agent's rules, the skills and profiles that run
   with the sandbox off, and the review itself. The dispatcher and the steward
