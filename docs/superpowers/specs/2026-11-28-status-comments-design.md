@@ -133,9 +133,14 @@ explores deeper than the suite does.
 which lacked it until the owner merged `origin/main` there on 2026-12-27. The
 11:28 UTC run that day was the first with status comments. bank-focus#24 and
 jakob1379.github.io#48 each got one when their build run started, and `finish`
-edited it in place with the report. Those two are the ledger's only threads so
-far, so these are not seen live yet: a status comment on a pull request, an
-ending, and a retry after a failed write.
+edited it in place with the report. The 13:30 UTC run put the first one on a
+pull request, bank-focus#30, when its review run started, and `finish` edited it
+with the verdict, a `land`. That comment says "Lands no sooner than 2026-12-28
+14:43", though the repo has no land topic, so the gate will not land it:
+`finish` does not know what the gate says, and the comment names the gate's
+reason only once the next `plan` has recorded it. Those three are the ledger's
+only threads so far, so these are not seen live yet: that change of a `land`
+comment, an ending, and a retry after a failed write.
 
 ## Left to the builder
 
