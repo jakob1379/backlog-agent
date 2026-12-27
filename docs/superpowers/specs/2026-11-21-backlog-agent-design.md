@@ -947,43 +947,47 @@ whether work is moving.
   its own dependency work and backlog triage.
 - **Linear's GitHub Issues sync.** Ten repos with open issues were linked
   one-way to JGA on 2026-11-22, and the other 37 in-scope repos on 2026-11-23,
-  so every repo in scope is linked. A repo created or opted in later needs
+  so every repo in scope then was linked. A repo created or opted in later needs
   linking by hand (Settings → Integrations → GitHub). `apply` creates its
-  `repo: <name>` label. The sync had made no card for `backlog-agent-land-test`
-  #8, in a public throwaway repo the owner made on 2026-11-28 with the land
-  topic for a live test of the land gate, in the two days since it was filed, so
-  the repo looks unlinked. One-way only governs where issues are created:
-  updates go both ways once a card has its GitHub link attached and its repo is
-  linked, whoever made the card. When `apply` moves such a card to Canceled, the
-  sync (`linear-code[bot]`) closes the issue as not planned within two seconds:
-  it did so for all 17 between 2026-11-27 and 2026-12-04, so a not-actionable
-  ruling closes the issue on GitHub. Three issues with a Canceled card are still
-  open on 2026-12-24, until the owner closes them: homelab#3 and
-  jakob1379.github.io#6, whose cards have only the import footer and no link
-  attached, and backlog-agent-land-test#8, whose repo looks unlinked. The other
-  way, an issue the owner closes on GitHub moves its card within four seconds,
-  to Done when closed as completed (pacify#11, #13 and #14, natit-dk#2 to #4)
-  and to Canceled when closed as not planned (nix-config#189), and the card's
-  history names the owner as the mover. An issue closed by the owner's merge of
-  its pull request does the same: merging Canvas-Code-Correction#256 on
-  2026-12-25 closed #238 and moved JGA-331 to Done in the same minute, with the
-  owner as the mover. The sync also copies the card's label changes to the
-  issue, a grouped label under its own name: `kind: backlog` becomes `backlog`,
-  and `repo: AMAS` becomes `AMAS`. So the agent's labels show on GitHub, and a
-  reason label it takes off a card goes from the issue too: on 2026-12-24 the
-  sync removed the `needs-repro` the owner had put on nix-config#192 when its
-  triage run started, and put it back when the run ended `needs-repro`. Whether
-  comments in a card's synced thread reach GitHub has not been seen. The sync
-  makes no cards for issues that existed before a repo was linked, which is why
-  `plan` creates them. Linear also posts link-back comments on GitHub issues in
-  private repos; they are not the owner's, so the trust rule ignores them. Still
-  unverified: whom a card's history names when someone other than the owner
-  closes the issue. By 2026-11-23 the sync had made no card and no move on JGA.
-  It made its first on 2026-11-26: AMAS#4, #5 and #6, filed by a scan at 20:05,
-  had cards (JGA-294 to JGA-296) by the 20:52 run, inside the hour in which
-  `plan` creates none. They sat in Backlog with neither `kind: backlog` nor
-  `repo: AMAS`, so `plan` added both. So the sync's cards land in Backlog
-  unlabelled, and the next `plan` labels them like its own.
+  `repo: <name>` label. fast-anything-flake (created 2026-12-01) and
+  nonpareil-flake (2026-12-03) look unlinked: on 2026-12-27 none of their three
+  open issues, filed by scans on 2026-12-04, has ever had a label from the sync,
+  though their cards carry `kind: backlog`. The sync had made no card for
+  `backlog-agent-land-test` #8, in a public throwaway repo the owner made on
+  2026-11-28 with the land topic for a live test of the land gate, in the two
+  days since it was filed, so the repo looks unlinked. One-way only governs
+  where issues are created: updates go both ways once a card has its GitHub link
+  attached and its repo is linked, whoever made the card. When `apply` moves
+  such a card to Canceled, the sync (`linear-code[bot]`) closes the issue as not
+  planned within two seconds: it did so for all 17 between 2026-11-27 and
+  2026-12-04, so a not-actionable ruling closes the issue on GitHub. Three
+  issues with a Canceled card are still open on 2026-12-24, until the owner
+  closes them: homelab#3 and jakob1379.github.io#6, whose cards have only the
+  import footer and no link attached, and backlog-agent-land-test#8, whose repo
+  looks unlinked. The other way, an issue the owner closes on GitHub moves its
+  card within four seconds, to Done when closed as completed (pacify#11, #13 and
+  #14, natit-dk#2 to #4) and to Canceled when closed as not planned
+  (nix-config#189), and the card's history names the owner as the mover. An
+  issue closed by the owner's merge of its pull request does the same: merging
+  Canvas-Code-Correction#256 on 2026-12-25 closed #238 and moved JGA-331 to Done
+  in the same minute, with the owner as the mover. The sync also copies the
+  card's label changes to the issue, a grouped label under its own name:
+  `kind: backlog` becomes `backlog`, and `repo: AMAS` becomes `AMAS`. So the
+  agent's labels show on GitHub, and a reason label it takes off a card goes
+  from the issue too: on 2026-12-24 the sync removed the `needs-repro` the owner
+  had put on nix-config#192 when its triage run started, and put it back when
+  the run ended `needs-repro`. Whether comments in a card's synced thread reach
+  GitHub has not been seen. The sync makes no cards for issues that existed
+  before a repo was linked, which is why `plan` creates them. Linear also posts
+  link-back comments on GitHub issues in private repos; they are not the
+  owner's, so the trust rule ignores them. Still unverified: whom a card's
+  history names when someone other than the owner closes the issue. By
+  2026-11-23 the sync had made no card and no move on JGA. It made its first on
+  2026-11-26: AMAS#4, #5 and #6, filed by a scan at 20:05, had cards (JGA-294 to
+  JGA-296) by the 20:52 run, inside the hour in which `plan` creates none. They
+  sat in Backlog with neither `kind: backlog` nor `repo: AMAS`, so `plan` added
+  both. So the sync's cards land in Backlog unlabelled, and the next `plan`
+  labels them like its own.
 - **What the first live run showed (2026-11-23).** A label-only move sends the
   card's current status, and Linear records no status change for it: the 72
   relabelled cards show only the label change, so the agent does not become the
@@ -994,9 +998,12 @@ whether work is moving.
   groups live. Until 2026-12-27 `linear.py` asked for team labels, so this file
   said the app cannot create labels, `apply` left new `repo` labels off the
   cards, and the owner was asked to add them. Now `apply` creates a label the
-  board lacks in the workspace. If Linear still refuses one, `apply` leaves it
-  off the card and prints it with the error in `missing_labels`, and the next
-  `plan` emits the same move again.
+  board lacks in the workspace. The 22:34 UTC run that day was the first to do
+  so: it made `repo: nonpareil-flake`, `repo: fast-anything-flake` and
+  `repo: backlog-agent` and put them on eight cards, and the sync copied the
+  last one to backlog-agent's issues in the same minute. If Linear still refuses
+  one, `apply` leaves it off the card and prints it with the error in
+  `missing_labels`, and the next `plan` emits the same move again.
 - **Linear's rate limit on links.** Linear allows 20 attachment links a minute
   and answers HTTP 429 past that. The first board sync on 2026-11-23 had 53
   creates and failed partway on it, so the Linear module now waits a minute on a
