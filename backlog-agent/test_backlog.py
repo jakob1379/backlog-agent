@@ -1687,6 +1687,24 @@ class ReviewPlanTest(unittest.TestCase):
                 c = reviewable(agent_pr(checks=checks, pushed_at=pushed_at))
                 self.assertEqual(rounds(plan(c, reviewed(), LATER)), expected)
 
+    def test_a_conflict_starts_a_review_until_the_rounds_are_used(self):
+        for state, runs, expected in [
+            ("DIRTY", 1, [(REVIEW, 2)]),
+            ("DIRTY", backlog.REVIEW_ROUNDS, []),
+            ("BEHIND", 1, []),
+            ("UNKNOWN", 1, []),
+        ]:
+            with self.subTest(state=state, runs=runs):
+                c = reviewable({**agent_pr(), "merge_state": state})
+                L = reviewed(runs=runs)
+                self.assertEqual(rounds(plan(c, L, LATER)), expected)
+
+    def test_a_conflict_does_not_wait_for_checks_github_never_starts(self):
+        for state, expected in [("DIRTY", [REVIEW]), ("BLOCKED", [])]:
+            with self.subTest(state):
+                c = reviewable({**agent_pr(checks="pending"), "merge_state": state})
+                self.assertEqual(keys(plan(c, empty(), NOW)), expected)
+
     def test_without_a_board_no_review_starts(self):
         c = without(reviewable(), "board")
         self.assertEqual(keys(plan(c, empty(), NOW)), [])

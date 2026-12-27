@@ -461,8 +461,11 @@ whether work is moving.
     agent pull request.
   - **When.** A review run is due when the pull request has no review entry,
     when its entry failed, when its head commit is not the one the entry
-    records, when feedback is newer than the entry's start, or when its required
-    checks are red and its head commit's date is newer than the entry's start.
+    records, when feedback is newer than the entry's start, when its required
+    checks are red and its head commit's date is newer than the entry's start,
+    or when it conflicts with the default branch (`mergeStateStatus` is
+    `DIRTY`). The run then merges the default branch into the pull request's
+    branch. It never rebases, because that needs a force push.
   - **When not.** No review run starts without a board, or while a linked issue
     has no card in In Review. `plan` reads that status from the `collect`
     snapshot, so the run that moves a card to In Review never starts its review:
@@ -474,18 +477,26 @@ whether work is moving.
     to In Review by hand. The plan posted on find-with-ar#16 on 2026-12-26 asks
     for such a pull request: it includes #5, whose own plan still waits in Needs
     approval (JGA-396). None starts while the pull request is a draft or carries
-    the `agent:hold` or `agent:blocked` label, while its checks are pending, or
-    within 30 minutes (`REVIEW_QUIET`) of the later of its head commit's date
-    and its newest feedback. The head commit's date stands in for the push time,
-    which GitHub does not give on this read. None starts for a pull request
-    whose base is not the repo's default branch, or that is no longer open when
-    it is read. None starts while a triage or build entry of a linked issue is
-    running or failed. One review run runs at a time: none starts while any
-    review entry is running or its lockfile is held.
+    the `agent:hold` or `agent:blocked` label, while its checks are pending
+    (unless it conflicts, since GitHub starts no checks on a conflicted pull
+    request), or within 30 minutes (`REVIEW_QUIET`) of the later of its head
+    commit's date and its newest feedback. The head commit's date stands in for
+    the push time, which GitHub does not give on this read. None starts for a
+    pull request whose base is not the repo's default branch, or that is no
+    longer open when it is read. None starts while a triage or build entry of a
+    linked issue is running or failed. One review run runs at a time: none
+    starts while any review entry is running or its lockfile is held.
   - **Rounds.** A pull request gets at most three review runs (`REVIEW_ROUNDS`).
     The entry's attempts count them, and the task carries `round`, the attempts
     plus one. After the third, another starts only when feedback by the owner is
-    newer than the entry's finish.
+    newer than the entry's finish. So a conflict after the third waits for the
+    owner.
+  - **Conflicts between the agent's own pull requests.** Each run that opens or
+    pushes one checks it against the agent's other open pull requests in the
+    repo and changes its own branch until they merge in any order, unless both
+    must change the same code. Stacked pull requests are not used: the land gate
+    and a review run only accept the default branch as the base, and the owner
+    can merge in any order.
   - **Order.** `plan` puts the one review run after dependency work and before
     build and triage runs, under the same caps. Its task is
     `{"key": "o/r#12:review", "kind": "review", "repo": "o/r", "pr": 12, "head": "<head commit>", "round": 1}`.
@@ -1258,35 +1269,37 @@ whether work is moving.
   fourteen of the sixteen reviewed pull requests, twelve after a no-land and two
   after a `land`. The other two, nix-config#193 and #194, have read `DIRTY`
   since #197 merged: all three edit the `tests/` lines of `README.md`, the only
-  conflict in either. A conflict does not make a review run due, so no run
-  resolves it. They wait until the owner does, and the new head is then due a
-  review run. The plan of jakob1379.github.io#48 and the body of #55 also ask
-  the owner to switch the Pages source to GitHub Actions, which is not needed:
-  the Pages API already reads `build_type: workflow`. On 2026-11-28, before #3
-  merged, the owner tested the land gate live in `backlog-agent-land-test`: #2,
-  #4 and #6 there carry verdicts written by hand, with no review run, and were
-  merged, and #7 reverted #6. Still unverified: whether the token can resolve a
-  review thread, how the auto mode classifier treats the `land` command (it has
-  refused a child's immediate merge), and whether `mergeStateStatus` reads
-  `CLEAN` on each of the owner's rulesets. It does on nix-config's, which
-  requires two checks and an up-to-date branch: #193 and #194 both read `CLEAN`
-  with the App's token on 2026-12-24. Both read `BEHIND` a day later, once
-  `main` had moved. So in a repo that requires an up-to-date branch, any commit
-  to the default branch during the 24-hour delay holds the pull request as
-  `merge state behind` until someone updates its branch, and the new head then
-  needs a new verdict. Canvas-Code-Correction's ruleset requires two checks and
-  no up-to-date branch, and #259 and #260 read `CLEAN` there on 2026-12-26, as
-  opigen#47 and #48 did, and as bank-focus#29 and jakob1379.github.io#54 did
-  that evening, whose rulesets also require checks and no up-to-date branch.
-  find-with-ar#13, #14 and #15 read `UNSTABLE` that day: their required check is
-  green, but the `connected` job, which is not required, has failing tests and
-  runs into its 30-minute limit, as it does on `main` (find-with-ar#11). Until
-  that job passes or is gone, the gate holds each pull request there as
-  `merge state unstable`, and no review run there can end `land`: `CHILD.md`
-  sets no-land `build_or_ci_risk` for a job still red on the head. In a repo
-  where it never reads `CLEAN`, the gate holds every pull request as
-  `merge state <state>`. `CLEAN` alone is not enough: name-ranking#16 and #17
-  read `CLEAN` that day with no check run on them, since its ruleset requires no
-  checks and its only workflow runs on pushes to `main`. The gate holds a pull
-  request there as `checks none`, also with the land topic, until the owner adds
-  a required check.
+  conflict in either. A conflict did not make a review run due then, so no run
+  resolved it. That evening, at the owner's request, `main` was merged into both
+  branches with one shared `tests/` sentence that names no test, so they also
+  merge with each other, and a conflict now makes a review run due. The plan of
+  jakob1379.github.io#48 and the body of #55 also ask the owner to switch the
+  Pages source to GitHub Actions, which is not needed: the Pages API already
+  reads `build_type: workflow`. On 2026-11-28, before #3 merged, the owner
+  tested the land gate live in `backlog-agent-land-test`: #2, #4 and #6 there
+  carry verdicts written by hand, with no review run, and were merged, and #7
+  reverted #6. Still unverified: whether the token can resolve a review thread,
+  how the auto mode classifier treats the `land` command (it has refused a
+  child's immediate merge), and whether `mergeStateStatus` reads `CLEAN` on each
+  of the owner's rulesets. It does on nix-config's, which requires two checks
+  and an up-to-date branch: #193 and #194 both read `CLEAN` with the App's token
+  on 2026-12-24. Both read `BEHIND` a day later, once `main` had moved. So in a
+  repo that requires an up-to-date branch, any commit to the default branch
+  during the 24-hour delay holds the pull request as `merge state behind` until
+  someone updates its branch, and the new head then needs a new verdict.
+  Canvas-Code-Correction's ruleset requires two checks and no up-to-date branch,
+  and #259 and #260 read `CLEAN` there on 2026-12-26, as opigen#47 and #48 did,
+  and as bank-focus#29 and jakob1379.github.io#54 did that evening, whose
+  rulesets also require checks and no up-to-date branch. find-with-ar#13, #14
+  and #15 read `UNSTABLE` that day: their required check is green, but the
+  `connected` job, which is not required, has failing tests and runs into its
+  30-minute limit, as it does on `main` (find-with-ar#11). Until that job passes
+  or is gone, the gate holds each pull request there as `merge state unstable`,
+  and no review run there can end `land`: `CHILD.md` sets no-land
+  `build_or_ci_risk` for a job still red on the head. In a repo where it never
+  reads `CLEAN`, the gate holds every pull request as `merge state <state>`.
+  `CLEAN` alone is not enough: name-ranking#16 and #17 read `CLEAN` that day
+  with no check run on them, since its ruleset requires no checks and its only
+  workflow runs on pushes to `main`. The gate holds a pull request there as
+  `checks none`, also with the land topic, until the owner adds a required
+  check.

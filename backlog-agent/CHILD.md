@@ -502,18 +502,18 @@ as the read of this file.
    it, filter `homeConfigurations."jsg@amd".config.home.packages` by name with
    `nix build --impure --expr`, as for a vicinae extension above. `shellcheck`
    and `shfmt` aren't on PATH but are in the store and run in the sandbox
-   (`ls -d /nix/store/*shellcheck-0.11.0-bin/bin/shellcheck`). Every PR that
-   adds a test there edits the same `tests/` line in `README.md`, so #193 and
-   #194 conflict with `main` since #197 merged: name such a conflict in the PR
-   body (#197). To test a script there against real Docker without the owner's
-   daemon, run it in a `pkgs.testers.runNixOSTest` VM with
-   `virtualisation.docker.enable`, from a scratch `.nix` file built with
-   `nix build --impure --no-link -L -f <file>` and the sandbox off. While it
-   exists, `/tmp/claude-1000/nix-config-197-review-run/vm.nix` is a working
-   example with a stand-in `alpine` image: point its `getFlake` at your own
-   clone, since the one it names is deleted. Its test took 32 s once built. Give
-   Docker volumes names of at least two characters (#197). For a noctalia issue
-   there, the log is `~/.cache/noctalia/noctalia.log`, not the journal, and
+   (`ls -d /nix/store/*shellcheck-0.11.0-bin/bin/shellcheck`). When you add a
+   test there, don't name it in the `tests/` line of `README.md`: every PR that
+   did conflicted with the next (#193, #194 and #197). To test a script there
+   against real Docker without the owner's daemon, run it in a
+   `pkgs.testers.runNixOSTest` VM with `virtualisation.docker.enable`, from a
+   scratch `.nix` file built with `nix build --impure --no-link -L -f <file>`
+   and the sandbox off. While it exists,
+   `/tmp/claude-1000/nix-config-197-review-run/vm.nix` is a working example with
+   a stand-in `alpine` image: point its `getFlake` at your own clone, since the
+   one it names is deleted. Its test took 32 s once built. Give Docker volumes
+   names of at least two characters (#197). For a noctalia issue there, the log
+   is `~/.cache/noctalia/noctalia.log`, not the journal, and
    `~/.local/state/noctalia/settings.toml` overrides what Nix sets:
    `noctalia config export merged` prints the result. `noctalia config validate`
    never reports a bar widget name that doesn't exist; only the log does, as
@@ -582,6 +582,26 @@ other Dependabot PR when you add nothing to it (bank-focus#16).
   unreviewed as soon as your push turns the checks green
   (Canvas-Code-Correction#219 merged 84 s after the child's push). If it isn't
   null, run `gh pr merge <n> --disable-auto` first, then push.
+
+**Merge in any order.** The agent's PRs in one repo must merge in any order.
+Before you open a PR, and again before the last push to one, run `git fetch`,
+list the agent's other open PRs in the repo with
+`gh pr list --repo <repo> --author app/jgalabs-backlog-agent --json number,headRefName`,
+and run `git merge-tree --write-tree HEAD origin/<its branch>` for each. On a
+conflict, change your own branch until it exits 0:
+
+- Both add an entry at the same place in a list or file: put yours at another
+  place.
+- Both edit a sentence or a hand-kept list that names every item: leave it alone
+  when it stays true without your item. Otherwise replace it with one that names
+  none, using the exact text of the other branch when that branch already did
+  so. Git merges two identical edits without a conflict.
+- Both must change the same code: leave the conflict, and name it and the other
+  PR in the PR body. The next review run after one of them merges brings the
+  default branch into the other.
+
+Never open a PR on another PR's branch: the land gate and a review run only
+accept the default branch as the base.
 
 Post every PR comment as its own command,
 `gh pr comment <n> --body-file <file>`, from a file you wrote with the Write
@@ -980,6 +1000,18 @@ answered and the fixes still pushed.
    (`gh repo view <repo> --json defaultBranchRef`), the verdict is no-land
    `unclear_intent`: the land gate only merges onto the default branch, so a
    review against another base clears nothing.
+
+   Then bring in the default branch when the PR conflicts with it: run
+   `git fetch origin` (with the two `-c` flags a push needs) and
+   `git merge-tree --write-tree HEAD origin/<base>`. Exit 0 means no conflict:
+   leave the branch as it is. On a conflict, run `git merge origin/<base>`,
+   never a rebase, since a rebase needs a force push. Keep what both sides do,
+   run the checks of both sides on the result, and commit. When the two sides
+   want different behaviour, abort the merge: the verdict is no-land
+   `unclear_intent`, and the report's Why names both sides. When the conflict is
+   in a list or a sentence that every PR edits, follow **Merge in any order**
+   under **Lanes**, so the next PR does not conflict on it again.
+
 2. **Trust.** Read the PR's feedback only through this filter, with `repo` split
    into `<owner>` and `<name>`, so nothing else reaches you:
 
@@ -1148,7 +1180,8 @@ answered and the fixes still pushed.
      `git merge-tree --write-tree HEAD origin/<its branch>` for each of them,
      and name a conflict in the report. Don't rely on what the build run said:
      #258 merged cleanly with #257 when it was opened, and stopped doing so when
-     #257's review run pushed its fixes.
+     #257's review run pushed its fixes. When they conflict, follow **Merge in
+     any order** under **Lanes**.
    - Three hours after the time you noted, start no further fix round: the
      review has then not converged.
 6. **Push.** Commit the fixes and push them, never with force. If the push is

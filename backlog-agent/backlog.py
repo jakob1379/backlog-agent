@@ -1146,6 +1146,7 @@ def review_due(p: dict, entry: dict | None) -> bool:
         or entry.get("head") != p["head"]
         or later(review.get("feedback_at"), started)
         or (review.get("checks") == "red" and later(review.get("pushed_at"), started))
+        or p.get("merge_state") == "DIRTY"
     ) and (
         entry["attempts"] < REVIEW_ROUNDS
         or later(review.get("owner_feedback_at"), entry["finished"])
@@ -1179,7 +1180,10 @@ def review_tasks(
                 or p["base"] != r.get("default_branch")
                 or not in_review.issuperset(refs)
                 or owner_hold(p)
-                or review.get("checks", "pending") == "pending"
+                or (
+                    review.get("checks", "pending") == "pending"
+                    and p.get("merge_state") != "DIRTY"
+                )
                 or any(
                     tasks.get(f"{ref}:{kind}", {}).get("status")
                     in ("running", "failed")
