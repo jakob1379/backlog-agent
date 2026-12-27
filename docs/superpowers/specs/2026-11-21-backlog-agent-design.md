@@ -739,12 +739,16 @@ whether work is moving.
   issue named only in the title does not count: on 2026-12-23
   Copenhell-tunes#14, by an outside contributor and titled `(Fixes #10)`, got
   JGA-613 beside #10's own card, JGA-322, which still waits in Needs approval.
-  `plan` also creates a card, with `kind: dependency`, for dependency work that
-  ended blocked (Needs info) or in the review lane (In Review). A pull request
-  that dependency work opened gets only that card, since `plan` skips one named
-  in the note of a task that ended done or blocked. While the task still runs
-  there is no note yet, so a run that plans then makes a `kind: pr` card too,
-  and nothing drops it as a duplicate: on 2026-12-22 my-job-search#9 got JGA-571
+  The other way round, Canvas-Code-Correction#261, opened by an outside
+  contributor on 2026-12-27, does close an issue, the finding #246, so it got no
+  card. #246's card, JGA-339, waits in Needs approval with the agent's own plan,
+  so nothing on the board shows that a pull request for it is open. `plan` also
+  creates a card, with `kind: dependency`, for dependency work that ended
+  blocked (Needs info) or in the review lane (In Review). A pull request that
+  dependency work opened gets only that card, since `plan` skips one named in
+  the note of a task that ended done or blocked. While the task still runs there
+  is no note yet, so a run that plans then makes a `kind: pr` card too, and
+  nothing drops it as a duplicate: on 2026-12-22 my-job-search#9 got JGA-571
   that way and then JGA-579. When `plan` blocks a done task, because its PR is
   still red after 2h or its item still open after 48h, it adds its own line
   below the child's note (since f8440a4), so the pull request's URL stays and
