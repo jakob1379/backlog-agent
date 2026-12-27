@@ -1209,8 +1209,8 @@ whether work is moving.
   check that ran, since the repo has no CI and no ruleset. The owner merged it
   six and a half hours after the verdict, at the head it names. The copy of the
   skill the children read has had the new commands since the owner's switch half
-  an hour later. nix-config's default branch still pins the old commit; the
-  owner's nix-config#198, still open, updates it. jakob1379.github.io#54 got the
+  an hour later. nix-config's default branch has pinned that commit since the
+  owner merged nix-config#198 on 2026-12-27. jakob1379.github.io#54 got the
   twelfth review run an hour after #8's, and the verdict was `land` with
   `clean`, the first land any review run has given. It took 8 minutes, there was
   no feedback to answer, and it converged after one round with no finding and no
@@ -1233,19 +1233,28 @@ whether work is moving.
   mention. The zip still advised a lean of 10° and gave a break load at 20°, so
   the run rebuilt it. The verdict comment asks the owner to approve that, a
   clearer wording of the 6° limit and extra checks in the test. #5 reads `CLEAN`
-  with no check that ran, since the repo has no CI. So the owner has merged
-  eight of the fourteen reviewed pull requests, each after a no-land. The other
-  six, nix-config#193, #194 and #197, bank-focus#29, jakob1379.github.io#54 and
-  my-3d-prints#5, are all the open agent pull requests on 2026-12-27, and each
-  waits for the owner. On 2026-11-28, before #3 merged, the owner tested the
-  land gate live in `backlog-agent-land-test`: #2, #4 and #6 there carry
-  verdicts written by hand, with no review run, and were merged, and #7 reverted
-  #6. Still unverified: whether the token can resolve a review thread, how the
-  auto mode classifier treats the `land` command (it has refused a child's
-  immediate merge), and whether `mergeStateStatus` reads `CLEAN` on each of the
-  owner's rulesets. It does on nix-config's, which requires two checks and an
-  up-to-date branch: #193 and #194 both read `CLEAN` with the App's token on
-  2026-12-24. Both read `BEHIND` a day later, once `main` had moved. So in a
+  with no check that ran, since the repo has no CI. On 2026-12-27 the owner
+  merged #54 at 11:17 UTC, and bank-focus#29 and my-3d-prints#5 at 11:53, all
+  three at the heads their verdicts name. So the owner has merged eleven of the
+  fourteen reviewed pull requests, ten after a no-land and #54 after the one
+  `land`. The other three, nix-config#193, #194 and #197, still wait for the
+  owner and read `BEHIND`. Within a minute of merging #54 the owner approved the
+  plans of bank-focus#24 and jakob1379.github.io#48, both findings with plans
+  the agent posted itself. The 11:28 UTC run's two build runs opened
+  bank-focus#30 and jakob1379.github.io#55 from them, in 25 minutes together,
+  with nothing outside the plans. Both read `CLEAN` and have no verdict yet. #55
+  changes `pyproject.toml`, so the gate would hold it like #54 even with the
+  land topic. The plan of jakob1379.github.io#48 also asks the owner to switch
+  the Pages source to GitHub Actions, which is not needed: the Pages API already
+  reads `build_type: workflow`. On 2026-11-28, before #3 merged, the owner
+  tested the land gate live in `backlog-agent-land-test`: #2, #4 and #6 there
+  carry verdicts written by hand, with no review run, and were merged, and #7
+  reverted #6. Still unverified: whether the token can resolve a review thread,
+  how the auto mode classifier treats the `land` command (it has refused a
+  child's immediate merge), and whether `mergeStateStatus` reads `CLEAN` on each
+  of the owner's rulesets. It does on nix-config's, which requires two checks
+  and an up-to-date branch: #193 and #194 both read `CLEAN` with the App's token
+  on 2026-12-24. Both read `BEHIND` a day later, once `main` had moved. So in a
   repo that requires an up-to-date branch, any commit to the default branch
   during the 24-hour delay holds the pull request as `merge state behind` until
   someone updates its branch, and the new head then needs a new verdict.
