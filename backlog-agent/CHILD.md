@@ -13,10 +13,11 @@ and the vocabulary in
 `/home/jsg/Documents/jsg/backlog-agent/backlog-agent/GLOSSARY.md`.
 
 Read this whole file with the Read tool before you do anything else. It is about
-95 KB, more than one Read call returns: a page that ends in a `PARTIAL view`
-notice is not the end, so call Read again with the `offset` the notice names
-until no notice comes. The guardrails and the `RESULT:` format are on the last
-page. The output of `cat` is cut off (opigen#32).
+96 KB, close to the most one Read call returns: some runs got it whole, others
+only a first page. A page that ends in a `PARTIAL view` notice is not the end,
+so call Read again with the `offset` the notice names until no notice comes. The
+guardrails and the `RESULT:` format are on the last page. The output of `cat` is
+cut off (opigen#32).
 
 For a `triage`, `build` or `review` task, your very first read of the issue, and
 of a PR's feedback, already goes through the filter in the task's section. Three
