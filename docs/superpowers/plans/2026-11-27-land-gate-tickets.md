@@ -11,7 +11,10 @@ T6 is `2cdf15d`. Later commits there fixed what reviews found. The first eleven
 review runs, on nix-config#193 and #194 on 2026-12-24, on
 Canvas-Code-Correction#256, #257 and #258 on 2026-12-25, on its #259 and #260,
 find-with-ar#13 and #15 and bank-focus#29 on 2026-12-26, and on
-converge-review#8 on 2026-12-27, all ended no-land. Nothing has landed.
+converge-review#8 on 2026-12-27, all ended no-land. The twelfth, on
+jakob1379.github.io#54 on 2026-12-27, gave the first `land`, but the gate holds
+that pull request because it changes `pyproject.toml`, a protected path. Nothing
+has landed.
 
 ## Task graph
 

@@ -1192,7 +1192,14 @@ whether work is moving.
   tells the owner that merging approves the sentence. #8 reads `CLEAN` with no
   check that ran, since the repo has no CI and no ruleset. The children's copy
   of the skill still has the old commands until nix-config updates that flake
-  input, so `CHILD.md` names `--no-ext-diff` itself. jakob1379.github.io#54,
+  input, so `CHILD.md` names `--no-ext-diff` itself. jakob1379.github.io#54 got
+  the twelfth review run an hour later, and the verdict was `land` with `clean`,
+  the first land any review run has given. It took 8 minutes, there was no
+  feedback to answer, and it converged after one round with no finding and no
+  fix. The patch is one bug fix with a test that fails without it, plus one line
+  of documentation. It still does not land: it changes `pyproject.toml`, so the
+  gate holds it as `protected path pyproject.toml` (rule 14), and would with the
+  land topic too, which the repo does not have. So the owner merges it.
   nix-config#197 and my-3d-prints#5 still have no verdict. On 2026-11-28, before
   #3 merged, the owner tested the land gate live in `backlog-agent-land-test`:
   #2, #4 and #6 there carry verdicts written by hand, with no review run, and
