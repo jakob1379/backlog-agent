@@ -1278,34 +1278,43 @@ whether work is moving.
   verdict reviewer found nothing outside the diagnosis. The run corrected one
   line of the PR body, on the message yazi shows while its flavor is missing.
   The owner merges it, then deletes the three `theme.templates` lines from
-  noctalia's `settings.toml` on amd. #194 still waits for its second review run.
-  The plan of jakob1379.github.io#48 and the body of #55 also ask the owner to
-  switch the Pages source to GitHub Actions, which is not needed: the Pages API
-  already reads `build_type: workflow`. On 2026-11-28, before #3 merged, the
-  owner tested the land gate live in `backlog-agent-land-test`: #2, #4 and #6
-  there carry verdicts written by hand, with no review run, and were merged, and
-  #7 reverted #6. Still unverified: whether the token can resolve a review
-  thread, how the auto mode classifier treats the `land` command (it has refused
-  a child's immediate merge), and whether `mergeStateStatus` reads `CLEAN` on
-  each of the owner's rulesets. It does on nix-config's, which requires two
-  checks and an up-to-date branch: #193 and #194 both read `CLEAN` with the
-  App's token on 2026-12-24. Both read `BEHIND` a day later, once `main` had
-  moved. So in a repo that requires an up-to-date branch, any commit to the
-  default branch during the 24-hour delay holds the pull request as
-  `merge state behind` until someone updates its branch, and the new head then
-  needs a new verdict. Canvas-Code-Correction's ruleset requires two checks and
-  no up-to-date branch, and #259 and #260 read `CLEAN` there on 2026-12-26, as
-  opigen#47 and #48 did, and as bank-focus#29 and jakob1379.github.io#54 did
-  that evening, whose rulesets also require checks and no up-to-date branch.
-  find-with-ar#13, #14 and #15 read `UNSTABLE` that day: their required check is
-  green, but the `connected` job, which is not required, has failing tests and
-  runs into its 30-minute limit, as it does on `main` (find-with-ar#11). Until
-  that job passes or is gone, the gate holds each pull request there as
-  `merge state unstable`, and no review run there can end `land`: `CHILD.md`
-  sets no-land `build_or_ci_risk` for a job still red on the head. In a repo
-  where it never reads `CLEAN`, the gate holds every pull request as
-  `merge state <state>`. `CLEAN` alone is not enough: name-ranking#16 and #17
-  read `CLEAN` that day with no check run on them, since its ruleset requires no
-  checks and its only workflow runs on pushes to `main`. The gate holds a pull
-  request there as `checks none`, also with the land topic, until the owner adds
-  a required check.
+  noctalia's `settings.toml` on amd. The 23:28 UTC run gave #194 its second, the
+  eighteenth review run. It took 10 minutes, there was no feedback to answer,
+  and it converged after one full review with no fix round and nothing pushed.
+  The verdict was no-land `insufficient_tests` again, a shadow verdict too, for
+  the same reason as in round one: no test fails without the removal of
+  `wallpaper.directory`. The report says a test for it would only change the
+  reason to `not_trivial`, because the pull request holds three separate
+  changes, and that another review of the same change would most likely end the
+  same way. No reviewer found a fault in the changes, so the owner decides on
+  merging it. Both pull requests read `CLEAN` after the run. The plan of
+  jakob1379.github.io#48 and the body of #55 also ask the owner to switch the
+  Pages source to GitHub Actions, which is not needed: the Pages API already
+  reads `build_type: workflow`. On 2026-11-28, before #3 merged, the owner
+  tested the land gate live in `backlog-agent-land-test`: #2, #4 and #6 there
+  carry verdicts written by hand, with no review run, and were merged, and #7
+  reverted #6. Still unverified: whether the token can resolve a review thread,
+  how the auto mode classifier treats the `land` command (it has refused a
+  child's immediate merge), and whether `mergeStateStatus` reads `CLEAN` on each
+  of the owner's rulesets. It does on nix-config's, which requires two checks
+  and an up-to-date branch: #193 and #194 both read `CLEAN` with the App's token
+  on 2026-12-24. Both read `BEHIND` a day later, once `main` had moved. So in a
+  repo that requires an up-to-date branch, any commit to the default branch
+  during the 24-hour delay holds the pull request as `merge state behind` until
+  someone updates its branch, and the new head then needs a new verdict.
+  Canvas-Code-Correction's ruleset requires two checks and no up-to-date branch,
+  and #259 and #260 read `CLEAN` there on 2026-12-26, as opigen#47 and #48 did,
+  and as bank-focus#29 and jakob1379.github.io#54 did that evening, whose
+  rulesets also require checks and no up-to-date branch. find-with-ar#13, #14
+  and #15 read `UNSTABLE` that day: their required check is green, but the
+  `connected` job, which is not required, has failing tests and runs into its
+  30-minute limit, as it does on `main` (find-with-ar#11). Until that job passes
+  or is gone, the gate holds each pull request there as `merge state unstable`,
+  and no review run there can end `land`: `CHILD.md` sets no-land
+  `build_or_ci_risk` for a job still red on the head. In a repo where it never
+  reads `CLEAN`, the gate holds every pull request as `merge state <state>`.
+  `CLEAN` alone is not enough: name-ranking#16 and #17 read `CLEAN` that day
+  with no check run on them, since its ruleset requires no checks and its only
+  workflow runs on pushes to `main`. The gate holds a pull request there as
+  `checks none`, also with the land topic, until the owner adds a required
+  check.
