@@ -90,7 +90,8 @@ whether work is moving.
     one pull request per repo, all linked from the issue, so that each repo's
     checks and review stay separate.
 19. As the owner, I want a card to reach Done only when all of its pull requests
-    have merged, so that half-finished work doesn't look finished.
+    have merged, or when its issue is closed and no open pull request links it,
+    so that half-finished work doesn't look finished.
 20. As the owner, I want every pull request from a build run labelled for review
     and assigned to me, and merged without me only when the land gate clears it,
     so that no agent-written source change is merged outside rules I can read in
@@ -340,6 +341,11 @@ whether work is moving.
   | Approved       | In Progress    | agent               | a build run starts                                      |
   | Needs info     | Needs triage   | agent               | the owner commented after the agent's last comment      |
   | In Review      | Done           | sync or agent       | every linked pull request merged, whoever merged it     |
+  | any open       | Done           | agent               | its issue is closed and no open pull request links it   |
+
+  The agent leaves a card whose issue looks closed alone while a run works on
+  it, when the card is newer than the issue list, and when that list or the
+  repo's list of open pull requests is cut short.
 
   A move to Approved by anyone but the owner is undone back to Needs approval. A
   card that arrives in Approved any other way is ignored. A review run and a
@@ -401,8 +407,16 @@ whether work is moving.
   `RESULT: <outcome> — <note>`. The outcome is one of `fix-pending`,
   `needs-approval`, `needs-repro`, `unable-to-fix` or `not-actionable`, and the
   note names every pull request URL. Plans, questions and diagnoses go on the
-  GitHub issue as comments. A build child takes the agent's last plan comment as
-  its spec, opens one pull request per in-scope repo it changes, labels each
+  GitHub issue as comments. A triage, build, review or dependency `pr` child
+  also writes a report file before its result line, except a review run that
+  fails before it reads the pull request, which keeps the previous report and
+  its `**Feedback read to:**` line. `finish` shows the report in the thread's
+  status comment
+  ([status comments design](2026-11-28-status-comments-design.md)): one comment
+  per issue or pull request, edited in place when a run starts and ends, showing
+  the scrubber's state, the owner's next move, the card's progress, the latest
+  report and the run history. A build child takes the agent's last plan comment
+  as its spec, opens one pull request per in-scope repo it changes, labels each
   `needs-review`, assigns the owner, and links each one from the issue. A child
   never merges a pull request from a triage or build run and never turns on
   auto-merge for it: only the land gate merges one without the owner. A review
@@ -493,9 +507,11 @@ whether work is moving.
     part of the change fits a safe class, no-land when unsure. The safe classes
     are narrow, so bug fixes with a failing test, refactors, tests and docs are
     what lands, and most feature work still waits for the owner. The child posts
-    one verdict comment. That comment and any label only show the verdict: the
-    gate reads the ledger, since anything with write access could forge a
-    comment or a label.
+    no verdict comment: it writes the verdict as its report, and `finish` shows
+    it in the pull request's status comment, whose `**Feedback read to:**` line
+    the next review run counts its answered feedback from. That comment and any
+    label only show the verdict: the gate reads the ledger, since anything with
+    write access could forge a comment or a label.
   - **Entry.** The review entry lives exactly as long as its pull request is
     open. Its finished status is `land`, `no-land` or `failed`. `finish` refuses
     an entry that is not running and stores `head`: the first 40-hex commit id
