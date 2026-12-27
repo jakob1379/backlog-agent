@@ -503,17 +503,17 @@ as the read of this file.
    `nix build --impure --expr`, as for a vicinae extension above. `shellcheck`
    and `shfmt` aren't on PATH but are in the store and run in the sandbox
    (`ls -d /nix/store/*shellcheck-0.11.0-bin/bin/shellcheck`). Every PR that
-   adds a test there edits the same `tests/` line in `README.md`, so #193, #194
-   and #197 conflict on it: name the conflict in the PR body (#197). To test a
-   script there against real Docker without the owner's daemon, run it in a
-   `pkgs.testers.runNixOSTest` VM with `virtualisation.docker.enable`, from a
-   scratch `.nix` file built with `nix build --impure --no-link -L -f <file>`
-   and the sandbox off. While it exists,
-   `/tmp/claude-1000/nix-config-197-review-run/vm.nix` is a working example with
-   a stand-in `alpine` image: point its `getFlake` at your own clone, since the
-   one it names is deleted. Its test took 32 s once built. Give Docker volumes
-   names of at least two characters (#197). For a noctalia issue there, the log
-   is `~/.cache/noctalia/noctalia.log`, not the journal, and
+   adds a test there edits the same `tests/` line in `README.md`, so #193 and
+   #194 conflict with `main` since #197 merged: name such a conflict in the PR
+   body (#197). To test a script there against real Docker without the owner's
+   daemon, run it in a `pkgs.testers.runNixOSTest` VM with
+   `virtualisation.docker.enable`, from a scratch `.nix` file built with
+   `nix build --impure --no-link -L -f <file>` and the sandbox off. While it
+   exists, `/tmp/claude-1000/nix-config-197-review-run/vm.nix` is a working
+   example with a stand-in `alpine` image: point its `getFlake` at your own
+   clone, since the one it names is deleted. Its test took 32 s once built. Give
+   Docker volumes names of at least two characters (#197). For a noctalia issue
+   there, the log is `~/.cache/noctalia/noctalia.log`, not the journal, and
    `~/.local/state/noctalia/settings.toml` overrides what Nix sets:
    `noctalia config export merged` prints the result. `noctalia config validate`
    never reports a bar widget name that doesn't exist; only the log does, as

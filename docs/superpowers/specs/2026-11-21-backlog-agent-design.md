@@ -1240,54 +1240,61 @@ whether work is moving.
   merged #54 at 11:17 UTC, and bank-focus#29 and my-3d-prints#5 at 11:53, all
   three at the heads their verdicts name. So the owner has merged eleven of the
   first fourteen reviewed pull requests, ten after a no-land and #54 after the
-  first `land`. The other three, nix-config#193, #194 and #197, still wait for
-  the owner and read `BEHIND`. Within a minute of merging #54 the owner approved
-  the plans of bank-focus#24 and jakob1379.github.io#48, both findings with
-  plans the agent posted itself. The 11:28 UTC run's two build runs opened
-  bank-focus#30 and jakob1379.github.io#55 from them, in 25 minutes together,
-  with nothing outside the plans. Both read `CLEAN`, and the 12:28 UTC run moved
-  their cards to In Review. The next run gave bank-focus#30, the older push of
-  the two, the fifteenth review run. It took 13 minutes, there was no feedback
-  to answer, and it converged after one round with no fix. The verdict was
-  `land` with `clean`, the second land, and a shadow verdict too. Unlike #54,
-  #30 passes every rule before the land topic: on that run's snapshot
-  `land_block` holds it as `shadow` (rule 16), and with the topic only the
-  24-hour delay would be left. The next plan listed it in `greenlit` as
-  `shadow`. That run gave jakob1379.github.io#55 the sixteenth review run. It
-  took 6 minutes, there was no feedback to answer, and it converged after one
-  round with no finding. The verdict was no-land `insufficient_tests`, a shadow
-  verdict too: the patch fixes a bug by deleting a command, and the approved
-  plan says to add no test. The report says a test would not make it land,
-  because removing a working command is `not_trivial`. It also changes
-  `pyproject.toml`, so the gate would hold it like #54 even with a `land` and
-  the land topic. So the owner merges it. The plan of jakob1379.github.io#48 and
-  the body of #55 also ask the owner to switch the Pages source to GitHub
-  Actions, which is not needed: the Pages API already reads
-  `build_type: workflow`. On 2026-11-28, before #3 merged, the owner tested the
-  land gate live in `backlog-agent-land-test`: #2, #4 and #6 there carry
-  verdicts written by hand, with no review run, and were merged, and #7 reverted
-  #6. Still unverified: whether the token can resolve a review thread, how the
-  auto mode classifier treats the `land` command (it has refused a child's
-  immediate merge), and whether `mergeStateStatus` reads `CLEAN` on each of the
-  owner's rulesets. It does on nix-config's, which requires two checks and an
-  up-to-date branch: #193 and #194 both read `CLEAN` with the App's token on
-  2026-12-24. Both read `BEHIND` a day later, once `main` had moved. So in a
-  repo that requires an up-to-date branch, any commit to the default branch
-  during the 24-hour delay holds the pull request as `merge state behind` until
-  someone updates its branch, and the new head then needs a new verdict.
-  Canvas-Code-Correction's ruleset requires two checks and no up-to-date branch,
-  and #259 and #260 read `CLEAN` there on 2026-12-26, as opigen#47 and #48 did,
-  and as bank-focus#29 and jakob1379.github.io#54 did that evening, whose
-  rulesets also require checks and no up-to-date branch. find-with-ar#13, #14
-  and #15 read `UNSTABLE` that day: their required check is green, but the
-  `connected` job, which is not required, has failing tests and runs into its
-  30-minute limit, as it does on `main` (find-with-ar#11). Until that job passes
-  or is gone, the gate holds each pull request there as `merge state unstable`,
-  and no review run there can end `land`: `CHILD.md` sets no-land
-  `build_or_ci_risk` for a job still red on the head. In a repo where it never
-  reads `CLEAN`, the gate holds every pull request as `merge state <state>`.
-  `CLEAN` alone is not enough: name-ranking#16 and #17 read `CLEAN` that day
-  with no check run on them, since its ruleset requires no checks and its only
-  workflow runs on pushes to `main`. The gate holds a pull request there as
-  `checks none`, also with the land topic, until the owner adds a required
-  check.
+  first `land`. The other three, nix-config#193, #194 and #197, read `BEHIND`
+  then. Within a minute of merging #54 the owner approved the plans of
+  bank-focus#24 and jakob1379.github.io#48, both findings with plans the agent
+  posted itself. The 11:28 UTC run's two build runs opened bank-focus#30 and
+  jakob1379.github.io#55 from them, in 25 minutes together, with nothing outside
+  the plans. Both read `CLEAN`, and the 12:28 UTC run moved their cards to In
+  Review. The next run gave bank-focus#30, the older push of the two, the
+  fifteenth review run. It took 13 minutes, there was no feedback to answer, and
+  it converged after one round with no fix. The verdict was `land` with `clean`,
+  the second land, and a shadow verdict too. Unlike #54, #30 passes every rule
+  before the land topic: on that run's snapshot `land_block` holds it as
+  `shadow` (rule 16), and with the topic only the 24-hour delay would be left.
+  The next plan listed it in `greenlit` as `shadow`. That run gave
+  jakob1379.github.io#55 the sixteenth review run. It took 6 minutes, there was
+  no feedback to answer, and it converged after one round with no finding. The
+  verdict was no-land `insufficient_tests`, a shadow verdict too: the patch
+  fixes a bug by deleting a command, and the approved plan says to add no test.
+  The report says a test would not make it land, because removing a working
+  command is `not_trivial`. It also changes `pyproject.toml`, so the gate would
+  hold it like #54 even with a `land` and the land topic. So the owner merges
+  it. That afternoon the owner merged bank-focus#30 at 14:41 UTC and #55 at
+  17:47, both at the heads their verdicts name, and nix-config#197 at 14:49,
+  eight minutes after merging `main` into its branch. So the owner has merged
+  fourteen of the sixteen reviewed pull requests, twelve after a no-land and two
+  after a `land`. The other two, nix-config#193 and #194, have read `DIRTY`
+  since #197 merged: all three edit the `tests/` lines of `README.md`, the only
+  conflict in either. A conflict does not make a review run due, so no run
+  resolves it. They wait until the owner does, and the new head is then due a
+  review run. The plan of jakob1379.github.io#48 and the body of #55 also ask
+  the owner to switch the Pages source to GitHub Actions, which is not needed:
+  the Pages API already reads `build_type: workflow`. On 2026-11-28, before #3
+  merged, the owner tested the land gate live in `backlog-agent-land-test`: #2,
+  #4 and #6 there carry verdicts written by hand, with no review run, and were
+  merged, and #7 reverted #6. Still unverified: whether the token can resolve a
+  review thread, how the auto mode classifier treats the `land` command (it has
+  refused a child's immediate merge), and whether `mergeStateStatus` reads
+  `CLEAN` on each of the owner's rulesets. It does on nix-config's, which
+  requires two checks and an up-to-date branch: #193 and #194 both read `CLEAN`
+  with the App's token on 2026-12-24. Both read `BEHIND` a day later, once
+  `main` had moved. So in a repo that requires an up-to-date branch, any commit
+  to the default branch during the 24-hour delay holds the pull request as
+  `merge state behind` until someone updates its branch, and the new head then
+  needs a new verdict. Canvas-Code-Correction's ruleset requires two checks and
+  no up-to-date branch, and #259 and #260 read `CLEAN` there on 2026-12-26, as
+  opigen#47 and #48 did, and as bank-focus#29 and jakob1379.github.io#54 did
+  that evening, whose rulesets also require checks and no up-to-date branch.
+  find-with-ar#13, #14 and #15 read `UNSTABLE` that day: their required check is
+  green, but the `connected` job, which is not required, has failing tests and
+  runs into its 30-minute limit, as it does on `main` (find-with-ar#11). Until
+  that job passes or is gone, the gate holds each pull request there as
+  `merge state unstable`, and no review run there can end `land`: `CHILD.md`
+  sets no-land `build_or_ci_risk` for a job still red on the head. In a repo
+  where it never reads `CLEAN`, the gate holds every pull request as
+  `merge state <state>`. `CLEAN` alone is not enough: name-ranking#16 and #17
+  read `CLEAN` that day with no check run on them, since its ruleset requires no
+  checks and its only workflow runs on pushes to `main`. The gate holds a pull
+  request there as `checks none`, also with the land topic, until the owner adds
+  a required check.
