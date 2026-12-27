@@ -13,7 +13,7 @@ and the vocabulary in
 `/home/jsg/Documents/jsg/backlog-agent/backlog-agent/GLOSSARY.md`.
 
 Read this whole file with the Read tool before you do anything else. It is about
-97 KB, close to the most one Read call returns: some runs got it whole, others
+98 KB, close to the most one Read call returns: some runs got it whole, others
 only a first page. A page that ends in a `PARTIAL view` notice is not the end,
 so call Read again with the `offset` the notice names until no notice comes. The
 guardrails and the `RESULT:` format are on the last page. The output of `cat` is
@@ -429,26 +429,36 @@ as the read of this file.
    restic's temporary files are already unlinked. PID 1 behaviour and a tmpfs
    with a size limit can't be reproduced, since the sandbox refuses `unshare`
    and `bwrap`; `RLIMIT_FSIZE` on the child process is the closest stand-in for
-   a full disk (#31, #33). my-3d-prints has no CI, tests or ADRs, and its flake
-   only brings OrcaSlicer, so run the TRX hook's Python in the sandbox from a
-   `uv venv --python 3.13` with `active/trx_hook/requirements.txt`. It needs
-   `LD_LIBRARY_PATH` as for greenlet above, and `PYPARDISO_MKL_RT` set to the
-   venv's `lib/libmkl_rt.so*` for the solver. While they exist,
+   a full disk (#31, #33). my-3d-prints has no CI or ADRs, and no tests on
+   `main`, and its flake only brings OrcaSlicer, so run the TRX hook's Python in
+   the sandbox from a `uv venv --python 3.13` with
+   `active/trx_hook/requirements.txt`. It needs `LD_LIBRARY_PATH` as for
+   greenlet above, and `PYPARDISO_MKL_RT` set to the venv's `lib/libmkl_rt.so*`
+   for the solver. While they exist,
    `/tmp/claude-1000/my-3d-prints-3-fea/run.sh <script>` runs a script with both
    set, in the venv `/tmp/claude-1000/my-3d-prints-2-venv` (it has no cadquery
    or matplotlib). Set `PYTHONDONTWRITEBYTECODE=1` too, because the repo doesn't
    ignore `__pycache__`. Its first test, `active/trx_hook/test_fea.py`, comes
    with #5, which edits the same `fea.py` and `load_cases()` as the plans on #2
    and #3: add to that file once it is on `main`, and expect a rebase while it
-   isn't (#4). `fea.run(3.0)`, a coarse mesh, takes about 30 s, so test changes
-   to `fea.py` with that. `fea.load_cases()` takes 30 to 35 minutes and over 4
-   GB of memory on this 14 GB machine: run it in the background, and never two
-   at once (#2, #3). On nix-config, `vm-test.yml` builds only the flake checks
-   it names, so a check you add doesn't run in CI unless you name it there:
-   build it locally and say so in the PR (#193). Its `flake-graph` check is
-   stale on `main` (a CI warning on e61eccf), and `nix fmt` always fails on
-   codespell in `render_report.py`: neither comes from your change. To run its
-   linters without rewriting files, build
+   isn't (#4). That test reads the committed layout of `fea_load_cases.json`: a
+   `cases` list with `side_deg` at the top level of each case. `load_cases()`
+   still writes a bare list, so the build of #2 has to keep that test working
+   (#5). `active/trx_hook/trx_hook.zip` is a tracked copy of that whole folder,
+   and nothing rebuilds it: rebuild it in every PR that changes a file there,
+   and name it in the PR body, since the plans on #2 and #3 don't mention it.
+   `zip` and `unzip` aren't on PATH, so use Python's `zipfile`. While it exists,
+   `python3 /tmp/claude-1000/my-3d-prints-5-review-run/fix/zipcheck.py`, run
+   from the clone's root, lists stale and missing entries (#5). `fea.run(3.0)`,
+   a coarse mesh, takes about 30 s, or 40 s with `side_deg=10, stick=True`, so
+   test changes to `fea.py` with that. `fea.load_cases()` takes 30 to 35 minutes
+   and over 4 GB of memory on this 14 GB machine: run it in the background, and
+   never two at once (#2, #3). On nix-config, `vm-test.yml` builds only the
+   flake checks it names, so a check you add doesn't run in CI unless you name
+   it there: build it locally and say so in the PR (#193). Its `flake-graph`
+   check is stale on `main` (a CI warning on e61eccf), and `nix fmt` always
+   fails on codespell in `render_report.py`: neither comes from your change. To
+   run its linters without rewriting files, build
    `.#checks.x86_64-linux.pre-commit-check`, which fails on that codespell error
    alone when your change is clean. Build it before you commit a Markdown edit
    too, because its prettier hook rewraps whole paragraphs (#194). Its home
@@ -801,7 +811,10 @@ a fix. In Canvas-Code-Correction, a change to
 The plan for #238 left out two of those, and the verdict on #256 was `off_plan`
 because its review run added them. Plans posted before 2026-12-25 can leave them
 out too, as #243's does: when you build one, name the missing files in the PR
-body. The review run on #258 named them in its verdict comment.
+body. The review run on #258 named them in its verdict comment. List a tracked
+copy of a file you change too, such as an archive: the plan on my-3d-prints#4
+left out the zip of the folder it changes, and the verdict on #5 was `off_plan`
+because its review run rebuilt it.
 
 **Plan format.** A plan is one comment:
 
