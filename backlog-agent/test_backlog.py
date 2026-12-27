@@ -1687,15 +1687,19 @@ class ReviewPlanTest(unittest.TestCase):
                 c = reviewable(agent_pr(checks=checks, pushed_at=pushed_at))
                 self.assertEqual(rounds(plan(c, reviewed(), LATER)), expected)
 
-    def test_a_conflict_starts_a_review_until_the_rounds_are_used(self):
-        for state, runs, expected in [
-            ("DIRTY", 1, [(REVIEW, 2)]),
-            ("DIRTY", backlog.REVIEW_ROUNDS, []),
-            ("BEHIND", 1, []),
-            ("UNKNOWN", 1, []),
+    def test_a_conflict_the_default_branch_made_after_a_review_starts_another(self):
+        for state, main_at, runs, expected in [
+            ("DIRTY", "2026-10-21T13:00:00Z", 1, [(REVIEW, 2)]),
+            ("DIRTY", "2026-10-21T12:10:00Z", 1, [(REVIEW, 2)]),
+            ("DIRTY", "2026-10-21T11:00:00Z", 1, []),
+            ("DIRTY", None, 1, []),
+            ("DIRTY", "2026-10-21T13:00:00Z", backlog.REVIEW_ROUNDS, []),
+            ("BEHIND", "2026-10-21T13:00:00Z", 1, []),
+            ("UNKNOWN", "2026-10-21T13:00:00Z", 1, []),
         ]:
-            with self.subTest(state=state, runs=runs):
+            with self.subTest(state=state, main_at=main_at, runs=runs):
                 c = reviewable({**agent_pr(), "merge_state": state})
+                c["repos"][0]["head_at"] = main_at
                 L = reviewed(runs=runs)
                 self.assertEqual(rounds(plan(c, L, LATER)), expected)
 

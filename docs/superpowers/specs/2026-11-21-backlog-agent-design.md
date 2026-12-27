@@ -463,9 +463,11 @@ whether work is moving.
     when its entry failed, when its head commit is not the one the entry
     records, when feedback is newer than the entry's start, when its required
     checks are red and its head commit's date is newer than the entry's start,
-    or when it conflicts with the default branch (`mergeStateStatus` is
-    `DIRTY`). The run then merges the default branch into the pull request's
-    branch. It never rebases, because that needs a force push.
+    or when it conflicts with the default branch (`mergeStateStatus` is `DIRTY`)
+    and the default branch's head commit is newer than the entry's start. So a
+    conflict a run left for the owner starts no second run until the default
+    branch moves again. The run merges the default branch into the pull
+    request's branch. It never rebases, because that needs a force push.
   - **When not.** No review run starts without a board, or while a linked issue
     has no card in In Review. `plan` reads that status from the `collect`
     snapshot, so the run that moves a card to In Review never starts its review:
@@ -490,13 +492,15 @@ whether work is moving.
     The entry's attempts count them, and the task carries `round`, the attempts
     plus one. After the third, another starts only when feedback by the owner is
     newer than the entry's finish. So a conflict after the third waits for the
-    owner.
-  - **Conflicts between the agent's own pull requests.** Each run that opens or
-    pushes one checks it against the agent's other open pull requests in the
-    repo and changes its own branch until they merge in any order, unless both
-    must change the same code. Stacked pull requests are not used: the land gate
-    and a review run only accept the default branch as the base, and the owner
-    can merge in any order.
+    owner, and only GitHub shows it.
+  - **Conflicts between the agent's own pull requests.** A triage, build or
+    review run checks its pull request against the agent's other open ones in
+    the repo and avoids a conflict when it can do so within the plan. Any other
+    conflict stays until one of the two merges, and then a review run resolves
+    it on the other. Stacked pull requests are not used: the land gate and a
+    review run only accept the default branch as the base, and the owner can
+    merge in any order. Dependency work's own pull requests get no review run,
+    so a conflict there waits for the owner.
   - **Order.** `plan` puts the one review run after dependency work and before
     build and triage runs, under the same caps. Its task is
     `{"key": "o/r#12:review", "kind": "review", "repo": "o/r", "pr": 12, "head": "<head commit>", "round": 1}`.
