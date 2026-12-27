@@ -18,7 +18,9 @@ Compare what the files say with what is true:
   against GitHub, the ledger (`$W/backlog-agent/ledger.json`, read only) and the
   `plan` output's `card_ops` and `health`. The 2026-10-20 spec and its plan are
   the record of how dependency work was built in phases; there are no phases
-  now, so don't add phase status to them.
+  now, so don't add phase status to them. `2026-11-28-status-comments-design.md`
+  beside it covers the status comments: check it against the comments on this
+  run's issues and PRs.
 - `$W/backlog-agent/GLOSSARY.md` and `$W/docs/adr/`: terms and decisions against
   what the prompts and `backlog.py` do. That includes
   `0004-a-land-gate-in-backlog-py-merges-what-a-review-run-clears.md`, the

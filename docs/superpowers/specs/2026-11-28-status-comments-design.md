@@ -127,6 +127,16 @@ status comment, and after an hourly run in which GitHub answered, the comment
 must match what GitHub and the board say. `python3 test_flows.py issue 5 --pr`
 explores deeper than the suite does.
 
+## Live
+
+#4 merged on GitHub on 2026-12-03, but the agent runs from its local `main`,
+which lacked it until the owner merged `origin/main` there on 2026-12-27. The
+11:28 UTC run that day was the first with status comments. bank-focus#24 and
+jakob1379.github.io#48 each got one when their build run started, and `finish`
+edited it in place with the report. Those two are the ledger's only threads so
+far, so these are not seen live yet: a status comment on a pull request, an
+ending, and a retry after a failed write.
+
 ## Left to the builder
 
 Exact wording of headlines, the `failed` idle text, and the history line format.

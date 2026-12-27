@@ -387,8 +387,8 @@ result shows one of its rules is wrong. The steward follows these rules too:
   because `origin/main` has commits this checkout lacks, leave the commits
   local, don't merge, and put `main is <n> ahead and <m> behind origin/main`
   under **Needs you** with the missing commits' subjects: until the owner merges
-  them, every run uses the older `backlog.py` and prompts (#4 has waited this
-  way since 2026-12-03).
+  them, every run uses the older `backlog.py` and prompts (#4 waited this way
+  from 2026-12-03 to 2026-12-27).
 - Never switch branches, rebase or force-push. Never loosen the guardrails in
   `CHILD.md` (no `--admin`, no alert dismissal, no settings changes, sandbox
   stays on except for `nix` checks and the three kinds of command a scan may
