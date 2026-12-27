@@ -298,7 +298,9 @@ as the read of this file.
    3,500 paths: leave out `benchmark/cache`, `benchmark/out`, `benchmark/verify`
    and `benchmark/replay`. Copy every edit to `skills/converge-review/SKILL.md`
    to `benchmark/skill/SKILL.shipped.md` too, since `benchmark/README.md` says
-   the two are equal (#2). homelab's `Test Docker Compose Configuration` runs
+   the two are equal (#2). To see the skill as the flake ships it, run
+   `nix build .#default --no-link --print-out-paths` with the sandbox off: it
+   takes under a minute (#8). homelab's `Test Docker Compose Configuration` runs
    `setup-dev.sh`, then `docker compose config`. In the sandbox `setup-dev.sh`
    stops without `mkcert` (and without `openssl`, its CI fallback), leaving
    `.env` incomplete; only the flake's dev shell has `mkcert`, so run those
@@ -1036,7 +1038,10 @@ answered and the fixes still pushed.
      that skill's override block, verbatim. Each prompt then names that file,
      the seat's skill and its scratch folder. Never put a finding in the file.
      On Canvas-Code-Correction#260 and find-with-ar#15 no seat had environment
-     trouble that way.
+     trouble that way. `ocr delegate preview` leaves out Markdown files
+     (`unsupported_ext`), so when the patch changes one, say in the shared file
+     that the `delegate-review` seat reads those changes in the patch itself
+     (converge-review#8).
    - Any new defect a re-review reports in a fix diff, even a cosmetic Minor,
      means the review has not converged, and three fix rounds is the limit. So
      try each fix on many kinds of input before its first re-review. On
