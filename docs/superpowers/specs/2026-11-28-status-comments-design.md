@@ -138,9 +138,12 @@ pull request, bank-focus#30, when its review run started, and `finish` edited it
 with the verdict, a `land`. That comment says "Lands no sooner than 2026-12-28
 14:43", though the repo has no land topic, so the gate will not land it:
 `finish` does not know what the gate says, and the comment names the gate's
-reason only once the next `plan` has recorded it. Those three are the ledger's
-only threads so far, so these are not seen live yet: that change of a `land`
-comment, an ending, and a retry after a failed write.
+reason only once the next `plan` has recorded it. The next run's `plan`, at
+14:29 UTC, did so: the comment now asks the owner to review and merge it, since
+"the land gate holds it (shadow)". That run also put a comment on
+jakob1379.github.io#55 when its review run started, and `finish` edited it with
+the verdict, a `no-land`. Those four are the ledger's only threads so far, so
+these are not seen live yet: an ending, and a retry after a failed write.
 
 ## Left to the builder
 
