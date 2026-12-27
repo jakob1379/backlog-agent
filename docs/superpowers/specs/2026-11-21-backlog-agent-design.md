@@ -1007,8 +1007,9 @@ whether work is moving.
   `plan` still added `repo: backlog-agent` to every card it moved. On 2026-12-22
   `apply` still listed it in `missing_labels`, with `repo: fast-anything-flake`
   and `repo: nonpareil-flake`, and 10 of the run's 12 moves only resent a card's
-  status for them. On 2026-12-26 the same three were still missing, and all 8
-  moves of the 19:26 UTC run did only that.
+  status for them. On 2026-12-26 and 2026-12-27 the same three were still
+  missing, and all 8 moves of the 19:26 UTC run on the 26th and the 20:28 UTC
+  run on the 27th did only that.
 - **Linear's rate limit on links.** Linear allows 20 attachment links a minute
   and answers HTTP 429 past that. The first board sync on 2026-11-23 had 53
   creates and failed partway on it, so the Linear module now waits a minute on a
