@@ -13,7 +13,7 @@ and the vocabulary in
 `/home/jsg/Documents/jsg/backlog-agent/backlog-agent/GLOSSARY.md`.
 
 Read this whole file with the Read tool before you do anything else. It is about
-99 KB, close to the most one Read call returns: some runs got it whole, others
+100 KB, close to the most one Read call returns: some runs got it whole, others
 only a first page. A page that ends in a `PARTIAL view` notice is not the end,
 so call Read again with the `offset` the notice names until no notice comes. The
 guardrails and the `RESULT:` format are on the last page. The output of `cat` is
@@ -273,20 +273,23 @@ as the read of this file.
    #54): delete `site` and `.cache` before you compare two builds. Subagents can
    test there at the same time: have each unpack `git archive HEAD` into its own
    folder and call `zensical build` and `python -m pytest` there from the shared
-   venv's `bin/`, never `uv run`, which would rewrite that venv (#54). Its
-   `nix flake check`, which CI does not run, fails on `main` too, in the hooks
-   `end-of-file-fixer`, `mixed-line-endings`, `trim-trailing-whitespace` and
-   `yamlfix`, on the encrypted files under `cv/vault/`: only another failing
-   hook can come from your change (#54). For a small text change, run the
-   linters alone: `cspell`, `markdownlint-cli2` and `toml-sort` are in the store
-   and run in the sandbox (`ls -d /nix/store/*-cspell-*/bin/cspell`, #55). Its
-   Pages source is already GitHub Actions:
+   venv's `bin/`, never `uv run`, which would rewrite that venv (#54). While it
+   exists, `/tmp/claude-1000/jgio55review-run/shared.md` is a working shared
+   file for the review seats there: replace the slug, the clone path and the
+   head (#55). Its `nix flake check`, which CI does not run, fails on `main`
+   too, in the hooks `end-of-file-fixer`, `mixed-line-endings`,
+   `trim-trailing-whitespace` and `yamlfix`, on the encrypted files under
+   `cv/vault/`: only another failing hook can come from your change (#54). For a
+   small text change, run the linters alone: `cspell`, `markdownlint-cli2` and
+   `toml-sort` are in the store and run in the sandbox
+   (`ls -d /nix/store/*-cspell-*/bin/cspell`, #55). Its Pages source is already
+   GitHub Actions:
    `gh api repos/jakob1379/jakob1379.github.io/pages --jq .build_type` reads
    `workflow`, and the `gh-pages` branch that `.source` still names is not used.
-   The plan on #48 asks the owner to switch it, which is not needed. The live
-   site can't be read with `curl https://jgalabs.dk`: the sandbox proxy answers
-   502 with the host declared. That repo's `rendercv render`
-   (`poe build_rendercv`) runs in the sandbox under
+   The plan on #48 and the body of #55 ask the owner to switch it, which is not
+   needed. The live site can't be read with `curl https://jgalabs.dk`: the
+   sandbox proxy answers 502 with the host declared. That repo's
+   `rendercv render` (`poe build_rendercv`) runs in the sandbox under
    `uv run --locked --python 3.13` with `packages.typst.org` declared next to
    PyPI; `--markdown-path` gives output you can grep (#6). bank-focus's
    `nix run .#run-tests` first runs `tests/setup-tests.sh`, which copies `src/`
