@@ -13,7 +13,7 @@ and the vocabulary in
 `/home/jsg/Documents/jsg/backlog-agent/backlog-agent/GLOSSARY.md`.
 
 Read this whole file with the Read tool before you do anything else. It is about
-96 KB, close to the most one Read call returns: some runs got it whole, others
+97 KB, close to the most one Read call returns: some runs got it whole, others
 only a first page. A page that ends in a `PARTIAL view` notice is not the end,
 so call Read again with the `offset` the notice names until no notice comes. The
 guardrails and the `RESULT:` format are on the last page. The output of `cat` is
@@ -466,9 +466,17 @@ as the read of this file.
    and `shfmt` aren't on PATH but are in the store and run in the sandbox
    (`ls -d /nix/store/*shellcheck-0.11.0-bin/bin/shellcheck`). Every PR that
    adds a test there edits the same `tests/` line in `README.md`, so #193, #194
-   and #197 conflict on it: name the conflict in the PR body (#197). For a
-   noctalia issue there, the log is `~/.cache/noctalia/noctalia.log`, not the
-   journal, and `~/.local/state/noctalia/settings.toml` overrides what Nix sets:
+   and #197 conflict on it: name the conflict in the PR body (#197). To test a
+   script there against real Docker without the owner's daemon, run it in a
+   `pkgs.testers.runNixOSTest` VM with `virtualisation.docker.enable`, from a
+   scratch `.nix` file built with `nix build --impure --no-link -L -f <file>`
+   and the sandbox off. While it exists,
+   `/tmp/claude-1000/nix-config-197-review-run/vm.nix` is a working example with
+   a stand-in `alpine` image: point its `getFlake` at your own clone, since the
+   one it names is deleted. Its test took 32 s once built. Give Docker volumes
+   names of at least two characters (#197). For a noctalia issue there, the log
+   is `~/.cache/noctalia/noctalia.log`, not the journal, and
+   `~/.local/state/noctalia/settings.toml` overrides what Nix sets:
    `noctalia config export merged` prints the result. `noctalia config validate`
    never reports a bar widget name that doesn't exist; only the log does, as
    `unknown widget`. The names noctalia ships (`cpu`, `date`, `input_volume` and
@@ -1053,7 +1061,11 @@ answered and the fixes still pushed.
      try each fix on many kinds of input before its first re-review. On
      Canvas-Code-Correction#257 a regex that strips tokens from error text broke
      on a new kind in each round (a `;` between two errors, an apostrophe, a `?`
-     in prose), and that used up all three.
+     in prose), and that used up all three. When a script must guess, such as
+     what an option it passes on means, first make a wrong guess fail loudly,
+     then refine the pattern. nix-config#197 needed all three rounds to tell a
+     dry run from other options, and its read-only mounts are what stop a wrong
+     guess from losing data.
    - To show that a test fails on the old source, unpack `git archive HEAD` into
      a folder under `$TMPDIR`, put the base version of the source file back
      there and run `<venv>/bin/python -m pytest` in it with
