@@ -14,7 +14,8 @@ find-with-ar#13 and #15 and bank-focus#29 on 2026-12-26, and on
 converge-review#8 on 2026-12-27, all ended no-land. The twelfth, on
 jakob1379.github.io#54 on 2026-12-27, gave the first `land`, but the gate holds
 that pull request because it changes `pyproject.toml`, a protected path. The
-thirteenth, on nix-config#197 that day, ended no-land. Nothing has landed.
+thirteenth and fourteenth, on nix-config#197 and my-3d-prints#5 that day, ended
+no-land. Nothing has landed.
 
 ## Task graph
 
