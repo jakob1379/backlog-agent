@@ -502,18 +502,18 @@ as the read of this file.
    it, filter `homeConfigurations."jsg@amd".config.home.packages` by name with
    `nix build --impure --expr`, as for a vicinae extension above. `shellcheck`
    and `shfmt` aren't on PATH but are in the store and run in the sandbox
-   (`ls -d /nix/store/*shellcheck-0.11.0-bin/bin/shellcheck`). Every PR that
-   adds a test there edits the same `tests/` line in `README.md`, so #193 and
-   #194 conflict with `main` since #197 merged: name such a conflict in the PR
-   body (#197). To test a script there against real Docker without the owner's
-   daemon, run it in a `pkgs.testers.runNixOSTest` VM with
-   `virtualisation.docker.enable`, from a scratch `.nix` file built with
-   `nix build --impure --no-link -L -f <file>` and the sandbox off. While it
-   exists, `/tmp/claude-1000/nix-config-197-review-run/vm.nix` is a working
-   example with a stand-in `alpine` image: point its `getFlake` at your own
-   clone, since the one it names is deleted. Its test took 32 s once built. Give
-   Docker volumes names of at least two characters (#197). For a noctalia issue
-   there, the log is `~/.cache/noctalia/noctalia.log`, not the journal, and
+   (`ls -d /nix/store/*shellcheck-0.11.0-bin/bin/shellcheck`). When you add a
+   test there, don't name it in the `tests/` line of `README.md`: every PR that
+   did conflicted with the next (#193, #194 and #197). To test a script there
+   against real Docker without the owner's daemon, run it in a
+   `pkgs.testers.runNixOSTest` VM with `virtualisation.docker.enable`, from a
+   scratch `.nix` file built with `nix build --impure --no-link -L -f <file>`
+   and the sandbox off. While it exists,
+   `/tmp/claude-1000/nix-config-197-review-run/vm.nix` is a working example with
+   a stand-in `alpine` image: point its `getFlake` at your own clone, since the
+   one it names is deleted. Its test took 32 s once built. Give Docker volumes
+   names of at least two characters (#197). For a noctalia issue there, the log
+   is `~/.cache/noctalia/noctalia.log`, not the journal, and
    `~/.local/state/noctalia/settings.toml` overrides what Nix sets:
    `noctalia config export merged` prints the result. `noctalia config validate`
    never reports a bar widget name that doesn't exist; only the log does, as
@@ -525,7 +525,19 @@ as the read of this file.
    too, or validate warns about plugins that are fine. The theme hooks are
    `share/noctalia/assets/templates/<id>/apply.sh` in noctalia's store path.
    Never run `noctalia theme --builtin-config` outside the sandbox: it processes
-   every shipped template, not only the ones in `builtin_ids` (#190, #191).
+   every shipped template, not only the ones in `builtin_ids` (#190, #191). Its
+   `nix-find` check fails locally on `main` 8f0f93f too, with
+   `opening file "/nix/store/…-source": No such file or directory`. When a
+   check's `drvPath` (`nix eval --raw .#checks.x86_64-linux.<name>.drvPath`) is
+   the same at the PR's head and on `main`, its failure isn't the PR's (#193).
+   To run a check your branch adds against `main`'s source, write a small `.nix`
+   file that imports the clone's test file with `pkgs` and `home` from
+   `builtins.getFlake "git+file://<clone>?rev=<main sha>"`; while it exists,
+   `/tmp/claude-1000/nix-config-193-rr2-run/red.nix` is an example (#193). To
+   see yazi's startup messages in the sandbox, run it in a pty that answers its
+   `ESC]11;?` background query, with `TMPDIR` set and an empty `yazi.toml`:
+   otherwise it stops early or hides theme errors. While it exists,
+   `/tmp/claude-1000/nix-config-193-rr2-run/pty2.py` does the pty part (#193).
 
 Done when: the clone exists and you can name the command that reproduces each
 required check.
@@ -1154,20 +1166,24 @@ answered and the fixes still pushed.
 6. **Push.** Commit the fixes and push them, never with force. If the push is
    refused because the branch moved, end `failed`: the next review run starts
    from the new head. Update the PR body with `mattpocock-skills:pr` when the
-   change's scope changed. Then watch each run on the final head in the
-   foreground, as **Lanes** says for `has_ci` false, and fix a red job the same
-   way. A fix pushed after the converge review ended needs one more scoped
-   re-review as in step 5: with no round or time left for it, the review has not
-   converged. A job still red on the final head makes the verdict no-land
-   `build_or_ci_risk`, also when it isn't required or fails the same way on the
-   default branch: **Lanes** then spares you the fix, not the verdict, because
-   the land gate holds a PR with any red job. Name that job in the report's Why
-   instead of a separate PR comment (find-with-ar#13). The head commit after
-   your last push, with its runs finished, is the head the verdict names:
-   `git rev-parse HEAD`, which must equal `gh pr view <pr> --json headRefOid`.
-   That can still show the old head for a few seconds after a push: when the two
-   differ, query it again before you conclude that the branch moved
-   (Canvas-Code-Correction#257).
+   change's scope changed. To correct one line of it, save
+   `gh api repos/<repo>/pulls/<pr>` to a file unread, replace that line of its
+   `body` with a script that writes `{"body": …}` to a second file, and send
+   that with `gh api -X PATCH repos/<repo>/pulls/<pr> --input <file>`: cubic's
+   summary stays in place and you never read it (nix-config#193). Then watch
+   each run on the final head in the foreground, as **Lanes** says for `has_ci`
+   false, and fix a red job the same way. A fix pushed after the converge review
+   ended needs one more scoped re-review as in step 5: with no round or time
+   left for it, the review has not converged. A job still red on the final head
+   makes the verdict no-land `build_or_ci_risk`, also when it isn't required or
+   fails the same way on the default branch: **Lanes** then spares you the fix,
+   not the verdict, because the land gate holds a PR with any red job. Name that
+   job in the report's Why instead of a separate PR comment (find-with-ar#13).
+   The head commit after your last push, with its runs finished, is the head the
+   verdict names: `git rev-parse HEAD`, which must equal
+   `gh pr view <pr> --json headRefOid`. That can still show the old head for a
+   few seconds after a push: when the two differ, query it again before you
+   conclude that the branch moved (Canvas-Code-Correction#257).
 7. **The verdict.** A no-land that an earlier step set is the verdict, and the
    first one set when there are several. Otherwise, when the converge review did
    not converge by that skill's own definition, the verdict is no-land
