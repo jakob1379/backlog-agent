@@ -142,7 +142,10 @@ reason only once the next `plan` has recorded it. The next run's `plan`, at
 14:29 UTC, did so: the comment now asks the owner to review and merge it, since
 "the land gate holds it (shadow)". That run also put a comment on
 jakob1379.github.io#55 when its review run started, and `finish` edited it with
-the verdict, a `no-land`. Those four are the ledger's only threads so far.
+the verdict, a `no-land`. The 22:34 UTC run added the fifth thread, on
+nix-config#193, for its second review run. Its first verdict, from before status
+comments, stays a comment of its own, so the history there says "1 run" beside
+"review round 2". Those five are the ledger's only threads so far.
 
 The first endings came the same day. The owner merged #30 at 14:41 UTC and #55
 at 17:47, and the next hourly runs, at 15:29 and 18:29, edited each pull

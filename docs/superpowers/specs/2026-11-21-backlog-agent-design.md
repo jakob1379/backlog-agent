@@ -1263,23 +1263,35 @@ whether work is moving.
   17:47, both at the heads their verdicts name, and nix-config#197 at 14:49,
   eight minutes after merging `main` into its branch. So the owner has merged
   fourteen of the sixteen reviewed pull requests, twelve after a no-land and two
-  after a `land`. The other two, nix-config#193 and #194, have read `DIRTY`
-  since #197 merged: all three edit the `tests/` lines of `README.md`, the only
+  after a `land`. The other two, nix-config#193 and #194, read `DIRTY` once #197
+  had merged: all three edited the `tests/` lines of `README.md`, the only
   conflict in either. A conflict does not make a review run due, so no run
-  resolves it. They wait until the owner does, and the new head is then due a
-  review run. The plan of jakob1379.github.io#48 and the body of #55 also ask
-  the owner to switch the Pages source to GitHub Actions, which is not needed:
-  the Pages API already reads `build_type: workflow`. On 2026-11-28, before #3
-  merged, the owner tested the land gate live in `backlog-agent-land-test`: #2,
-  #4 and #6 there carry verdicts written by hand, with no review run, and were
-  merged, and #7 reverted #6. Still unverified: whether the token can resolve a
-  review thread, how the auto mode classifier treats the `land` command (it has
-  refused a child's immediate merge), and whether `mergeStateStatus` reads
-  `CLEAN` on each of the owner's rulesets. It does on nix-config's, which
-  requires two checks and an up-to-date branch: #193 and #194 both read `CLEAN`
-  with the App's token on 2026-12-24. Both read `BEHIND` a day later, once
-  `main` had moved. So in a repo that requires an up-to-date branch, any commit
-  to the default branch during the 24-hour delay holds the pull request as
+  resolved it. At 21:16 UTC, outside any hourly run, `main` was merged into both
+  branches, with one shared `tests/` sentence that names no test. Both read
+  `CLEAN` since, and they merge cleanly with each other. The new heads made both
+  due a second review run. The 22:34 UTC run gave #193 its second, the
+  seventeenth review run and the first second round on any pull request. It took
+  15 minutes, there was no feedback to answer, and it converged after one round
+  with no Critical or Important finding and no code change. The verdict was
+  no-land `not_trivial`, a shadow verdict too: the patch fixes three causes and
+  adds settings. The first round's `off_plan` did not come back: this time the
+  verdict reviewer found nothing outside the diagnosis. The run corrected one
+  line of the PR body, on the message yazi shows while its flavor is missing.
+  The owner merges it, then deletes the three `theme.templates` lines from
+  noctalia's `settings.toml` on amd. #194 still waits for its second review run.
+  The plan of jakob1379.github.io#48 and the body of #55 also ask the owner to
+  switch the Pages source to GitHub Actions, which is not needed: the Pages API
+  already reads `build_type: workflow`. On 2026-11-28, before #3 merged, the
+  owner tested the land gate live in `backlog-agent-land-test`: #2, #4 and #6
+  there carry verdicts written by hand, with no review run, and were merged, and
+  #7 reverted #6. Still unverified: whether the token can resolve a review
+  thread, how the auto mode classifier treats the `land` command (it has refused
+  a child's immediate merge), and whether `mergeStateStatus` reads `CLEAN` on
+  each of the owner's rulesets. It does on nix-config's, which requires two
+  checks and an up-to-date branch: #193 and #194 both read `CLEAN` with the
+  App's token on 2026-12-24. Both read `BEHIND` a day later, once `main` had
+  moved. So in a repo that requires an up-to-date branch, any commit to the
+  default branch during the 24-hour delay holds the pull request as
   `merge state behind` until someone updates its branch, and the new head then
   needs a new verdict. Canvas-Code-Correction's ruleset requires two checks and
   no up-to-date branch, and #259 and #260 read `CLEAN` there on 2026-12-26, as
