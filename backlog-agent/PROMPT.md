@@ -380,7 +380,12 @@ result shows one of its rules is wrong. The steward follows these rules too:
   refuses a file you changed, fix it, rerun the tests and commit again. If
   betterleaks or the guard refuses, unstage that file and put the finding under
   **Needs you**. Never pass `--no-verify`. `PREK_HOME` points the hooks at a
-  writable cache, since the sandbox can't write `~/.cache`.
+  writable cache, since the sandbox can't write `~/.cache`. When the hook prints
+  `exec: prek: not found`, Nix garbage collection removed the build it names
+  (2026-12-28). It then takes `prek` from PATH, so put one of the store's in
+  front with
+  `export PATH=$(dirname "$(ls -d /nix/store/*-prek-0.5.5/bin/prek | head -1)"):$PATH;`,
+  with the version named in `$W/.git/hooks/pre-commit`.
 - Push a backup:
   `cd $W && export GH_TOKEN=$(~/.local/state/backlog-agent/mint-token/bin/mint-token) PREK_HOME=$TMPDIR/prek && git -c credential.helper= -c credential.helper='!gh auth git-credential' push https://github.com/jakob1379/backlog-agent.git main`,
   with `allowed_domains: ["github.com", "api.github.com"]`. When it is rejected
