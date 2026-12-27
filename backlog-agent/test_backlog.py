@@ -3397,7 +3397,7 @@ class CliTest(unittest.TestCase):
                     "applied": [],
                     "pending": [],
                     "error": None,
-                    "missing_labels": [],
+                    "missing_labels": {},
                     "release": [],
                 },
             )
@@ -3501,12 +3501,21 @@ ACTOR_IDS = {"agent": "agent", "owner": "u0", "other": "eve"}
 
 
 class FakeLinear:
-    def __init__(self, link_limited=False, link_fails=False, cards=(), owners=1):
+    def __init__(
+        self,
+        link_limited=False,
+        link_fails=False,
+        cards=(),
+        owners=1,
+        labels_refused=False,
+    ):
         self.calls, self.link_limited, self.n = [], link_limited, 0
+        self.inputs, self.labels_refused = [], labels_refused
         self.link_fails, self.cards, self.owners = link_fails, cards, owners
 
     def __call__(self, req, timeout=None):
-        q = json.loads(req.data)["query"]
+        body = json.loads(req.data)
+        q, sent = body["query"], body["variables"].get("input", {})
         if "viewer" in q:
             return linear_reply(
                 {
@@ -3583,6 +3592,13 @@ class FakeLinear:
             if n in q
         )
         self.calls.append(name)
+        self.inputs.append(sent)
+        if name == "issueLabelCreate" and (self.labels_refused or "teamId" in sent):
+            r = mock.MagicMock()
+            r.__enter__.return_value.read.return_value = json.dumps(
+                {"errors": [{"message": "not allowed to take action"}], "data": None}
+            ).encode()
+            return r
         if name == "attachment" and self.link_limited:
             raise rate_limited(req.full_url)
         self.n += 1
@@ -3693,19 +3709,41 @@ class LinearApplyTest(unittest.TestCase):
         self.assertIn("429", out["error"])
         self.assertEqual(sleep.call_count, 2)
 
-    def test_a_label_the_board_lacks_is_left_off_and_named_for_the_owner(self):
+    NEW_LABEL_OPS = (
+        dict(CREATE, labels=["repo: new"]),
+        dict(card_move("c1", "Backlog"), add_labels=["repo: new"]),
+    )
+
+    def test_a_label_the_board_lacks_is_created_once_and_put_on_the_cards(self):
         fake = FakeLinear()
-        out, _ = self.run_apply(
-            fake,
+        out, _ = self.run_apply(fake, self.NEW_LABEL_OPS)
+        self.assertEqual(
+            fake.calls,
             [
-                dict(CREATE, labels=["repo: new"]),
-                dict(card_move("c1", "Backlog"), add_labels=["repo: new"]),
+                "issueLabelCreate",
+                "issueLabelCreate",
+                "issueUpdate",
+                "issueCreate",
+                "attachment",
             ],
         )
-        self.assertNotIn("issueLabelCreate", fake.calls)
+        self.assertEqual(
+            fake.inputs[:2],
+            [{"name": "repo", "isGroup": True}, {"name": "new", "parentId": "l1"}],
+        )
+        self.assertEqual(fake.inputs[2]["addedLabelIds"], ["l2"])
+        self.assertEqual(fake.inputs[3]["labelIds"], ["l2"])
+        self.assertEqual(len(out["applied"]), 2)
+        self.assertEqual((out["error"], out["missing_labels"]), (None, {}))
+
+    def test_a_label_linear_refuses_is_left_off_and_reported_with_the_reason(self):
+        fake = FakeLinear(labels_refused=True)
+        out, _ = self.run_apply(fake, self.NEW_LABEL_OPS)
+        self.assertEqual(fake.calls.count("issueLabelCreate"), 1)
         self.assertEqual(len(out["applied"]), 2)
         self.assertEqual((out["pending"], out["error"]), ([], None))
-        self.assertEqual(out["missing_labels"], ["repo: new"])
+        self.assertEqual(list(out["missing_labels"]), ["repo: new"])
+        self.assertIn("not allowed", out["missing_labels"]["repo: new"])
 
     def test_spent_budget_defers_the_rest_without_error(self):
         fake = FakeLinear()

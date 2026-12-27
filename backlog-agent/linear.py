@@ -252,12 +252,12 @@ def label_id(ctx: dict, name: str) -> str:
     if name in ctx["labels"]:
         return ctx["labels"][name]
     group, _, child = name.rpartition(": ")
-    new = {"name": child, "teamId": ctx["team"]}
+    new = {"name": child}
     if group:
         if group not in ctx["groups"]:
             ctx["groups"][group] = graphql(
                 CREATE_LABEL,
-                input={"name": group, "teamId": ctx["team"], "isGroup": True},
+                input={"name": group, "isGroup": True},
             )["issueLabelCreate"]["issueLabel"]["id"]
         new["parentId"] = ctx["groups"][group]
     ctx["labels"][name] = graphql(CREATE_LABEL, input=new)["issueLabelCreate"][
@@ -266,9 +266,16 @@ def label_id(ctx: dict, name: str) -> str:
     return ctx["labels"][name]
 
 
-def known_labels(ctx: dict, names: list[str]) -> list[str]:
-    ctx["missing"].update(n for n in names if n not in ctx["labels"])
-    return [ctx["labels"][n] for n in names if n in ctx["labels"]]
+def label_ids(ctx: dict, names: list[str]) -> list[str]:
+    ids = []
+    for name in names:
+        if name in ctx["missing"]:
+            continue
+        try:
+            ids.append(label_id(ctx, name))
+        except RuntimeError as e:
+            ctx["missing"][name] = str(e)
+    return ids
 
 
 def github_url(link: dict) -> str:
@@ -287,7 +294,7 @@ def apply_op(ctx: dict, op: dict) -> dict:
                 if op["link"]
                 else "",
                 "stateId": ctx["states"][op["status"]],
-                "labelIds": known_labels(ctx, op["labels"]),
+                "labelIds": label_ids(ctx, op["labels"]),
             },
         )["issueCreate"]["issue"]
         if op["link"]:
@@ -300,7 +307,7 @@ def apply_op(ctx: dict, op: dict) -> dict:
         graphql(DELETE_ATTACHMENT, id=attachment)
     update = {"stateId": ctx["states"][op["to"]]}
     if op.get("add_labels"):
-        update["addedLabelIds"] = known_labels(ctx, op["add_labels"])
+        update["addedLabelIds"] = label_ids(ctx, op["add_labels"])
     if op.get("remove_labels"):
         update["removedLabelIds"] = [
             ctx["labels"][n] for n in op["remove_labels"] if n in ctx["labels"]
@@ -311,10 +318,10 @@ def apply_op(ctx: dict, op: dict) -> dict:
 
 def apply(card_ops: list[dict], budget: float | None = None) -> dict:
     ops = sorted(card_ops, key=lambda op: {"create": 1, "link": 2}.get(op["op"], 0))
-    result = {"applied": [], "pending": [], "error": None, "missing_labels": []}
+    result = {"applied": [], "pending": [], "error": None, "missing_labels": {}}
     if not ops:
         return result
-    ctx = {**context(), "missing": set()}
+    ctx = {**context(), "missing": {}}
     deadline = time.monotonic() + (APPLY_BUDGET if budget is None else budget)
     for i, op in enumerate(ops):
         if time.monotonic() > deadline:
@@ -325,7 +332,7 @@ def apply(card_ops: list[dict], budget: float | None = None) -> dict:
         except RuntimeError as e:
             result["pending"], result["error"] = ops[i:], str(e)
             break
-    result["missing_labels"] = sorted(ctx["missing"])
+    result["missing_labels"] = ctx["missing"]
     return result
 
 

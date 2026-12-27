@@ -145,14 +145,14 @@ links a minute), and stops after about 4 minutes. It prints `applied`,
 - `pending`: ops it did not reach. Do nothing about them: the next `plan`
   decides them again from the board, so a large sync drains over the next runs.
 - `error`: when set, put it under **Needs you**.
-- `missing_labels`: labels the board lacks. The agent can't create labels, so
-  `apply` left them off the cards. Put each under **Needs you** as
-  `add label <name> to JGA`; the next `plan` adds it to the cards once it
-  exists. Until then `plan` repeats the move every run. A move whose card was
-  already in its `to` status (the snapshot's `board.cards`) and whose
-  `add_labels` are all in `missing_labels` changed nothing: leave it out of the
-  **Cards** line, and don't count it as `card_ops` when deciding in step 5
-  whether there is something to report.
+- `missing_labels`: labels the board lacks that Linear refused to create, each
+  with its error. `apply` creates a label the board lacks by itself, so this is
+  normally empty. Otherwise put the label and its error under **Needs you**.
+  `apply` left it off the cards, and `plan` repeats the move every run until it
+  exists. A move whose card was already in its `to` status (the snapshot's
+  `board.cards`) and whose `add_labels` are all in `missing_labels` changed
+  nothing: leave it out of the **Cards** line, and don't count it as `card_ops`
+  when deciding in step 5 whether there is something to report.
 - `release`: the `dispatch` keys whose card moves are pending. Release each with
   `$B finish '<key>' failed -` and the note `card moves not applied`, so no
   child works on a card the board doesn't show as In Progress. The card never
