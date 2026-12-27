@@ -600,7 +600,9 @@ that conflict isn't yours. For each other one, run
   plan doesn't ask for it: undo that edit.
 - Otherwise leave the conflict, and name the other PR in the PR body. Never
   change anything outside the plan to avoid it: that is `off_plan`. Once one of
-  the two merges, a review run on the other resolves the conflict.
+  the two merges, a review run resolves the conflict on the other. A PR from
+  another kind of task gets no review run: say in the PR body that its conflict
+  waits for the owner.
 
 Never open a PR on another PR's branch: the land gate and a review run only
 accept the default branch as the base.
