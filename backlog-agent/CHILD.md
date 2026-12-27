@@ -860,6 +860,11 @@ because its review run rebuilt it.
 **Conflicts:** <each recorded decision it conflicts with, or none>
 ```
 
+When a bug's plan adds no test, say under **Checks** that the owner has to merge
+its pull request: the review rubric gives a bug fix with no test that fails
+without it no-land `insufficient_tests`, whatever the plan says
+(jakob1379.github.io#55).
+
 #### `triage`: diagnose issue `#<issue>`
 
 1. First check that the default branch doesn't already do what the issue asks:
