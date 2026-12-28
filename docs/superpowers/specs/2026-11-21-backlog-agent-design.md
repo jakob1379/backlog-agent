@@ -854,7 +854,9 @@ whether work is moving.
   `CI` on `main` and turned opigen green, so the 17:26 UTC snapshot counted 6.
   On 2026-12-27 the 12:28 UTC snapshot counted 4: homelab, pacify,
   fast-anything-flake and nonpareil-flake. The owner's merges of br18#72 and
-  bank-focus#29 that day started the checks on `main` and turned both green.
+  bank-focus#29 that day started the checks on `main` and turned both green. On
+  2026-12-28 the 13:29 UTC snapshot counted 5: Canvas-Code-Correction had joined
+  again for the first reason, when its workflow merged #262 to #265.
 
   `plan` drops a `fix-main` entry only when the default branch reads green
   (`present_keys`). So the blocked entries of those two repos, and their cards
