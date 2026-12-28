@@ -242,7 +242,10 @@ repo:
 - **Merged/closed**: the keys from `resolved`. It holds only tasks that ended
   `done`: when a `blocked` task's PR merges or closes, `plan` drops the entry
   without listing it, and only the `close` op of its card shows it
-  (Canvas-Code-Correction#252 and #253 on 2026-12-24).
+  (Canvas-Code-Correction#252 and #253 on 2026-12-24). A blocked `fix-main` task
+  whose note names no pull request goes the same way once a newer commit on the
+  default branch reads pending (JGA-620 and JGA-625 on 2026-12-28), so never
+  report that `Done` as a default branch that turned green.
 - **Landed**: each PR in the `land` command's `landed`, with its link
   `https://github.com/<repo>/pull/<pr>`.
 - **Lands next**: the plan's `greenlit` entries, each with its `why` (for
