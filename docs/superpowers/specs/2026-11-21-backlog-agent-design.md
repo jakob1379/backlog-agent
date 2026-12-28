@@ -754,17 +754,19 @@ whether work is moving.
   below the child's note (since f8440a4), so the pull request's URL stays and
   the skip holds. On 2026-12-24 the 11:24 run blocked my-job-search's css-what
   and cron-parser tasks at 48h: their notes still name #8 and #9, #8 got no
-  second card, and both dependency cards stayed in In Review. Before that `plan`
-  overwrote the note, so three tasks blocked earlier have lost theirs:
-  my-job-search#7, nonpareil-flake#1 and rich-card#71, whose card (JGA-621) said
-  only `still red 2h after agent finished` until it closed. `plan` closes these
-  cards once GitHub shows the item resolved, to Done from whichever open lane
-  the card is in, so a `kind: pr` card the owner moved out of In Review still
-  closes when its pull request merges or closes. A dependency card's title
-  starts with its ledger key, which is how `plan` finds it again, because an
-  alert, a red default branch or missing CI has no GitHub URL to link. Only a
-  Dependabot pull request's card is linked. A dependency card the owner closed
-  by hand comes back while the work still needs the owner.
+  second card, and both dependency cards stayed in In Review. The owner merged
+  my-job-search#7 to #10 on 2026-12-28, and the 15:28 UTC run closed their five
+  cards, both of #9's among them. Before that `plan` overwrote the note, so
+  three tasks blocked earlier have lost theirs: my-job-search#7,
+  nonpareil-flake#1 and rich-card#71, whose card (JGA-621) said only
+  `still red 2h after agent finished` until it closed. `plan` closes these cards
+  once GitHub shows the item resolved, to Done from whichever open lane the card
+  is in, so a `kind: pr` card the owner moved out of In Review still closes when
+  its pull request merges or closes. A dependency card's title starts with its
+  ledger key, which is how `plan` finds it again, because an alert, a red
+  default branch or missing CI has no GitHub URL to link. Only a Dependabot pull
+  request's card is linked. A dependency card the owner closed by hand comes
+  back while the work still needs the owner.
 - **A card for every backlog issue.** `plan` creates a Backlog card, with
   `kind: backlog` and its `repo` label, for every open issue in an in-scope repo
   that no card links, once the issue is an hour old. The sync only creates cards
@@ -811,8 +813,20 @@ whether work is moving.
   new high alert, es-toolkit in my-job-search (GHSA-mc5p-3gj7-h877), and check 1
   stood at 11. It started on 2026-12-24, in the first run after the owner's
   merge of nonpareil-flake#1 left 4 open. Its my-job-search#10 made 5, so the
-  cap is full again, and it keeps back a medium alert, domutils in my-job-search
-  (GHSA-qx47-vpjg-465w). With axon-take-home#1 to #8 that puts check 1 at 9.
+  cap was full again, and it kept back domutils in my-job-search, a medium alert
+  (GHSA-qx47-vpjg-465w) and from 2026-12-26 a high one too
+  (GHSA-67qx-9g9r-35qr). With axon-take-home#1 to #8 that put check 1 at 9. The
+  owner's merges of my-job-search#7 to #10 on 2026-12-28 left 1 open and closed
+  the domutils alerts. The 15:28 UTC run then started ws in my-job-search and
+  axon-take-home#2 and #5, which left check 1 at 6. Their pull requests make 4
+  open, so there is room for one more, axon-take-home#6, before the cap is full
+  again.
+
+  An open Dependabot pull request covers every alert for the package it bumps,
+  whatever lockfile the alert is on (`covering_pr`). my-job-search#7 changed
+  only `nix/npm/package-lock.json`, but it also covered the high ws alert on
+  `nix/openwiki/package-lock.json`, open since 2026-12-09. So that alert got no
+  task until #7 had merged, 19 days later.
 
   A default branch reads pending while any required check has not reported on
   its newest commit, and some never do. A merge made by a repo's auto-merge
