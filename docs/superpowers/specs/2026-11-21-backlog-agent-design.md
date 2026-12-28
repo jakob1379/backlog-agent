@@ -821,9 +821,12 @@ whether work is moving.
   axon-take-home#2 and #5, which left check 1 at 6. Their pull requests made 4
   open, which left room for one more. The 16:28 UTC run gave it to
   axon-take-home#6, so 5 count and the cap is full again. It keeps back
-  axon-take-home#1, #3, #4, #7 and #8, which put check 1 at 5, until the owner
-  merges or closes one of the 5: my-job-search#11, nix-config#187 and
-  axon-take-home#2, #5 and #6.
+  axon-take-home#1, #3, #4, #7 and #8, which put check 1 at 5. The 23:28 UTC run
+  then put rich-card#77 in the review lane. The cap keeps back only work in
+  repos without CI, but it counts pull requests in every repo, so 6 count. The
+  next of the five starts once the owner has merged or closed two of those 6:
+  my-job-search#11, nix-config#187, axon-take-home#2, #5 and #6, and
+  rich-card#77.
 
   An open Dependabot pull request covers an alert when it bumps the alert's
   package and changes a file in the folder of the alert's lockfile
@@ -874,7 +877,9 @@ whether work is moving.
   fast-anything-flake and nonpareil-flake. The owner's merges of br18#72 and
   bank-focus#29 that day started the checks on `main` and turned both green. On
   2026-12-28 the 13:29 UTC snapshot counted 5: Canvas-Code-Correction had joined
-  again for the first reason, when its workflow merged #262 to #265.
+  again for the first reason, when its workflow merged #262 to #265. The 23:28
+  UTC snapshot counted 6: rich-card had joined for the same reason, when its
+  workflow merged #76.
 
   `plan` drops a `fix-main` entry when the default branch reads green, or when
   it reads pending on a commit newer than the end of a blocked task. The entry
