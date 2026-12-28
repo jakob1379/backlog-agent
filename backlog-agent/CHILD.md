@@ -133,9 +133,14 @@ as the read of this file.
    what fails, `--log-failed` holds yamlfix's own diff, so it shows what to
    change. git-hooks.nix from 98ad280 runs hooks with `prek` and ships a
    `pre-commit` link to it, so on that bump look for an explicit `package` or a
-   hard-coded `pre-commit` (opigen#42). A long plain `run:` line yamlfix
-   rewrites stays untouched once it is a `|-` block scalar (opigen#28). A
-   `buildPythonApplication` check phase in a repo with no `uv.lock` runs as
+   hard-coded `pre-commit` (opigen#42). nixpkgs `cdaea04` and the
+   `nixos-unstable` of 2026-12-28 (`08188e7`) pair commitizen 4.19.4 with a
+   `deprecated` it refuses, so the `commitizen` hook fails to build on a bump to
+   either: reuse the guarded `commitizen` function in the `flake.nix` of
+   rich-card#77 until nixpkgs ships another version (NixOS/nixpkgs#607918). A
+   long plain `run:` line yamlfix rewrites stays untouched once it is a `|-`
+   block scalar (opigen#28). A `buildPythonApplication` check phase in a repo
+   with no `uv.lock` runs as
    `uv run --no-project --python <ver> --with <pkg>==<ver> … -- python -m pytest`,
    with the versions nixpkgs pins at the new rev.
 3. Clone into a fresh directory,
@@ -723,7 +728,10 @@ means GitHub is still computing it, so query again a few seconds later.
   green Dependabot auto-merge workflow run doesn't mean auto-merge is on: its
   `Enable auto-merge` step is skipped for a null `update-type`, as on grouped uv
   bumps (jakob1379.github.io#46) and on bumps of a commit SHA, such as a pinned
-  GitHub Action or a flake input (waytorandr#126, #128 and #129).
+  GitHub Action or a flake input (waytorandr#126, #128 and #129). A workflow
+  that also tests `package-ecosystem == 'nix'`, as rich-card's and opigen's do,
+  turns it on for every flake input bump, before the checks have run
+  (rich-card#77).
   - Auto-merge on: comment `@dependabot rebase` once.
   - Auto-merge off, and the PR qualifies: enable it.
   - Auto-merge off, and the PR doesn't qualify: put it in the review lane.
