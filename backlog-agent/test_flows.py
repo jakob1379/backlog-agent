@@ -129,6 +129,7 @@ class World:
             "opened": self.at(),
             "at": None,
             "merge": None,
+            "review": False,
         }
 
     def move_card(self, to, actor):
@@ -163,6 +164,7 @@ class World:
             ),
             "headRefOid": p["head"],
             "createdAt": p["opened"],
+            "labels": {"nodes": [{"name": "needs-review"}] if p["review"] else []},
         }
 
     def said_on(self, number):
@@ -352,6 +354,8 @@ class World:
         if kind == "review":
             reason = {"land": "clean", "no-land": "not_trivial"}.get(status, "crashed")
             note = f"{reason} {self.s['prs'][str(PR)]['head']}"
+        if kind == "pr" and status == "done":
+            self.s["prs"][str(DEPENDENCY)]["review"] = True
         self.s["idle"] = 0
         backlog.report_path(self.root / "work", key).write_text(f"report: {status}")
         self.run("finish", key, status, note, "--task", "task")
@@ -516,6 +520,9 @@ class World:
                 if entry["status"] == "land" and lands != ("Lands no" in body):
                     yield f"{shown}, but the land gate says {held}"
                 if not asks and entry["status"] != "failed":
+                    yield f"{shown}, but the pull request waits on the owner"
+            elif number == DEPENDENCY and self.s["prs"][str(number)]["review"]:
+                if not asks:
                     yield f"{shown}, but the pull request waits on the owner"
 
     def key(self):

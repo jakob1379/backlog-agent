@@ -3101,20 +3101,33 @@ class IsMajorTest(unittest.TestCase):
         self.assertTrue(is_major("Bump x from 1.0.0-rc.1 to 2.0.0."))
 
 
+def bump(number, title, body="", files=("uv.lock",)):
+    return {
+        "number": number,
+        "title": title,
+        "body": body,
+        "files": {"nodes": [{"path": f} for f in files]},
+    }
+
+
 class CoveringPrTest(unittest.TestCase):
     def test_covering_pr_matches_whole_package_names(self):
         prs = [
-            {"number": 8, "title": "Bump idna-ssl from 1.0 to 1.1", "body": ""},
-            {
-                "number": 5,
-                "title": "Bump the python group",
-                "body": "Updates `IDNA` from 3.6 to 3.7",
-            },
-            {"number": 3, "title": "Bump @babel/core from 7.1 to 7.2", "body": ""},
+            bump(8, "Bump idna-ssl from 1.0 to 1.1"),
+            bump(5, "Bump the python group", "Updates `IDNA` from 3.6 to 3.7"),
+            bump(3, "Bump @babel/core from 7.1 to 7.2"),
         ]
-        self.assertEqual(covering_pr("idna", prs), 5)
-        self.assertEqual(covering_pr("@babel/core", prs), 3)
-        self.assertIsNone(covering_pr("ssl", prs))
+        self.assertEqual(covering_pr("idna", "uv.lock", prs), 5)
+        self.assertEqual(covering_pr("@babel/core", "uv.lock", prs), 3)
+        self.assertIsNone(covering_pr("ssl", "uv.lock", prs))
+
+    def test_covering_pr_changes_a_file_beside_the_alerts_lockfile(self):
+        npm = bump(7, "Bump ws from 8.21.0 to 8.23.0", files=["nix/npm/package.json"])
+        self.assertEqual(covering_pr("ws", "nix/npm/package-lock.json", [npm]), 7)
+        self.assertIsNone(covering_pr("ws", "nix/openwiki/package-lock.json", [npm]))
+        self.assertIsNone(covering_pr("ws", "package-lock.json", [npm]))
+        unread = {**npm, "files": None}
+        self.assertIsNone(covering_pr("ws", "nix/npm/package-lock.json", [unread]))
 
 
 class ReviewFixTest(unittest.TestCase):
@@ -3133,12 +3146,10 @@ class ReviewFixTest(unittest.TestCase):
             "<details><summary>Release notes</summary>Pin urllib3 below 3.</details>\n"
             "- `@dependabot merge` will merge this PR after your CI passes on it"
         )
-        prs = [
-            {"number": 4, "title": "Bump requests from 2.31.0 to 2.32.0", "body": body}
-        ]
-        self.assertEqual(covering_pr("requests", prs), 4)
-        self.assertIsNone(covering_pr("urllib3", prs))
-        self.assertIsNone(covering_pr("merge", prs))
+        prs = [bump(4, "Bump requests from 2.31.0 to 2.32.0", body)]
+        self.assertEqual(covering_pr("requests", "uv.lock", prs), 4)
+        self.assertIsNone(covering_pr("urllib3", "uv.lock", prs))
+        self.assertIsNone(covering_pr("merge", "uv.lock", prs))
 
     def test_pr_covering_critical_alert_is_not_held(self):
         c = cands(
@@ -4132,6 +4143,7 @@ def pr_node(
         "isCrossRepository": fork,
         "author": {"login": author},
         "labels": {"nodes": []},
+        "files": {"nodes": [{"path": "uv.lock"}]},
         "closingIssuesReferences": {
             "nodes": [
                 {"number": n, "repository": {"nameWithOwner": "o/r"}} for n in closes
@@ -5402,6 +5414,32 @@ class StatusCommentTest(unittest.TestCase):
         self.assertIn("**Rivet is waiting on your review**", body)
         self.assertIn("merge it yourself: the land gate holds it (shadow).", body)
         self.assertNotIn("Lands no sooner", body)
+
+    def test_a_done_dependency_pull_request_in_the_review_lane_asks_the_owner(self):
+        for status, asks in [("done", True), ("running", False), ("failed", False)]:
+            with self.subTest(status):
+                thread = {
+                    "comment": 7,
+                    "runs": [status_run("pr", status, "no fix needed", key="o/r#7")],
+                    "report": None,
+                    "review": True,
+                }
+                body = backlog.status_body(thread, NOW)
+                self.assertEqual("**Patch is waiting on your review**" in body, asks)
+                self.assertEqual("**Your move:** Review this pull" in body, asks)
+                self.assertEqual("`Update ✓ → Review ● → Land ○`" in body, asks)
+
+    def test_plan_reads_the_review_lane_from_the_needs_review_label(self):
+        ledger = empty()
+        run = status_run("pr", "done", key="o/r#7")
+        ledger["threads"] = {"o/r#7": {"comment": 7, "runs": [run], "report": None}}
+        thread = ledger["threads"]["o/r#7"]
+        for labels, review, unsent in [
+            ([], False, None),
+            (["needs-review"], True, True),
+        ]:
+            plan(cands(repo(prs=[pr(7, labels=labels)])), ledger, NOW)
+            self.assertEqual((thread["review"], thread.get("unsent")), (review, unsent))
 
     def test_the_report_and_history_sit_in_their_own_details(self):
         report = "## Verdict\n**Feedback read to:** x\n"

@@ -67,9 +67,10 @@ passes", with how to stop it, or asks the owner to merge when `plan` finds that
 the land gate holds it for anything but time, the daily limit or a pending
 default branch). A review that fails its last round waits on the owner too,
 since no review run follows. `fix-pending` → idle: the comment points to the
-pull request, where progress continues. `not-actionable` and `done` → clean.
-`blocked` → blocked, with its note as the owner's move. `failed` that will retry
-→ idle, "retrying next hour".
+pull request, where progress continues. `not-actionable` and `done` → clean,
+except that a `done` dependency pull request waits on the owner once `plan` has
+read the `needs-review` label on it. `blocked` → blocked, with its note as the
+owner's move. `failed` that will retry → idle, "retrying next hour".
 
 **Ending.** Once its issue or pull request is closed, the comment says only how
 it ended, whatever the last run said: landed, fixed by a pull request, or closed
@@ -81,8 +82,9 @@ request is final; any other ending is read again for a week, since an issue can
 be reopened, and an open thread has none.
 
 The comment changes at `start`, `finish`, `land`, at an ending, and when `plan`
-changes a finished task's status or the land gate's reason. History keeps the
-last 50 runs, so the comment always fits GitHub's limit.
+changes a finished task's status, the land gate's reason or whether a dependency
+pull request is in the review lane. History keeps the last 50 runs, so the
+comment always fits GitHub's limit.
 
 **Badges.** `generate.py` also writes
 `docs/readme/badges/<scrubber>-<state>.svg` for Patch, Probe and Rivet, the
@@ -99,7 +101,8 @@ previous report. A review run's report is the verdict comment it used to post,
 
 **Ledger.** `ledger["threads"]["<repo>#<n>"]` holds `comment` (its id), `runs`
 (key, kind, started, finished, status, note), `report`, `ended` (how the issue
-or pull request was closed), `held` (why the land gate holds its verdict) and
+or pull request was closed), `held` (why the land gate holds its verdict),
+`review` (whether a dependency pull request carries `needs-review`) and
 `unsent`.
 
 **Writes.** `start`, `finish` and `land` update the thread under the ledger
@@ -151,10 +154,11 @@ first on dependency pull requests: axon-take-home#2 and #5. Those eight are the
 ledger's only threads so far.
 
 Both ended `done` in the review lane, so the owner has to review and merge them.
-Their comments don't ask for it: `done` shows a happy Patch and "Done: …" with
-no "Your move", and only the note's "in the review lane" and the open Review
-step hint at it. The start time in the history is when `plan` claimed the task,
-not when its child started: #5's says 16:30 local time, but its child started at
+Their first comments didn't ask for it: `done` showed a happy Patch and "Done:
+…" with no "Your move". Since that run's fix, the next `plan` makes such a
+comment ask for the review, so for up to an hour after the child ends it still
+says "Done". The start time in the history is when `plan` claimed the task, not
+when its child started: #5's says 16:30 local time, but its child started at
 16:45, after the run's two other children.
 
 The first endings came on 2026-12-27. The owner merged #30 at 14:41 UTC and #55

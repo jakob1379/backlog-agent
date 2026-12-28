@@ -822,11 +822,12 @@ whether work is moving.
   open, so there is room for one more, axon-take-home#6, before the cap is full
   again.
 
-  An open Dependabot pull request covers every alert for the package it bumps,
-  whatever lockfile the alert is on (`covering_pr`). my-job-search#7 changed
-  only `nix/npm/package-lock.json`, but it also covered the high ws alert on
-  `nix/openwiki/package-lock.json`, open since 2026-12-09. So that alert got no
-  task until #7 had merged, 19 days later.
+  An open Dependabot pull request covers an alert when it bumps the alert's
+  package and changes a file in the folder of the alert's lockfile
+  (`covering_pr`). Until 2026-12-28 the package alone was enough.
+  my-job-search#7 changed only `nix/npm/package-lock.json`, but it also covered
+  the high ws alert on `nix/openwiki/package-lock.json`, open since 2026-12-09.
+  So that alert got no task until #7 had merged, 19 days later.
 
   A default branch reads pending while any required check has not reported on
   its newest commit, and some never do. A merge made by a repo's auto-merge
