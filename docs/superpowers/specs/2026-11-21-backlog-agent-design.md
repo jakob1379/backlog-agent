@@ -756,7 +756,7 @@ whether work is moving.
   and cron-parser tasks at 48h: their notes still name #8 and #9, #8 got no
   second card, and both dependency cards stayed in In Review. The owner merged
   my-job-search#7 to #10 on 2026-12-28, and the 15:28 UTC run closed their five
-  cards, both of #9's among them. Before that `plan` overwrote the note, so
+  cards, both of #9's among them. Before f8440a4 `plan` overwrote the note, so
   three tasks blocked earlier have lost theirs: my-job-search#7,
   nonpareil-flake#1 and rich-card#71, whose card (JGA-621) said only
   `still red 2h after agent finished` until it closed. `plan` closes these cards

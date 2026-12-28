@@ -151,13 +151,13 @@ first on dependency pull requests: axon-take-home#2 and #5. Those eight are the
 ledger's only threads so far.
 
 Both ended `done` in the review lane, so the owner has to review and merge them.
-Their comments don't say so: `done` shows a happy Patch and "Done: …" with no
-"Your move", which only the progress line's open Review step contradicts. The
-start time in the history is when `plan` claimed the task, not when its child
-started: #5's says 16:30 local time, but its child started at 16:45, after the
-run's two other children.
+Their comments don't ask for it: `done` shows a happy Patch and "Done: …" with
+no "Your move", and only the note's "in the review lane" and the open Review
+step hint at it. The start time in the history is when `plan` claimed the task,
+not when its child started: #5's says 16:30 local time, but its child started at
+16:45, after the run's two other children.
 
-The first endings came the same day. The owner merged #30 at 14:41 UTC and #55
+The first endings came on 2026-12-27. The owner merged #30 at 14:41 UTC and #55
 at 17:47, and the next hourly runs, at 15:29 and 18:29, edited each pull
 request's comment and its issue's: the issue's says "Done. Fixed by" the pull
 request, and both say "landed as" the merge commit. "Landed" in a comment means
