@@ -152,9 +152,11 @@ The first endings came the same day. The owner merged #30 at 14:41 UTC and #55
 at 17:47, and the next hourly runs, at 15:29 and 18:29, edited each pull
 request's comment and its issue's: the issue's says "Done. Fixed by" the pull
 request, and both say "landed as" the merge commit. "Landed" in a comment means
-merged, whoever merged it, which is wider than the glossary's Landing. Not seen
-live yet: an ending the land gate made, a close without a merge, and a retry
-after a failed write.
+merged, whoever merged it, which is wider than the glossary's Landing. On
+2026-12-28 the owner merged nix-config#193 at 12:26 UTC, and the 12:28 run
+edited its comment. Its issue, #190, has no status comment, since its only run
+was from before them. Not seen live yet: an ending the land gate made, a close
+without a merge, and a retry after a failed write.
 
 ## Left to the builder
 
