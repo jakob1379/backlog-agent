@@ -881,6 +881,8 @@ whether work is moving.
   then names an old commit, and its card asks the owner to rerun a job there, as
   JGA-620 and JGA-625 did for those two repos until 2026-12-28. The card closes
   with the entry, and a later red default branch starts a new `fix-main` task.
+  That day's 18:28 UTC run was the first with the second rule: it dropped both
+  entries and moved both cards to Done, while both branches still read pending.
   An entry whose note names a pull request stays, because that pull request is
   still the fix (nix-config#187).
 
