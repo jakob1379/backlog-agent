@@ -110,8 +110,10 @@ account is no longer true.
   comment made while a pull request's last allowed review run is going starts no
   further run: the pull request is held as `open feedback` until the owner
   comments again or merges it.
-- GitHub sends the owner no notice of the agent's comments, since they share an
-  account. The run report is where a pending merge shows.
+- The run report is where a pending merge shows. This decision first said that
+  GitHub sends the owner no notice of the agent's comments, since they shared an
+  account. That reason ended with ADR 0005: the App posts them now. Whether
+  GitHub notifies the owner of them has not been checked.
 - `backlog.py` now writes to GitHub: the one merge command, and since the status
   comments (`docs/superpowers/specs/2026-11-28-status-comments-design.md`) one
   comment per issue or pull request, which no rule of the gate reads. The auto
