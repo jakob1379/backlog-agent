@@ -3140,6 +3140,30 @@ class ReviewFixTest(unittest.TestCase):
         self.assertEqual(keys(result), [])
         self.assertEqual(L["tasks"]["o/r:fix-main"]["status"], "blocked")
 
+    def test_blocked_fix_main_ends_when_a_newer_commit_is_pending(self):
+        fix = "https://github.com/o/r/pull/9 fixes main"
+        for note, head_at, main, kept in [
+            ("rerun the job", NOW + timedelta(hours=1), "pending", False),
+            ("rerun the job", NOW - timedelta(hours=1), "pending", True),
+            ("rerun the job", NOW + timedelta(hours=1), "red", True),
+            (fix, NOW + timedelta(hours=1), "pending", True),
+        ]:
+            with self.subTest(note=note, head_at=head_at, main=main):
+                L = empty()
+                start(L, "o/r:fix-main", "t", NOW)
+                finish(L, "o/r:fix-main", "blocked", note, NOW)
+                card = owner_card(
+                    "d-1",
+                    f"o/r:fix-main — {note}",
+                    "Needs info",
+                    ["kind: dependency", "repo: r"],
+                )
+                c = snap(backlog_repo(prs=[], other_prs=[]), cards=[card])
+                c["repos"][0].update(main=main, head_at=head_at.isoformat())
+                result = plan(c, L, NOW + timedelta(hours=2))
+                self.assertEqual("o/r:fix-main" in L["tasks"], kept)
+                self.assertEqual(close("d-1") in result["card_ops"], not kept)
+
     def test_release_notes_and_boilerplate_do_not_count_as_coverage(self):
         body = (
             "Bumps [requests](https://github.com/psf/requests) from 2.31.0 to 2.32.0.\n"

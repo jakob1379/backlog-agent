@@ -876,12 +876,13 @@ whether work is moving.
   2026-12-28 the 13:29 UTC snapshot counted 5: Canvas-Code-Correction had joined
   again for the first reason, when its workflow merged #262 to #265.
 
-  `plan` drops a `fix-main` entry only when the default branch reads green
-  (`present_keys`). So the blocked entries of those two repos, and their cards
-  JGA-620 and JGA-625 in Needs info, outlive the red commit they name: they
-  still ask the owner to rerun a job on an old commit. While such an entry
-  stays, no new `fix-main` task starts in that repo, even if its default branch
-  turns red for a real fault.
+  `plan` drops a `fix-main` entry when the default branch reads green, or when
+  it reads pending on a commit newer than the end of a blocked task. The entry
+  then names an old commit, and its card asks the owner to rerun a job there, as
+  JGA-620 and JGA-625 did for those two repos until 2026-12-28. The card closes
+  with the entry, and a later red default branch starts a new `fix-main` task.
+  An entry whose note names a pull request stays, because that pull request is
+  still the fix (nix-config#187).
 
 - **Timing.** Everything happens on the existing hourly run, with no webhooks
   and no server.

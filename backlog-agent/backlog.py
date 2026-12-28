@@ -1670,6 +1670,16 @@ def plan(
         for p in r["prs"]
         if p["checks"] == "red" and not SKIP_LABELS & set(p["labels"])
     }
+    for r in candidates["repos"]:
+        key = f"{r['repo']}:fix-main"
+        e = ledger["tasks"].get(key)
+        if r["main"] == "pending" and (
+            not e
+            or e["status"] == "blocked"
+            and later(r.get("head_at"), e["finished"])
+            and not re.search(PR_URL, e["note"])
+        ):
+            present.discard(key)
     resolved, newly_blocked = [], []
     heads = {r["repo"]: r.get("head") for r in candidates["repos"]}
     scans = {k: v for k, v in ledger.get("scans", {}).items() if k in heads}
