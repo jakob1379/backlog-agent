@@ -13,7 +13,7 @@ and the vocabulary in
 `/home/jsg/Documents/jsg/backlog-agent/backlog-agent/GLOSSARY.md`.
 
 Read this whole file with the Read tool before you do anything else. It is about
-100 KB, close to the most one Read call returns: some runs got it whole, others
+105 KB, close to the most one Read call returns: some runs got it whole, others
 only a first page. A page that ends in a `PARTIAL view` notice is not the end,
 so call Read again with the `offset` the notice names until no notice comes. The
 guardrails and the `RESULT:` format are on the last page. The output of `cat` is
@@ -73,10 +73,11 @@ as the read of this file.
    `pydantic-2.13.4.dist-info` has no `WHEEL` (jakob1379.github.io#6). The
    CPython 3.10.22 in `$TMPDIR/uv-python` is a broken install (empty `bin/`,
    `missing _sysconfigdata_`), so test a matrix under another of its versions
-   (my-job-search#7). `bun` is installed (`~/.nix-profile/bin/bun`) and runs in
-   the sandbox with `registry.npmjs.org` declared, so a bun repo needs no
-   `nix develop`. That link can vanish mid-command while the owner's profile
-   switches, so put its target's directory
+   (my-job-search#7). It holds no 3.13 either: once you have synced a venv, call
+   that venv's `bin/python` (axon-take-home#5). `bun` is installed
+   (`~/.nix-profile/bin/bun`) and runs in the sandbox with `registry.npmjs.org`
+   declared, so a bun repo needs no `nix develop`. That link can vanish
+   mid-command while the owner's profile switches, so put its target's directory
    (`dirname "$(readlink -f ~/.nix-profile/bin/bun)"`) first in PATH
    (my-job-search#8). `$TMPDIR` is shared with every earlier task and keeps
    their files (`$TMPDIR/main` and `$TMPDIR/venv-main` already exist), so put
@@ -113,11 +114,12 @@ as the read of this file.
    derivation bound in the flake's `let` and not exposed as a package, such as
    my-job-search's `nodeModules`, builds with
    `nix build --impure --expr 'let f = builtins.getFlake "git+file://<clone>?rev=<sha>"; pkgs = f.inputs.nixpkgs.legacyPackages.x86_64-linux; in pkgs.callPackage "${f}/nix/node-modules.nix" {}'`
-   (#7), and so does its `nix/openwiki.nix` (#10). Leave out `?rev=<sha>` to
-   build staged changes. The sandbox can read the store path it prints, so run
-   the built package there, such as an advisory's payloads against it. For a
-   nixpkgs bump that can break the flake's pre-commit hooks, read each hook
-   tool's version at both revs with
+   (#7), and so does its `nix/openwiki.nix` (#10), where the builds before and
+   after a change fit side by side in one 600 s call (#11). Leave out
+   `?rev=<sha>` to build staged changes. The sandbox can read the store path it
+   prints, so run the built package there, such as an advisory's payloads
+   against it. For a nixpkgs bump that can break the flake's pre-commit hooks,
+   read each hook tool's version at both revs with
    `gh api repos/NixOS/nixpkgs/contents/pkgs/by-name/<xx>/<pkg>/package.nix?ref=<rev> -H 'Accept: application/vnd.github.raw'`
    (raw file, no base64; the first `version =` can belong to a nested
    derivation). Python tools (`yamlfix`, `bandit`) live at
@@ -201,7 +203,13 @@ as the read of this file.
    compare the output for a few live postings before and after (#8). No CI job
    there builds `nix/openwiki.nix` or `nix/node-modules.nix`: build what you
    change and run the built binary (`<out>/bin/openwiki --help`), since #9 built
-   twice while the CLI crashed on start. `--log-failed` can bury the error in
+   twice while the CLI crashed on start. While it exists,
+   `node /tmp/claude-1000/my-job-search-ws-alert-run/probe/probe.cjs <openwiki store path> <server-victim|client-victim|normal>`
+   tests the `ws` in a build (#11). Run its Python tests in a real `git clone`:
+   in an unpacked `git archive`, 2 of the 328 error without `.git`. The
+   annotations there give an exit code and a log line, so they show that a job
+   stops at the same place as on `master`, not that the error is the same: say
+   it that way in the PR comment (#11). `--log-failed` can bury the error in
    teardown output; on Canvas-Code-Correction's `Test`,
    `grep -iE 'GHSA|vulnerab|exit code'` finds it. Its `ci:audit` step fails on
    orjson 3.11.8 or docutils 0.22.4 on every PR whose head lacks the owner's
@@ -394,14 +402,26 @@ as the read of this file.
    and a few inserted names, and deselect a pill with
    `app.button_group[0].unselect(<value>)`: `set_value([])` raises on Streamlit
    1.69, and on 1.55, the oldest version the repo allows, `unselect` leaves the
-   pill selected (#17). Run Python checks under the version the workflow sets
-   up: the sandbox's uv picks the newest (3.14), but Canvas-Code-Correction's
-   `Test` pins 3.13. When it sets up none, take the floor of `requires-python`
-   (ai-job-search-reflex: 3.14; 3.13 won't resolve). Use `uv run --python <ver>`
-   with `UV_PROJECT_ENVIRONMENT=$TMPDIR/<slug>-venv`. A wheel that fails to
-   import with `libstdc++.so.6: cannot open shared object file` (greenlet)
-   imports with `LD_LIBRARY_PATH=$(ls -d /nix/store/*-gcc-*-lib/lib | head -1)`
-   in front of the command. `typst` isn't on PATH but is in the store: prepend
+   pill selected (#17). axon-take-home has no required checks, and every CI step
+   but `secrets` runs in the sandbox: the `poe` steps of `pr.yml` under Python
+   3.13, `uv audit --locked`, and for `workflows`, with `GH_TOKEN` set and
+   `api.github.com` declared, `uvx zizmor@1.29.0 --no-progress --color never .`.
+   On 2026-12-28 `workflows` is red on `main` and on every Dependabot PR but #5,
+   for GHSA-5xjx-3w67-w9x9, which #5 fixes. `test (3.12)` is red on each branch
+   cut before 0b21a8a, which dropped Python 3.12, and that failure cancels
+   `test (3.13)`: test such a branch merged with `main`. `secrets` is red on
+   `main`'s scheduled run only, where TruffleHog reports Lob keys in `tests/`
+   that look like test function names (#2). While they exist,
+   `/tmp/claude-1000/axon-2-pr-run/` and `/tmp/claude-1000/axon-5-pr-run/` hold
+   a synced `venv-merged`, a built `dist/` and a log of each step. Run Python
+   checks under the version the workflow sets up: the sandbox's uv picks the
+   newest (3.14), but Canvas-Code-Correction's `Test` pins 3.13. When it sets up
+   none, take the floor of `requires-python` (ai-job-search-reflex: 3.14; 3.13
+   won't resolve). Use `uv run --python <ver>` with
+   `UV_PROJECT_ENVIRONMENT=$TMPDIR/<slug>-venv`. A wheel that fails to import
+   with `libstdc++.so.6: cannot open shared object file` (greenlet) imports with
+   `LD_LIBRARY_PATH=$(ls -d /nix/store/*-gcc-*-lib/lib | head -1)` in front of
+   the command. `typst` isn't on PATH but is in the store: prepend
    `$(ls -d /nix/store/*-typst-<ver>/bin | head -1)` with the version CI pins,
    so Typst tests run instead of skipping; poppler is on PATH.
    Canvas-Code-Correction's `poe` steps call Prefect's telemetry host
@@ -596,7 +616,8 @@ other Dependabot PR when you add nothing to it (bank-focus#16).
   GitHub rejects the request. On a PR you opened, assign `jakob1379`. Run
   `gh label create`, `gh pr edit --add-label` and `gh pr edit --add-reviewer`
   (or `--add-assignee`) as separate commands: the permission gate refuses them
-  chained with `&&`. Before you push a commit that puts a Dependabot PR here,
+  chained with `&&`, but takes them as separate calls in one parallel batch
+  (axon-take-home#5). Before you push a commit that puts a Dependabot PR here,
   read `gh pr view <n> --json autoMergeRequest`: a repo's Dependabot auto-merge
   workflow skips your own pushes (text2ics checks `github.actor`), but it may
   have turned auto-merge on at Dependabot's earlier push, and that merges the PR
@@ -675,10 +696,19 @@ means GitHub is still computing it, so query again a few seconds later.
   on the PR's head already built it: opigen's `Test pipeline` runs
   `nix flake check`, whose `docker-image-size` check builds `dockerImage` for
   x86_64-linux (opigen#44); a dev-only input such as git-hooks doesn't need it
-  (opigen#23). When a job needs a toolchain the sandbox lacks (e.g. Flutter),
-  its green run on the PR's head commit stands in for the local run; link it in
-  the comment. Then put it in the review lane, with a comment saying what you
-  ran and what it showed. Done.
+  (opigen#23). When the bump is to an action that only a release workflow uses,
+  run the old and the new version of the action locally, with uploads off. For a
+  JavaScript action, fetch its bundled script (`runs.main` in `action.yml`) at
+  the pinned SHA and run it with `node`, with `INPUT_*`, `RUNNER_TEMP`,
+  `RUNNER_TOOL_CACHE`, `GITHUB_ENV`, `GITHUB_OUTPUT` and `GITHUB_WORKSPACE` set
+  (axon-take-home#2). For one that runs in a container, get an anonymous token
+  from `ghcr.io/token`, fetch the image's layers with `curl` (declare `ghcr.io`
+  and `pkg-containers.githubusercontent.com`), and run its `site-packages`
+  through `PYTHONPATH` (axon-take-home#5). Say in the comment which steps stay
+  untested, such as the upload. When a job needs a toolchain the sandbox lacks
+  (e.g. Flutter), its green run on the PR's head commit stands in for the local
+  run; link it in the comment. Then put it in the review lane, with a comment
+  saying what you ran and what it showed. Done.
 - **Green but not merged**: read `gh pr view <pr> --json autoMergeRequest`. A
   green Dependabot auto-merge workflow run doesn't mean auto-merge is on: its
   `Enable auto-merge` step is skipped for a null `update-type`, as on grouped uv
