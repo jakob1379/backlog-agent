@@ -40,10 +40,12 @@ as the read of this file.
    `uv audit` queries `api.osv.dev`. To see what a flake-input SHA bump changes,
    run
    `gh api repos/<owner>/<repo>/compare/<old>...<new> --jq '.files[]|.filename,.patch'`
-   (waytorandr#118). It lists at most 300 files and leaves out large patches, so
-   for a big input like nixpkgs `git diff --no-index` the two unpacked
-   `github.com/<owner>/<repo>/archive/<rev>.tar.gz` tarballs as whole
-   directories (add `-U0 | grep '^@@'` to list hunks); those redirect to
+   (waytorandr#118). For an action that ships many lockfiles the output is too
+   long to read: fetch its `action.yml` and the script it runs at both SHAs and
+   diff those (axon-take-home#6). The call lists at most 300 files and leaves
+   out large patches, so for a big input like nixpkgs `git diff --no-index` the
+   two unpacked `github.com/<owner>/<repo>/archive/<rev>.tar.gz` tarballs as
+   whole directories (add `-U0 | grep '^@@'` to list hunks); those redirect to
    `codeload.github.com`. Check the input's own system list (`defaultSystems`,
    `forAllSystems`) against the repo's `systems`: an input that drops a system
    breaks evaluation even when nothing else changed. For nixpkgs that list is
@@ -411,9 +413,17 @@ as the read of this file.
    cut before 0b21a8a, which dropped Python 3.12, and that failure cancels
    `test (3.13)`: test such a branch merged with `main`. `secrets` is red on
    `main`'s scheduled run only, where TruffleHog reports Lob keys in `tests/`
-   that look like test function names (#2). While they exist,
-   `/tmp/claude-1000/axon-2-pr-run/` and `/tmp/claude-1000/axon-5-pr-run/` hold
-   a synced `venv-merged`, a built `dist/` and a log of each step. Run Python
+   that look like test function names (#2). Until #5 merges, also test the
+   branch merged with `main` and #5: `workflows` passes on `main` with #5, so
+   any finding left there comes from the PR under test (#6). On a fresh uv
+   cache, all the `pr.yml` steps and `uv audit` fit in one foreground call (#6).
+   To test a `zizmorcore/zizmor-action` bump, run the new version's `action.sh`
+   in the sandbox with the `GHA_ZIZMOR_*`, `RUNNER_*` and `GITHUB_*` variables
+   its `action.yml` and script name: 0.9.0 and later need only a `python3` with
+   pip (`uv venv --seed`), while 0.6.2 needs Docker (#6). While they exist,
+   `/tmp/claude-1000/axon-2-pr-run/`, `/tmp/claude-1000/axon-5-pr-run/` and
+   `/tmp/claude-1000/axon-6-pr-run/` hold a synced `venv-merged` and a log of
+   each step, and the last one the action's old and new `action.sh`. Run Python
    checks under the version the workflow sets up: the sandbox's uv picks the
    newest (3.14), but Canvas-Code-Correction's `Test` pins 3.13. When it sets up
    none, take the floor of `requires-python` (ai-job-search-reflex: 3.14; 3.13
