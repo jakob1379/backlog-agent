@@ -160,9 +160,10 @@ Patch and "Done: …" with no "Your move". Since that run's fix, the next `plan`
 makes such a comment ask for the review. The 16:28 UTC run's `plan` did so on
 both: they now show a waiting Patch and "Review this pull request, then merge or
 close it." For up to an hour after the child ends such a comment still says
-"Done", as #6's did when its run ended. The start time in the history is when
-`plan` claimed the task, not when its child started: #5's says 16:30 local time,
-but its child started at 16:45, after the run's two other children.
+"Done": #6's did from 16:33 UTC until the next run's `plan` edited it at 17:29.
+The start time in the history is when `plan` claimed the task, not when its
+child started: #5's says 16:30 local time, but its child started at 16:45, after
+the run's two other children.
 
 The first endings came on 2026-12-27. The owner merged #30 at 14:41 UTC and #55
 at 17:47, and the next hourly runs, at 15:29 and 18:29, edited each pull
