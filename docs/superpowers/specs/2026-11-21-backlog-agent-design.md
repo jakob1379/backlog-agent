@@ -818,9 +818,12 @@ whether work is moving.
   (GHSA-67qx-9g9r-35qr). With axon-take-home#1 to #8 that put check 1 at 9. The
   owner's merges of my-job-search#7 to #10 on 2026-12-28 left 1 open and closed
   the domutils alerts. The 15:28 UTC run then started ws in my-job-search and
-  axon-take-home#2 and #5, which left check 1 at 6. Their pull requests make 4
-  open, so there is room for one more, axon-take-home#6, before the cap is full
-  again.
+  axon-take-home#2 and #5, which left check 1 at 6. Their pull requests made 4
+  open, which left room for one more. The 16:28 UTC run gave it to
+  axon-take-home#6, so 5 count and the cap is full again. It keeps back
+  axon-take-home#1, #3, #4, #7 and #8, which put check 1 at 5, until the owner
+  merges or closes one of the 5: my-job-search#11, nix-config#187 and
+  axon-take-home#2, #5 and #6.
 
   An open Dependabot pull request covers an alert when it bumps the alert's
   package and changes a file in the folder of the alert's lockfile

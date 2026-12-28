@@ -150,16 +150,19 @@ nix-config#193, for its second review run. Its first verdict, from before status
 comments, stays a comment of its own, so the history there says "1 run" beside
 "review round 2". The 23:28 UTC run added the sixth, on nix-config#194, in the
 same way. On 2026-12-28 the 15:28 UTC run added the seventh and eighth, the
-first on dependency pull requests: axon-take-home#2 and #5. Those eight are the
-ledger's only threads so far.
+first on dependency pull requests: axon-take-home#2 and #5. The 16:28 UTC run
+added the ninth, axon-take-home#6. Those nine are the ledger's only threads so
+far.
 
-Both ended `done` in the review lane, so the owner has to review and merge them.
-Their first comments didn't ask for it: `done` showed a happy Patch and "Done:
-…" with no "Your move". Since that run's fix, the next `plan` makes such a
-comment ask for the review, so for up to an hour after the child ends it still
-says "Done". The start time in the history is when `plan` claimed the task, not
-when its child started: #5's says 16:30 local time, but its child started at
-16:45, after the run's two other children.
+All three ended `done` in the review lane, so the owner has to review and merge
+them. The first comments on #2 and #5 didn't ask for it: `done` showed a happy
+Patch and "Done: …" with no "Your move". Since that run's fix, the next `plan`
+makes such a comment ask for the review. The 16:28 UTC run's `plan` did so on
+both: they now show a waiting Patch and "Review this pull request, then merge or
+close it." For up to an hour after the child ends such a comment still says
+"Done", as #6's did when its run ended. The start time in the history is when
+`plan` claimed the task, not when its child started: #5's says 16:30 local time,
+but its child started at 16:45, after the run's two other children.
 
 The first endings came on 2026-12-27. The owner merged #30 at 14:41 UTC and #55
 at 17:47, and the next hourly runs, at 15:29 and 18:29, edited each pull
