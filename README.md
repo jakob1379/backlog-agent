@@ -24,7 +24,8 @@ It handles four kinds of work:
   for a month gets one scan too.
 - **Its own docs.** After any hour with something to report, a steward runs last
   and fixes the spec, the glossary and the prompts wherever they no longer match
-  what happened.
+  how the agent works. Facts about one of my projects go into that project,
+  never into this repo.
 
 ## The crew
 
@@ -103,7 +104,7 @@ plans wait for my approval.
 - A scan changes no code in the repo it reviews. It only files issues, and each
   one is marked as the agent's, so it can never start a run the way an issue I
   wrote does. When it drafts a tool profile for a stack the skill doesn't know,
-  it may open a pull request on nix-config for me to review.
+  it may open a pull request on the repo that holds the skill for me to review.
 - A fix for a finding, an issue a scan filed, lands only after I acted on its
   card: approving its plan, sending it to triage or moving it to In Review. Once
   five such fixes have landed in 60 days, all after the last revert of any
@@ -125,8 +126,8 @@ plans wait for my approval.
 - A review run never merges and never turns on auto-merge. `backlog.py` makes
   the merge, pinned to the commit the verdict names.
 - At most 3 pull requests land a day. A repo stops landing once one of its
-  landings is reverted, and this repo, nix-config and converge-review never
-  land.
+  landings is reverted, and this repo and the repos its skills and its review
+  come from never land.
 - At most 3 runs at once and 100 a day, shared by all work. Dependency work
   always ranks above review, build and triage runs.
 - A crashed run is retried once, then parked for me.
@@ -144,9 +145,10 @@ The run report shows whether work is moving, not how much is left:
 ## Scope
 
 A repo is in scope when it is mine (`jakob1379`), not archived, and not a fork.
-A fork comes into scope when I add the `backlog-agent` topic to it. Repos in
-other orgs never count. The same rule applies to dependency work and to the
-backlog.
+A fork comes into scope when I add the `backlog-agent` topic to it. A repo with
+no required checks gets a pull request with a minimal CI workflow when I add the
+`backlog-agent-add-ci` topic to it. Repos in other orgs never count. The same
+rule applies to dependency work and to the backlog.
 
 ## Where it's going
 

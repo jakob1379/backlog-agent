@@ -241,11 +241,10 @@ repo:
   with. A review's status is its verdict, `land` or `no-land`.
 - **Merged/closed**: the keys from `resolved`. It holds only tasks that ended
   `done`: when a `blocked` task's PR merges or closes, `plan` drops the entry
-  without listing it, and only the `close` op of its card shows it
-  (Canvas-Code-Correction#252 and #253 on 2026-12-24). A blocked `fix-main` task
-  whose note names no pull request goes the same way once a newer commit on the
-  default branch reads pending (JGA-620 and JGA-625 on 2026-12-28), so never
-  report that `Done` as a default branch that turned green.
+  without listing it, and only the `close` op of its card shows it. A blocked
+  `fix-main` task whose note names no pull request goes the same way once a
+  newer commit on the default branch reads pending, so never report that `Done`
+  as a default branch that turned green.
 - **Landed**: each PR in the `land` command's `landed`, with its link
   `https://github.com/<repo>/pull/<pr>`.
 - **Lands next**: the plan's `greenlit` entries, each with its `why` (for
@@ -269,15 +268,11 @@ repo:
   names none, so put these words after it. For
   `still red 2h after agent finished`:
   `read the PR's checks and fix it, or, when only an old default branch made it red, merge the default branch into the PR's branch and turn auto-merge on`
-  (on 2026-12-24 that merged opigen#44, rich-card#71 and
-  Canvas-Code-Correction#252 and #253, each in under three minutes, while the
-  owner's second `@dependabot rebase` worked on rich-card#74 and got no reaction
-  in nine hours on four other PRs). For `still open 48h after agent finished`:
+  (Dependabot often ignores a second `@dependabot rebase`). For
+  `still open 48h after agent finished`:
   `review the PR, then merge or close it`, and when the title of its card (the
   snapshot's `board.cards`) names a required check still pending, add
-  `click Update branch first, so the check gets a new push` (nix-config#187,
-  whose SonarCloud analysis was missing for almost eight days and came within a
-  minute of `main` being merged into its branch). Never post
+  `click Update branch first, so the check gets a new push`. Never post
   `@dependabot rebase`, update either branch or turn auto-merge on yourself.
   This line also includes admin steps from `add-ci` results, a failed `apply`, a
   `land` command that was refused or failed, each `refused` entry of the `land`
@@ -289,9 +284,9 @@ repo:
   down with Canceled), and `needs-repro` or `unable-to-fix` (answer on the
   issue). A `fix-pending` finish needs nothing from the owner yet, because a
   review run takes its PRs next, unless its note names a step only the owner can
-  take, such as an edit on their machine after the merge (nix-config#190 and
-  #191 on 2026-12-24): put that step here. A `review` finish of `no-land` needs
-  the owner (review the PR; its status comment says why).
+  take, such as an edit on their machine after the merge: put that step here. A
+  `review` finish of `no-land` needs the owner (review the PR; its status
+  comment says why).
 - **Failed to start**: the keys whose `delegate_task` failed, with the error.
 - **Cleaned up**: the keys in `stale_locks`.
 - **Cap**: when `announce_cap` is true, say the daily cap of 100 is reached and
@@ -388,20 +383,18 @@ result shows one of its rules is wrong. The steward follows these rules too:
   betterleaks or the guard refuses, unstage that file and put the finding under
   **Needs you**. Never pass `--no-verify`. `PREK_HOME` points the hooks at a
   writable cache, since the sandbox can't write `~/.cache`. When the hook prints
-  `exec: prek: not found`, Nix garbage collection removed the build it names
-  (2026-12-28). It then takes `prek` from PATH, so put one of the store's in
-  front with
+  `exec: prek: not found`, Nix garbage collection removed the build it names. It
+  then takes `prek` from PATH, so put one of the store's in front with
   `export PATH=$(dirname "$(ls -d /nix/store/*-prek-0.5.5/bin/prek | head -1)"):$PATH;`,
   with the version named in `$W/.git/hooks/pre-commit`. The push below runs a
-  hook that needs the same line in its own command (2026-12-30).
+  hook that needs the same line in its own command.
 - Push a backup:
   `cd $W && export GH_TOKEN=$(~/.local/state/backlog-agent/mint-token/bin/mint-token) PREK_HOME=$TMPDIR/prek && git -c credential.helper= -c credential.helper='!gh auth git-credential' push https://github.com/jakob1379/backlog-agent.git main`,
   with `allowed_domains: ["github.com", "api.github.com"]`. When it is rejected
   because `origin/main` has commits this checkout lacks, leave the commits
   local, don't merge, and put `main is <n> ahead and <m> behind origin/main`
   under **Needs you** with the missing commits' subjects: until the owner merges
-  them, every run uses the older `backlog.py` and prompts (#4 waited this way
-  from 2026-12-03 to 2026-12-27).
+  them, every run uses the older `backlog.py` and prompts.
 - Never switch branches, rebase or force-push. Never loosen the guardrails in
   `CHILD.md` (no `--admin`, no alert dismissal, no settings changes, sandbox
   stays on except for `nix` checks and the three kinds of command a scan may
@@ -427,10 +420,9 @@ result shows one of its rules is wrong. The steward follows these rules too:
 - **A `backlog: <key>` child you did not start finished:** hourly runs share
   this thread, so its wake-up can reach a run that never saw it start. When the
   entry's `thread_id` is `<thread>`, it belongs to an overlapping run, and the
-  newest `plan-*.json` in `$TMPDIR` shows that run's `dispatch` (opigen#42 on
-  2026-12-22, which ran beside the earlier run's child). Record it and keep its
-  `HANDOFF:` block as above, count it in this run's report, and go on with your
-  own queue. Two runs' children at once is allowed: `plan` counts both toward
-  the 3-running cap.
+  newest `plan-*.json` in `$TMPDIR` shows that run's `dispatch`. Record it and
+  keep its `HANDOFF:` block as above, count it in this run's report, and go on
+  with your own queue. Two runs' children at once is allowed: `plan` counts both
+  toward the 3-running cap.
 - **`backlog: steward` finished:** read its result with `task_status`, then do
   step 5.

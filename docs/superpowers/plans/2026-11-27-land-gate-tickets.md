@@ -7,19 +7,7 @@ Integration branch: `feat/backlog-agent-auto-pr-pipeline`.
 
 Status: all six tickets shipped, squash-merged as `65edb94` (#3) on 2026-11-28.
 On the integration branch, T1 to T3 are `04757b6`, T4 and T5 are `74068fe`, and
-T6 is `2cdf15d`. Later commits there fixed what reviews found. The first eleven
-review runs, on nix-config#193 and #194 on 2026-12-24, on
-Canvas-Code-Correction#256, #257 and #258 on 2026-12-25, on its #259 and #260,
-find-with-ar#13 and #15 and bank-focus#29 on 2026-12-26, and on
-converge-review#8 on 2026-12-27, all ended no-land. The twelfth, on
-jakob1379.github.io#54 on 2026-12-27, gave the first `land`, but the gate held
-that pull request because it changes `pyproject.toml`, a protected path, and the
-owner merged it that day. The thirteenth and fourteenth, on nix-config#197 and
-my-3d-prints#5 that day, ended no-land. The fifteenth, on bank-focus#30 that
-day, gave the second `land`, a shadow verdict, since that repo has no land
-topic. The sixteenth, on jakob1379.github.io#55 that day, ended no-land. So did
-the seventeenth and eighteenth, the second ones on nix-config#193 and #194, that
-evening. The gate has landed nothing.
+T6 is `2cdf15d`. Later commits there fixed what reviews found.
 
 ## Task graph
 

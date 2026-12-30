@@ -35,7 +35,7 @@ RED_NOTE = "still red 2h after agent finished"
 SKIP_LABELS = {"needs-review", "agent:blocked"}
 NEEDS_REVIEW_CAP = 5
 SKIP_STATUSES = {"running", "done", "blocked"}
-ADD_CI_REPOS = {"jakob1379/pacify", "jakob1379/br18", "jakob1379/brobizz-usage"}
+ADD_CI_TOPIC = "backlog-agent-add-ci"
 BACKLOG_TIERS = {"build": 8, "triage": 9}
 TOPUP_LIMIT = 3
 NEW_ISSUE_AGE = timedelta(hours=24)
@@ -737,7 +737,7 @@ def candidate_tasks(candidates: dict, now: datetime) -> list[dict]:
                     "pr": p["number"],
                 }
                 ranked.append((tier, sev, p["created_at"], task))
-        if r["repo"] in ADD_CI_REPOS and not r["has_ci"]:
+        if r.get("add_ci") and not r["has_ci"]:
             ranked.append(
                 (
                     7,
@@ -2280,6 +2280,7 @@ def collect(landed: list[dict] | tuple = (), threads: dict | None = None) -> dic
                 "issues": [issue_record(i, owner) for i in node["issues"]["nodes"]],
                 "other_prs": others,
                 "land": LAND_TOPIC in topics and name not in NEVER_LAND_REPOS,
+                "add_ci": ADD_CI_TOPIC in topics,
                 "reverted": reverted_prs(
                     name,
                     [e for e in landed if e["repo"] == name and "reverted" not in e],

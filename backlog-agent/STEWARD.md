@@ -17,11 +17,10 @@ Compare what the files say with what is true:
 - `$W/docs/superpowers/specs/2026-11-21-backlog-agent-design.md`: decisions and
   generic behaviour, never what happened in a run, against GitHub, the ledger
   (`$W/backlog-agent/ledger.json`, read only) and the `plan` output's `card_ops`
-  and `health`. The 2026-10-20 spec and its plan are the record of how
-  dependency work was built in phases; there are no phases now, so don't add
-  phase status to them. `2026-11-28-status-comments-design.md` beside it covers
-  the status comments: check it against the comments on this run's issues and
-  PRs.
+  and `health`. The 2026-10-20 spec is the record of how dependency work was
+  built in phases; there are no phases now, so don't add phase status to it.
+  `2026-11-28-status-comments-design.md` beside it covers the status comments:
+  check it against the comments on this run's issues and PRs.
 - `$W/backlog-agent/GLOSSARY.md` and `$W/docs/adr/`: terms and decisions against
   what the prompts and `backlog.py` do. That includes
   `0004-a-land-gate-in-backlog-py-merges-what-a-review-run-clears.md`, the
@@ -43,8 +42,7 @@ Compare what the files say with what is true:
 This repo works on every in-scope repo and holds facts about none of them. Never
 write here, in any file or commit message, how to test one project, its quirks,
 a pointer to a scratch folder, or a diary of runs, issues, pull requests,
-reviews or counts. Some of that is still here: a pull request is moving it out,
-so leave it as it is and don't update it.
+reviews or counts.
 
 - **A fact about one project** belongs in that project, through a normal pull
   request there: its `AGENTS.md` or `CLAUDE.md`, its docs, a script or task, CI,
