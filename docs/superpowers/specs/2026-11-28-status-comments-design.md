@@ -178,8 +178,10 @@ four dependency pull requests. rich-card#77, which the owner had merged, says
 "Landed as" the merge commit. axon-take-home#2, #5 and #6 are the first closes
 without a merge, and say "Closed without merging." Their bumps are on `main` all
 the same, through the owner's merge of axon-take-home#9, which the comments
-don't say. Not seen live yet: an ending the land gate made, and a retry after a
-failed write.
+don't say. The 12:28 UTC run that day edited nix-config#194's to "Landed as" the
+merge commit, 23 minutes after the owner merged it. Its latest report still
+names the head of its last verdict, not the newer head that was merged. Not seen
+live yet: an ending the land gate made, and a retry after a failed write.
 
 ## Left to the builder
 
