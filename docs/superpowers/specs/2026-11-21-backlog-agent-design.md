@@ -462,8 +462,13 @@ whether work is moving.
     agent pull request.
   - **When.** A review run is due when the pull request has no review entry,
     when its entry failed, when its head commit is not the one the entry
-    records, when feedback is newer than the entry's start, or when its required
-    checks are red and its head commit's date is newer than the entry's start.
+    records, when feedback is newer than the entry's start, when its required
+    checks are red and its head commit's date is newer than the entry's start,
+    or when it conflicts with the default branch (`mergeStateStatus` is `DIRTY`)
+    and the default branch's head commit is newer than the entry's start. So a
+    conflict a run left for the owner starts no second run until the default
+    branch moves again. The run merges the default branch into the pull
+    request's branch. It never rebases, because that needs a force push.
   - **When not.** No review run starts without a board, or while a linked issue
     has no card in In Review. `plan` reads that status from the `collect`
     snapshot, so the run that moves a card to In Review never starts its review:
@@ -475,18 +480,28 @@ whether work is moving.
     to In Review by hand. The plan posted on find-with-ar#16 on 2026-12-26 asks
     for such a pull request: it includes #5, whose own plan still waits in Needs
     approval (JGA-396). None starts while the pull request is a draft or carries
-    the `agent:hold` or `agent:blocked` label, while its checks are pending, or
-    within 30 minutes (`REVIEW_QUIET`) of the later of its head commit's date
-    and its newest feedback. The head commit's date stands in for the push time,
-    which GitHub does not give on this read. None starts for a pull request
-    whose base is not the repo's default branch, or that is no longer open when
-    it is read. None starts while a triage or build entry of a linked issue is
-    running or failed. One review run runs at a time: none starts while any
-    review entry is running or its lockfile is held.
+    the `agent:hold` or `agent:blocked` label, while its checks are pending
+    (unless it conflicts, since GitHub starts no checks on a conflicted pull
+    request), or within 30 minutes (`REVIEW_QUIET`) of the later of its head
+    commit's date and its newest feedback. The head commit's date stands in for
+    the push time, which GitHub does not give on this read. None starts for a
+    pull request whose base is not the repo's default branch, or that is no
+    longer open when it is read. None starts while a triage or build entry of a
+    linked issue is running or failed. One review run runs at a time: none
+    starts while any review entry is running or its lockfile is held.
   - **Rounds.** A pull request gets at most three review runs (`REVIEW_ROUNDS`).
     The entry's attempts count them, and the task carries `round`, the attempts
     plus one. After the third, another starts only when feedback by the owner is
-    newer than the entry's finish.
+    newer than the entry's finish. So a conflict after the third waits for the
+    owner, and only GitHub shows it.
+  - **Conflicts between the agent's own pull requests.** A triage, build or
+    review run checks its pull request against the agent's other open ones in
+    the repo and avoids a conflict when it can do so within the plan. Any other
+    conflict stays until one of the two merges, and then a review run resolves
+    it on the other. Stacked pull requests are not used: the land gate and a
+    review run only accept the default branch as the base, and the owner can
+    merge in any order. Dependency work's own pull requests get no review run,
+    so a conflict there waits for the owner.
   - **Order.** `plan` puts the one review run after dependency work and before
     build and triage runs, under the same caps. Its task is
     `{"key": "o/r#12:review", "kind": "review", "repo": "o/r", "pr": 12, "head": "<head commit>", "round": 1}`.
@@ -1332,7 +1347,7 @@ whether work is moving.
   fourteen of the sixteen reviewed pull requests, twelve after a no-land and two
   after a `land`. The other two, nix-config#193 and #194, read `DIRTY` once #197
   had merged: all three edited the `tests/` lines of `README.md`, the only
-  conflict in either. A conflict does not make a review run due, so no run
+  conflict in either. A conflict did not make a review run due then, so no run
   resolved it. At 21:16 UTC, outside any hourly run, `main` was merged into both
   branches, with one shared `tests/` sentence that names no test. Both read
   `CLEAN` since, and they merge cleanly with each other. The new heads made both

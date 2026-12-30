@@ -1156,7 +1156,7 @@ def later(a: str | None, b: str | None) -> bool:
     return bool(a and b) and datetime.fromisoformat(a) > datetime.fromisoformat(b)
 
 
-def review_due(p: dict, entry: dict | None) -> bool:
+def review_due(p: dict, entry: dict | None, main_at: str | None) -> bool:
     if not entry:
         return True
     review, started = p["review"], entry["started"]
@@ -1165,6 +1165,7 @@ def review_due(p: dict, entry: dict | None) -> bool:
         or entry.get("head") != p["head"]
         or later(review.get("feedback_at"), started)
         or (review.get("checks") == "red" and later(review.get("pushed_at"), started))
+        or (p.get("merge_state") == "DIRTY" and later(main_at, started))
     ) and (
         entry["attempts"] < REVIEW_ROUNDS
         or later(review.get("owner_feedback_at"), entry["finished"])
@@ -1198,7 +1199,10 @@ def review_tasks(
                 or p["base"] != r.get("default_branch")
                 or not in_review.issuperset(refs)
                 or owner_hold(p)
-                or review.get("checks", "pending") == "pending"
+                or (
+                    review.get("checks", "pending") == "pending"
+                    and p.get("merge_state") != "DIRTY"
+                )
                 or any(
                     tasks.get(f"{ref}:{kind}", {}).get("status")
                     in ("running", "failed")
@@ -1214,7 +1218,7 @@ def review_tasks(
             )
             key = f"{r['repo']}#{p['number']}:review"
             entry = tasks.get(key)
-            if now - last >= REVIEW_QUIET and review_due(p, entry):
+            if now - last >= REVIEW_QUIET and review_due(p, entry, r.get("head_at")):
                 due.append((last, key, r["repo"], p, entry))
     return [
         {

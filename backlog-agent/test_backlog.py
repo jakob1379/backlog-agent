@@ -1739,6 +1739,28 @@ class ReviewPlanTest(unittest.TestCase):
                 c = reviewable(agent_pr(checks=checks, pushed_at=pushed_at))
                 self.assertEqual(rounds(plan(c, reviewed(), LATER)), expected)
 
+    def test_a_conflict_the_default_branch_made_after_a_review_starts_another(self):
+        for state, main_at, runs, expected in [
+            ("DIRTY", "2026-10-21T13:00:00Z", 1, [(REVIEW, 2)]),
+            ("DIRTY", "2026-10-21T12:10:00Z", 1, [(REVIEW, 2)]),
+            ("DIRTY", "2026-10-21T11:00:00Z", 1, []),
+            ("DIRTY", None, 1, []),
+            ("DIRTY", "2026-10-21T13:00:00Z", backlog.REVIEW_ROUNDS, []),
+            ("BEHIND", "2026-10-21T13:00:00Z", 1, []),
+            ("UNKNOWN", "2026-10-21T13:00:00Z", 1, []),
+        ]:
+            with self.subTest(state=state, main_at=main_at, runs=runs):
+                c = reviewable({**agent_pr(), "merge_state": state})
+                c["repos"][0]["head_at"] = main_at
+                L = reviewed(runs=runs)
+                self.assertEqual(rounds(plan(c, L, LATER)), expected)
+
+    def test_a_conflict_does_not_wait_for_checks_github_never_starts(self):
+        for state, expected in [("DIRTY", [REVIEW]), ("BLOCKED", [])]:
+            with self.subTest(state):
+                c = reviewable({**agent_pr(checks="pending"), "merge_state": state})
+                self.assertEqual(keys(plan(c, empty(), NOW)), expected)
+
     def test_without_a_board_no_review_starts(self):
         c = without(reviewable(), "board")
         self.assertEqual(keys(plan(c, empty(), NOW)), [])

@@ -645,6 +645,30 @@ other Dependabot PR when you add nothing to it (bank-focus#16).
   (Canvas-Code-Correction#219 merged 84 s after the child's push). If it isn't
   null, run `gh pr merge <n> --disable-auto` first, then push.
 
+**Merge in any order.** This is for a PR from a `triage`, `build` or `review`
+task. Once your work is committed, and before you open the PR, or before the
+converge review in a review run, check it against the agent's other open PRs in
+the repo. Run `git fetch origin` with the same two `-c` flags as a push, and
+list them with
+`gh pr list --repo <repo> --author app/jgalabs-backlog-agent --json number,headRefName`.
+Skip one that conflicts with the default branch itself
+(`git merge-tree --write-tree origin/<default> origin/<its branch>` exits 1):
+that conflict isn't yours. For each other one, run
+`git merge-tree --write-tree HEAD origin/<its branch>`. On a conflict:
+
+- Your change adds an entry to a list, and its place doesn't matter: move it to
+  a place where the check exits 0.
+- Your change names your item in a sentence that stays true without it, and the
+  plan doesn't ask for it: undo that edit.
+- Otherwise leave the conflict, and name the other PR in the PR body. Never
+  change anything outside the plan to avoid it: that is `off_plan`. Once one of
+  the two merges, a review run resolves the conflict on the other. A PR from
+  another kind of task gets no review run: say in the PR body that its conflict
+  waits for the owner.
+
+Never open a PR on another PR's branch: the land gate and a review run only
+accept the default branch as the base.
+
 Post every PR comment as its own command,
 `gh pr comment <n> --body-file <file>`, from a file you wrote with the Write
 tool under `$TMPDIR`, never in `work/`. Every PR comment, review reply and
@@ -1142,6 +1166,20 @@ answered and the fixes still pushed.
    PR links no issue, the verdict is no-land `unclear_intent`. A request from
    the owner that goes beyond the spec is never built: answer that it needs a
    new plan, and the verdict is no-land `off_plan`.
+
+   With the spec read, bring in the default branch if the PR conflicts with it.
+   Run `git fetch origin` (with the two `-c` flags a push needs) and
+   `git merge-tree --write-tree HEAD origin/<base>`. Exit 0 means no conflict:
+   leave the branch as it is. On a conflict, run `git merge origin/<base>`,
+   never a rebase, since a rebase needs a force push. Keep what both sides do,
+   run the checks of both sides on the result, and commit: push that merge in
+   step 6 also when you fix nothing else. Where the PR only names its own item
+   in a sentence that stays true without it, and the spec doesn't ask for it,
+   take the default branch's side. When the two sides want different behaviour,
+   run `git merge --abort`: the verdict is no-land `unclear_intent`, and the
+   report's Why names both sides. Then follow **Merge in any order** under
+   **Lanes**.
+
 4. **Answer the feedback.** For each item whose `answered` is false, decide one
    of three: fix it, reject it with a reason, or name what would settle it. Fix
    a real one on the PR's branch with the smallest change, and for a bug write
