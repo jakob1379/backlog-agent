@@ -152,9 +152,10 @@ comments, stays a comment of its own, so the history there says "1 run" beside
 same way. On 2026-12-28 the 15:28 UTC run added the seventh and eighth, the
 first on dependency pull requests: axon-take-home#2 and #5. The 16:28 UTC run
 added the ninth, axon-take-home#6, and the 23:28 UTC run the tenth,
-rich-card#77. Those ten are the ledger's only threads so far.
+rich-card#77. On 2026-12-30 the 09:28 UTC run added the eleventh,
+my-job-search#13. Those eleven are the ledger's only threads so far.
 
-All four dependency pull requests ended `done` in the review lane, so the owner
+All five dependency pull requests ended `done` in the review lane, so the owner
 has to review and merge them. The first comments on #2 and #5 didn't ask for it:
 `done` showed a happy Patch and "Done: …" with no "Your move". Since that run's
 fix, the next `plan` makes such a comment ask for the review. The 16:28 UTC
@@ -172,8 +173,13 @@ request, and both say "landed as" the merge commit. "Landed" in a comment means
 merged, whoever merged it, which is wider than the glossary's Landing. On
 2026-12-28 the owner merged nix-config#193 at 12:26 UTC, and the 12:28 run
 edited its comment. Its issue, #190, has no status comment, since its only run
-was from before them. Not seen live yet: an ending the land gate made, a close
-without a merge, and a retry after a failed write.
+was from before them. On 2026-12-30 the 09:28 UTC run edited the comments of
+four dependency pull requests. rich-card#77, which the owner had merged, says
+"Landed as" the merge commit. axon-take-home#2, #5 and #6 are the first closes
+without a merge, and say "Closed without merging." Their bumps are on `main` all
+the same, through the owner's merge of axon-take-home#9, which the comments
+don't say. Not seen live yet: an ending the land gate made, and a retry after a
+failed write.
 
 ## Left to the builder
 
