@@ -1067,12 +1067,12 @@ whether work is moving.
   hours. And a scan files its findings as GitHub issues (ADR 0003), which both
   files rule out. br18's scan of 2026-12-04 filed #37 to #42 there all the same.
   The owner approved the plans of all six at 13:17 UTC on 2026-12-30, and the
-  13:28 UTC run built the first three, as br18#93, #94 and #95, and queued the
-  other three. No scan can start now, since the ledger's `found` holds 168 open
-  issues and the limit is three. Whether the two repos are still to be scanned,
-  and where their findings go, is the owner's decision and is open. pacify's
-  four open GitHub issues (#12, #15, #16 and #17) keep their cards and can still
-  be triaged.
+  next two hourly runs built them, as br18#93, #94 and #95 and then #97, #98 and
+  #99. No scan can start now, since the ledger's `found` holds 168 open issues
+  and the limit is three. Whether the two repos are still to be scanned, and
+  where their findings go, is the owner's decision and is open. pacify's four
+  open GitHub issues (#12, #15, #16 and #17) keep their cards and can still be
+  triaged.
 - **What the first live run showed (2026-11-23).** A label-only move sends the
   card's current status, and Linear records no status change for it: the 72
   relabelled cards show only the label change, so the agent does not become the
@@ -1392,9 +1392,20 @@ whether work is moving.
   merged with no conflict, and all three read `CLEAN`. Each changes a file under
   `scripts/`, so the gate would hold it as a protected path (rule 14) even with
   a `land` verdict and the land topic, which br18 does not have. So the owner
-  merges them. The plan of jakob1379.github.io#48 and the body of #55 also ask
-  the owner to switch the Pages source to GitHub Actions, which is not needed:
-  the Pages API already reads `build_type: workflow`. On 2026-11-28, before #3
+  merges them. The 14:28 UTC run moved their cards to In Review and built the
+  plans of br18#40, #41 and #42, as #97, #98 and #99, in 55 minutes together.
+  These are findings with the agent's own plans too. #98 and #99 each add one
+  small thing their plan does not name, and say so on the issue: a check of the
+  primary button in the new test, and the repair of a link to a heading that is
+  gone. After the run all six read `CLEAN`, each two of them merged with no
+  conflict, and so did all six together. #97 edits the workflow and #99 a file
+  under `scripts/`, so rule 14 would hold both as well. #98 changes only a
+  stylesheet and a test, no protected path, so of the six it is the only one
+  that rule would let through. #97 makes the required `build-docs` job run the
+  tests in `tests/`, so a flaky test there can hold any pull request once it
+  merges. The plan of jakob1379.github.io#48 and the body of #55 also ask the
+  owner to switch the Pages source to GitHub Actions, which is not needed: the
+  Pages API already reads `build_type: workflow`. On 2026-11-28, before #3
   merged, the owner tested the land gate live in `backlog-agent-land-test`: #2,
   #4 and #6 there carry verdicts written by hand, with no review run, and were
   merged, and #7 reverted #6. Still unverified: whether the token can resolve a
