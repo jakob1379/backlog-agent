@@ -1549,6 +1549,7 @@ def owner_cards(
         for c in live
         if c["link"]["type"] == "issue"
     }
+    issue_refs = {*open_issues(candidates), *(f"{r}#{n}" for r, n in issue_carded)}
     for name, r in repos.items():
         for i in r.get("issues", []):
             if (name, i["number"]) in issue_carded or now - datetime.fromisoformat(
@@ -1576,7 +1577,8 @@ def owner_cards(
     for name, r in repos.items():
         for p in r.get("other_prs", []):
             if (
-                any(ref.split("#")[0] in repos for ref in issue_links(name, p))
+                p.get("linked_issues")
+                or issue_refs & set(p.get("linked_refs", []))
                 or (name, p["number"]) in carded
                 or (name, p["number"]) in agent_prs
             ):

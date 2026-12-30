@@ -742,35 +742,35 @@ whether work is moving.
   The other way round, Canvas-Code-Correction#261, opened by an outside
   contributor on 2026-12-27, does close an issue, the finding #246, so it got no
   card. #246's card, JGA-339, waits in Needs approval with the agent's own plan,
-  so nothing on the board shows that a pull request for it is open. `plan`
-  cannot tell an issue from a pull request in an `owner/repo#n` mention, so a
-  body that names a pull request in another repo counts as linked too: on
-  2026-12-30 homelab#80, open since 2026-12-13, has no card, because its body
-  names the merged nix-config#180 as the source of its firmware. `plan` also
-  creates a card, with `kind: dependency`, for dependency work that ended
-  blocked (Needs info) or in the review lane (In Review). A pull request that
-  dependency work opened gets only that card, since `plan` skips one named in
-  the note of a task that ended done or blocked. While the task still runs there
-  is no note yet, so a run that plans then makes a `kind: pr` card too, and
-  nothing drops it as a duplicate: on 2026-12-22 my-job-search#9 got JGA-571
-  that way and then JGA-579. When `plan` blocks a done task, because its PR is
-  still red after 2h or its item still open after 48h, it adds its own line
-  below the child's note (since f8440a4), so the pull request's URL stays and
-  the skip holds. On 2026-12-24 the 11:24 run blocked my-job-search's css-what
-  and cron-parser tasks at 48h: their notes still name #8 and #9, #8 got no
-  second card, and both dependency cards stayed in In Review. The owner merged
-  my-job-search#7 to #10 on 2026-12-28, and the 15:28 UTC run closed their five
-  cards, both of #9's among them. Before f8440a4 `plan` overwrote the note, so
-  three tasks blocked earlier have lost theirs: my-job-search#7,
-  nonpareil-flake#1 and rich-card#71, whose card (JGA-621) said only
-  `still red 2h after agent finished` until it closed. `plan` closes these cards
-  once GitHub shows the item resolved, to Done from whichever open lane the card
-  is in, so a `kind: pr` card the owner moved out of In Review still closes when
-  its pull request merges or closes. A dependency card's title starts with its
-  ledger key, which is how `plan` finds it again, because an alert, a red
-  default branch or missing CI has no GitHub URL to link. Only a Dependabot pull
-  request's card is linked. A dependency card the owner closed by hand comes
-  back while the work still needs the owner.
+  so nothing on the board shows that a pull request for it is open. An
+  `owner/repo#n` mention counts only when the snapshot has it as an open issue
+  or the board has a card for that issue, since the same text can name a pull
+  request: until 2026-12-30 any mention counted, and homelab#80, open since
+  2026-12-13, had no card, because its body names the merged nix-config#180 as
+  the source of its firmware. `plan` also creates a card, with
+  `kind: dependency`, for dependency work that ended blocked (Needs info) or in
+  the review lane (In Review). A pull request that dependency work opened gets
+  only that card, since `plan` skips one named in the note of a task that ended
+  done or blocked. While the task still runs there is no note yet, so a run that
+  plans then makes a `kind: pr` card too, and nothing drops it as a duplicate:
+  on 2026-12-22 my-job-search#9 got JGA-571 that way and then JGA-579. When
+  `plan` blocks a done task, because its PR is still red after 2h or its item
+  still open after 48h, it adds its own line below the child's note (since
+  f8440a4), so the pull request's URL stays and the skip holds. On 2026-12-24
+  the 11:24 run blocked my-job-search's css-what and cron-parser tasks at 48h:
+  their notes still name #8 and #9, #8 got no second card, and both dependency
+  cards stayed in In Review. The owner merged my-job-search#7 to #10 on
+  2026-12-28, and the 15:28 UTC run closed their five cards, both of #9's among
+  them. Before f8440a4 `plan` overwrote the note, so three tasks blocked earlier
+  have lost theirs: my-job-search#7, nonpareil-flake#1 and rich-card#71, whose
+  card (JGA-621) said only `still red 2h after agent finished` until it closed.
+  `plan` closes these cards once GitHub shows the item resolved, to Done from
+  whichever open lane the card is in, so a `kind: pr` card the owner moved out
+  of In Review still closes when its pull request merges or closes. A dependency
+  card's title starts with its ledger key, which is how `plan` finds it again,
+  because an alert, a red default branch or missing CI has no GitHub URL to
+  link. Only a Dependabot pull request's card is linked. A dependency card the
+  owner closed by hand comes back while the work still needs the owner.
 - **A card for every backlog issue.** `plan` creates a Backlog card, with
   `kind: backlog` and its `repo` label, for every open issue in an in-scope repo
   that no card links, once the issue is an hour old. The sync only creates cards

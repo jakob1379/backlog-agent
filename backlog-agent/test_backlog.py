@@ -1455,6 +1455,23 @@ class OwnerCardsPlanTest(unittest.TestCase):
             ],
         )
 
+    def test_only_a_mention_of_an_issue_keeps_a_pull_request_off_the_board(self):
+        def carded(ref, cards=()):
+            c = snap(
+                backlog_repo(issue(5), name="o/x"),
+                backlog_repo(name="o/y", other_prs=[other_pr(9, linked_refs=[ref])]),
+                cards=[card(5, "Needs approval", repo="o/x"), *cards],
+            )
+            return [
+                (op["link"]["repo"], op["link"]["number"])
+                for op in plan(c, empty(), NOW)["card_ops"]
+                if op["op"] == "create"
+            ]
+
+        self.assertEqual(carded("o/x#5"), [])
+        self.assertEqual(carded("o/x#6", [card(6, "Done", repo="o/x")]), [])
+        self.assertEqual(carded("o/x#7"), [("o/y", 9)])
+
     def test_pull_request_cards_open_and_close(self):
         def pr_card(n, status="In Review", repo="o/r"):
             link = {"repo": repo, "number": n, "type": "pr"}
