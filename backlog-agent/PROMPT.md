@@ -276,7 +276,8 @@ repo:
   `review the PR, then merge or close it`, and when the title of its card (the
   snapshot's `board.cards`) names a required check still pending, add
   `click Update branch first, so the check gets a new push` (nix-config#187,
-  whose SonarCloud analysis was still missing after two days). Never post
+  whose SonarCloud analysis was missing for almost eight days and came within a
+  minute of `main` being merged into its branch). Never post
   `@dependabot rebase`, update either branch or turn auto-merge on yourself.
   This line also includes admin steps from `add-ci` results, a failed `apply`, a
   `land` command that was refused or failed, each `refused` entry of the `land`

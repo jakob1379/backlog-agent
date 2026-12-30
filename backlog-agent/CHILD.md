@@ -185,11 +185,12 @@ as the read of this file.
    starts within half a minute of a push (nix-config#162, #169). While
    `…/api/project_pull_requests/list?project=<owner>_<repo>` shows no
    `analysisDate` for the PR, it says nothing about your fix. It may not come at
-   all: nix-config#187 still had none two days after its one push. It is a
-   required check there, so without it the PR can't merge: name the missing
+   all: nix-config#187 had none for almost eight days after its first push. It
+   is a required check there, so without it the PR can't merge: name the missing
    check in your `RESULT:` note, with the owner action "click Update branch, so
-   SonarCloud gets a new push". That is untested on #187, but each later push to
-   #169, #170 and #171 was analysed.
+   SonarCloud gets a new push". That worked on #187 on 2026-12-30: the analysis
+   came within a minute of `main` being merged into its branch, and the owner
+   merged it seven minutes later.
    `gh run view <id> --json jobs --jq '.jobs[].steps[]|select(.conclusion!="success")|.name'`
    names the failing step. A job cancelled or failed with no steps
    (`.jobs[]|select(.steps|length==0)`) never got a runner: no code ran, and
