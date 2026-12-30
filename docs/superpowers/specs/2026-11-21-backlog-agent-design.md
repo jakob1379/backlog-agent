@@ -6,13 +6,12 @@ which stays as the record of how dependency work was built. Vocabulary:
 
 ## Problem Statement
 
-Dependency work is under control. Every in-scope repo has 0 open Dependabot PRs,
-0 open alerts and a green or pending default branch, and the hourly agent keeps
-it that way. The rest of the owner's backlog is not under control. There are 111
-open GitHub issues across 13 repos, many a year old, plus 12 open pull requests
-nobody has looked at, such as homelab#57–66. In August the owner imported most
-of those issues into Linear by hand. The copies have drifted since and nobody
-works from them.
+Dependency work is under control: the hourly agent keeps every in-scope repo
+clear of open Dependabot PRs and alerts, with a green or pending default branch.
+The rest of the owner's backlog is not under control. It holds over a hundred
+open GitHub issues, many a year old, plus open pull requests nobody has looked
+at. The owner once imported most of those issues into Linear by hand. The copies
+have drifted since and nobody works from them.
 
 So the hourly agent now spends a model run each hour to report `no change`,
 while the owner's real backlog stays still. Nothing tells the owner which few
@@ -123,7 +122,7 @@ whether work is moving.
     run, so that a new critical alert is never stuck behind a feature plan.
 30. As the owner, I want every open pull request that isn't from Dependabot and
     isn't linked to an issue to get a card in In Review, so that pull requests
-    I've left hanging, like homelab#57–66, become visible.
+    I've left hanging become visible.
 31. As the owner, I want draft pull requests to get a card with a `draft` label
     rather than be skipped, so that I notice drafts I forgot to finish.
 32. As the owner, I want a pull request's card closed when the pull request
@@ -202,9 +201,9 @@ whether work is moving.
     one bad landing is not followed by another.
 60. As the owner, I want at most three landings a day, so that a fault in the
     land gate can't merge much before I see it.
-61. As the owner, I want the agent's own repo, nix-config and converge-review
-    never to land, whatever their topics, so that the agent can't change its own
-    rules, the skills it runs or its own review.
+61. As the owner, I want the agent's own repo and the repos its skills and its
+    review come from never to land, whatever their topics, so that the agent
+    can't change its own rules, the skills it runs or its own review.
 62. As the owner, I want a review run never to merge and never to turn on
     auto-merge, so that the child that reads feedback is never the one that
     merges.
@@ -225,8 +224,8 @@ whether work is moving.
   is not a fork, or a fork carrying the `backlog-agent` topic. No other org.
   `collect` applies this one rule to both kinds of work. It reads only the repos
   the agent's App is installed on (ADR 0005), so a repo without the App gets
-  neither. The owner installed the App on all their repositories on 2026-12-04,
-  so a new repo is covered at once. On 2026-12-22 that made 50 repos in scope.
+  neither. The App is installed on all the owner's repositories, so a new repo
+  is covered at once.
 - **Scans.** A `scan` task (key `<repo>:scan`) reviews one repo's default branch
   with the `aggregate-code-quality-report` skill and files findings as GitHub
   issues, so they reach the board and the top-up like any backlog issue (ADR
@@ -292,41 +291,41 @@ whether work is moving.
     enclosing symbol, the issue carries it, and a child never files an id an
     earlier issue has. Losing `work/.scans/` costs one full scan.
   - **Profiles.** When the skill drafts a profile for a stack it has none for,
-    or a fix for an existing one, the child opens one pull request on nix-config
-    that adds or changes that profile, in the review lane and never auto-merged.
-    One per scan at most. The task carries `profile`, false while the
-    needs-review cap is full when the scan is planned; a scan already running
-    may still open its one. None when the scanned repo is private and nix-config
-    is public, none for a draft whose trial failed or a fix for a broken profile
-    with no command that ran, and none for a stack whose profile the owner
-    already has in review, merged or turned down; a fix is keyed on the
-    profile's content, so it is offered once until the profile changes. The pull
-    request quotes no finding from the scanned repo. It gets its own card like
-    any pull request with no issue behind it. The agent picks a merged profile
-    up on its next scan, which builds the skills from nix-config's newest
-    default-branch commit.
-  - **Skills.** The skill comes from the owner's nix-config. Each scan builds
-    `github:jakob1379/nix-config#agent-skills`, the default branch's newest
-    commit (`--refresh`, so no cached lookup is used). When that build fails,
-    the scan runs the older copy this repo's flake holds as `.#skills` and says
-    so in its result: otherwise a broken nix-config would fail each due scan
-    twice and park its repo in Needs info. Accepted risk: nix-config's default
-    branch reaches a scan with no second look by the owner. The skill's text
-    steers the child, and a profile's commands run with the sandbox off. A
-    profile pull request is never auto-merged, gets no review run and never
-    lands, since nix-config is a repo that never lands, so the owner's merge
-    there is the one review. Plugin skills its lanes call and the scanners it
-    downloads are whatever the machine has.
+    or a fix for an existing one, the child opens one pull request on the skills
+    repo that adds or changes that profile, in the review lane and never
+    auto-merged. One per scan at most. The task carries `profile`, false while
+    the needs-review cap is full when the scan is planned; a scan already
+    running may still open its one. None when the scanned repo is private and
+    the skills repo is public, none for a draft whose trial failed or a fix for
+    a broken profile with no command that ran, and none for a stack whose
+    profile the owner already has in review, merged or turned down; a fix is
+    keyed on the profile's content, so it is offered once until the profile
+    changes. The pull request quotes no finding from the scanned repo. It gets
+    its own card like any pull request with no issue behind it. The agent picks
+    a merged profile up on its next scan, which builds the skills from the
+    skills repo's newest default-branch commit.
+  - **Skills.** The skill comes from the skills repo, `jakob1379/nix-config`.
+    Each scan builds `github:jakob1379/nix-config#agent-skills`, the default
+    branch's newest commit (`--refresh`, so no cached lookup is used). When that
+    build fails, the scan runs the older copy this repo's flake holds as
+    `.#skills` and says so in its result: otherwise a broken skills repo would
+    fail each due scan twice and park the scanned repo in Needs info. Accepted
+    risk: the skills repo's default branch reaches a scan with no second look by
+    the owner. The skill's text steers the child, and a profile's commands run
+    with the sandbox off. A profile pull request is never auto-merged, gets no
+    review run and never lands, since the skills repo is one that never lands,
+    so the owner's merge there is the one review. Plugin skills its lanes call
+    and the scanners it downloads are whatever the machine has.
 - **Board.** The JGA team's statuses are Backlog, Needs triage, Needs approval,
   Approved, In Progress, In Review, Needs info, Done, Canceled and Duplicate.
   Needs triage, Needs approval, Approved and Needs info are new. The team also
-  has Todo, which no rule in `backlog.py` names: on 2026-12-30 all its cards are
-  br18's, and none has a GitHub link. In Review means at least one pull request
-  is open, which the owner merges or, when the land gate clears it, the agent
-  lands. Canceled means not actionable. Labels: the existing single-select
-  `repo` group, a new single-select `kind` group (`dependency`, `backlog`,
-  `pr`), and the Needs info reasons `needs-repro`, `unable-to-fix`, `failed`,
-  plus `draft`. Only cards linked to an in-scope repo are ever touched.
+  has Todo, which no rule in `backlog.py` names. In Review means at least one
+  pull request is open, which the owner merges or, when the land gate clears it,
+  the agent lands. Canceled means not actionable. Labels: the existing
+  single-select `repo` group, a new single-select `kind` group (`dependency`,
+  `backlog`, `pr`), and the Needs info reasons `needs-repro`, `unable-to-fix`,
+  `failed`, plus `draft`. Only cards linked to an in-scope repo are ever
+  touched.
 - **State machine.** These moves are the contract, and `plan` enforces them:
 
   | From           | To             | Made by             | When                                                    |
@@ -374,11 +373,9 @@ whether work is moving.
   read, because those are where someone else's text could ride along. The
   agent's own comments on a pull request start with its marker, so they never
   count as the owner's. A bot can also write into the body of a pull request the
-  agent opened: the review app cubic appended its summary to nix-config#193 and
-  #194 and to Canvas-Code-Correction#256, 15 seconds after that one was opened.
-  `CHILD.md` has a review run cut that block off when it reads the body, since
-  2026-12-25. The cut knows cubic's opening line only, so another app that edits
-  bodies needs its own.
+  agent opened: the review app cubic appends its summary. `CHILD.md` has a
+  review run cut that block off when it reads the body. The cut knows cubic's
+  opening line only, so another app that edits bodies needs its own.
 - **Bugs and the origin of a run.** `plan` records the origin of each triage run
   in the ledger (`origins`). It is `owner` when the owner moved the card to
   Needs triage or wrote the new issue, `topup` when the top-up picked the issue,
@@ -472,23 +469,19 @@ whether work is moving.
   - **When not.** No review run starts without a board, or while a linked issue
     has no card in In Review. `plan` reads that status from the `collect`
     snapshot, so the run that moves a card to In Review never starts its review:
-    the next run is the first that can. On 2026-12-25 the 12:25 UTC run moved
-    Canvas-Code-Correction#238's card, and only the card's old status, In
-    Progress, kept #256 out of that run's `dispatch`. `plan` moves only the card
-    of the issue a run worked on. So a pull request that closes two issues gets
-    no review run, and cannot land, until the owner moves the other issue's card
-    to In Review by hand. The plan posted on find-with-ar#16 on 2026-12-26 asks
-    for such a pull request: it includes #5, whose own plan still waits in Needs
-    approval (JGA-396). None starts while the pull request is a draft or carries
-    the `agent:hold` or `agent:blocked` label, while its checks are pending
-    (unless it conflicts, since GitHub starts no checks on a conflicted pull
-    request), or within 30 minutes (`REVIEW_QUIET`) of the later of its head
-    commit's date and its newest feedback. The head commit's date stands in for
-    the push time, which GitHub does not give on this read. None starts for a
-    pull request whose base is not the repo's default branch, or that is no
-    longer open when it is read. None starts while a triage or build entry of a
-    linked issue is running or failed. One review run runs at a time: none
-    starts while any review entry is running or its lockfile is held.
+    the next run is the first that can. `plan` moves only the card of the issue
+    a run worked on. So a pull request that closes two issues gets no review
+    run, and cannot land, until the owner moves the other issue's card to In
+    Review by hand. None starts while the pull request is a draft or carries the
+    `agent:hold` or `agent:blocked` label, while its checks are pending (unless
+    it conflicts, since GitHub starts no checks on a conflicted pull request),
+    or within 30 minutes (`REVIEW_QUIET`) of the later of its head commit's date
+    and its newest feedback. The head commit's date stands in for the push time,
+    which GitHub does not give on this read. None starts for a pull request
+    whose base is not the repo's default branch, or that is no longer open when
+    it is read. None starts while a triage or build entry of a linked issue is
+    running or failed. One review run runs at a time: none starts while any
+    review entry is running or its lockfile is held.
   - **Rounds.** A pull request gets at most three review runs (`REVIEW_ROUNDS`).
     The entry's attempts count them, and the task carries `round`, the attempts
     plus one. After the third, another starts only when feedback by the owner is
@@ -752,42 +745,27 @@ whether work is moving.
   isn't Dependabot's and isn't linked to a backlog issue. A draft gets `draft`
   too. Linked means GitHub lists the issue as one the pull request closes, or
   the pull request's body names an issue in another of the owner's repos. An
-  issue named only in the title does not count: on 2026-12-23
-  Copenhell-tunes#14, by an outside contributor and titled `(Fixes #10)`, got
-  JGA-613 beside #10's own card, JGA-322, which still waits in Needs approval.
-  The other way round, Canvas-Code-Correction#261, opened by an outside
-  contributor on 2026-12-27, does close an issue, the finding #246, so it got no
-  card. #246's card, JGA-339, waits in Needs approval with the agent's own plan,
-  so nothing on the board shows that a pull request for it is open. An
-  `owner/repo#n` mention counts only when the snapshot has it as an open issue
-  or the board has a card for that issue, since the same text can name a pull
-  request: until 2026-12-30 any mention counted, and homelab#80, open since
-  2026-12-13, had no card, because its body names the merged nix-config#180 as
-  the source of its firmware. The 09:28 UTC run that day gave it JGA-677. `plan`
-  also creates a card, with `kind: dependency`, for dependency work that ended
+  issue named only in the title does not count, so such a pull request gets a
+  card beside the issue's own. The other way round, a contributor's pull request
+  that closes an issue gets no card, so nothing on the board shows that it is
+  open while the issue's card waits in another status. An `owner/repo#n` mention
+  counts only when the snapshot has it as an open issue or the board has a card
+  for that issue, since the same text can name a pull request. `plan` also
+  creates a card, with `kind: dependency`, for dependency work that ended
   blocked (Needs info) or in the review lane (In Review). A pull request that
   dependency work opened gets only that card, since `plan` skips one named in
   the note of a task that ended done or blocked. While the task still runs there
   is no note yet, so a run that plans then makes a `kind: pr` card too, and
-  nothing drops it as a duplicate: on 2026-12-22 my-job-search#9 got JGA-571
-  that way and then JGA-579. When `plan` blocks a done task, because its PR is
-  still red after 2h or its item still open after 48h, it adds its own line
-  below the child's note (since f8440a4), so the pull request's URL stays and
-  the skip holds. On 2026-12-24 the 11:24 run blocked my-job-search's css-what
-  and cron-parser tasks at 48h: their notes still name #8 and #9, #8 got no
-  second card, and both dependency cards stayed in In Review. The owner merged
-  my-job-search#7 to #10 on 2026-12-28, and the 15:28 UTC run closed their five
-  cards, both of #9's among them. Before f8440a4 `plan` overwrote the note, so
-  three tasks blocked earlier have lost theirs: my-job-search#7,
-  nonpareil-flake#1 and rich-card#71, whose card (JGA-621) said only
-  `still red 2h after agent finished` until it closed. `plan` closes these cards
-  once GitHub shows the item resolved, to Done from whichever open lane the card
-  is in, so a `kind: pr` card the owner moved out of In Review still closes when
-  its pull request merges or closes. A dependency card's title starts with its
-  ledger key, which is how `plan` finds it again, because an alert, a red
-  default branch or missing CI has no GitHub URL to link. Only a Dependabot pull
-  request's card is linked. A dependency card the owner closed by hand comes
-  back while the work still needs the owner.
+  nothing drops it as a duplicate. When `plan` blocks a done task, because its
+  PR is still red after 2h or its item still open after 48h, it adds its own
+  line below the child's note, so the pull request's URL stays and the skip
+  holds. `plan` closes these cards once GitHub shows the item resolved, to Done
+  from whichever open lane the card is in, so a `kind: pr` card the owner moved
+  out of In Review still closes when its pull request merges or closes. A
+  dependency card's title starts with its ledger key, which is how `plan` finds
+  it again, because an alert, a red default branch or missing CI has no GitHub
+  URL to link. Only a Dependabot pull request's card is linked. A dependency
+  card the owner closed by hand comes back while the work still needs the owner.
 - **A card for every backlog issue.** `plan` creates a Backlog card, with
   `kind: backlog` and its `repo` label, for every open issue in an in-scope repo
   that no card links, once the issue is an hour old. The sync only creates cards
@@ -805,14 +783,14 @@ whether work is moving.
   writes. Children never get the Linear token. Per ADR 0001, nothing else in the
   agent knows it is Linear.
 - **Linking a card to its issue.** Use the sync's link when there is one.
-  Otherwise use the "Imported from <url>" footer of the August import. A card
-  with neither is not touched.
+  Otherwise use the "Imported from <url>" footer of the owner's earlier hand
+  import. A card with neither is not touched.
 - **Setup.** The owner links in-scope repos to the JGA team in Linear's GitHub
   Issues sync, one-way (GitHub to Linear), and creates the agent's OAuth app.
   Two-way is never used: it would turn every card made in JGA into a GitHub
   issue. Everything else is a one-off agent job, run before the board is used:
   creating the statuses and labels where the API allows, otherwise listing them
-  as an owner action, and marking August's imported cards as Duplicate when
+  as an owner action, and marking the hand-imported cards as Duplicate when
   another card links the same URL.
 - **Health checks on the run board:**
   1. no Dependabot PRs or alerts left unhandled
@@ -823,109 +801,40 @@ whether work is moving.
 
   `plan` counts them from the `collect` snapshot. Check 1 also counts work the
   needs-review cap keeps back (2026-10-20 design, Planning changes): while 5 or
-  more open PRs carry `needs-review`, no task starts in a repo without CI. A
-  pull request that links an issue doesn't count, so a triage or build run's
-  never fills the cap: on 2026-12-24 nix-config#193 and #194 brought the open
-  `needs-review` PRs to 7, of which 5 count. A task the cap keeps back is in
-  neither `queued` nor `held` and gets no card, so only the count shows it. On
-  2026-12-22 the cap was full with 6 open, and check 1 stood at 10 with an empty
-  `dispatch`: rich-card#71 and #74 and axon-take-home#1 to #8. The cap makes no
-  exception for severity: on 2026-12-23, still at 6 open, it also kept back a
-  new high alert, es-toolkit in my-job-search (GHSA-mc5p-3gj7-h877), and check 1
-  stood at 11. It started on 2026-12-24, in the first run after the owner's
-  merge of nonpareil-flake#1 left 4 open. Its my-job-search#10 made 5, so the
-  cap was full again, and it kept back domutils in my-job-search, a medium alert
-  (GHSA-qx47-vpjg-465w) and from 2026-12-26 a high one too
-  (GHSA-67qx-9g9r-35qr). With axon-take-home#1 to #8 that put check 1 at 9. The
-  owner's merges of my-job-search#7 to #10 on 2026-12-28 left 1 open and closed
-  the domutils alerts. The 15:28 UTC run then started ws in my-job-search and
-  axon-take-home#2 and #5, which left check 1 at 6. Their pull requests made 4
-  open, which left room for one more. The 16:28 UTC run gave it to
-  axon-take-home#6, so 5 count and the cap is full again. It keeps back
-  axon-take-home#1, #3, #4, #7 and #8, which put check 1 at 5. The 23:28 UTC run
-  then put rich-card#77 in the review lane. The cap keeps back only work in
-  repos without CI, but it counts pull requests in every repo, so 6 counted:
-  my-job-search#11, nix-config#187, axon-take-home#2, #5 and #6, and
-  rich-card#77. On the morning of 2026-12-30 the owner merged nix-config#187,
-  rich-card#77 and axon-take-home#9, which held all eight Dependabot bumps of
-  that repo and closed their pull requests, the five waiting ones among them.
-  That left 1 counting, my-job-search#11, and nothing for the cap to keep back:
-  check 1 stood at 0 in the 09:28 UTC run. That run then put my-job-search#13 in
-  the review lane, so 2 counted. The owner merged it at 12:47 UTC and closed
-  #11, so the 13:28 UTC snapshot counted none.
+  more open PRs carry `needs-review`, no task starts in a repo without CI. The
+  cap counts pull requests in every repo, except one that links an issue, so a
+  triage or build run's never fills it. A task the cap keeps back is in neither
+  `queued` nor `held` and gets no card, so only the count shows it. The cap
+  makes no exception for severity: it also keeps back a new high alert.
 
   An open Dependabot pull request covers an alert when it bumps the alert's
   package and changes a file in the folder of the alert's lockfile
-  (`covering_pr`). Until 2026-12-28 the package alone was enough.
-  my-job-search#7 changed only `nix/npm/package-lock.json`, but it also covered
-  the high ws alert on `nix/openwiki/package-lock.json`, open since 2026-12-09.
-  So that alert got no task until #7 had merged, 19 days later. The rule does
-  not look the other way: a Dependabot pull request gets its own `pr` task even
-  when the agent already has one open for the same package. On 2026-12-30
-  Dependabot opened my-job-search#13 for ws while the agent's #11, open since
-  2026-12-28, still waited for the owner. #11 went from ws 8.23.0 to 8.23.4 a
-  minute after that run had planned #13, so the two made the same change. The
-  owner merged #13 at 12:47 UTC and closed #11 three seconds later.
+  (`covering_pr`). The package alone is not enough: a repo can hold two
+  lockfiles, and the alert on the other one would get no task. The rule does not
+  look the other way: a Dependabot pull request gets its own `pr` task even when
+  the agent already has one open for the same package, so two can make the same
+  change.
 
   A default branch reads pending while any required check has not reported on
   its newest commit, and some never do. A merge made by a repo's auto-merge
   workflow with `GITHUB_TOKEN` starts no workflow on the default branch, so it
   stays pending until someone else pushes or merges. A required check that runs
-  only on pull requests keeps it pending for good. On 2026-12-23 these were all
-  4 pending ones: bank-focus, br18 and Canvas-Code-Correction for the first
-  reason, pacify (`pr-title`) for the second. On 2026-12-24 there were 5: the
-  owner's #255 had turned Canvas-Code-Correction green, and opigen and
-  nonpareil-flake had joined for the first reason, minutes after the owner gave
-  each an auto-merge workflow. Later that day rich-card made 6, when its
-  workflow merged #74. The owner's own merge of opigen#44 that afternoon started
-  `Test pipeline` on `main` and turned opigen green. nonpareil-flake has the
-  second reason too: its required `workflows` and `secrets` checks run on pull
-  requests and a weekly schedule, not on a push, so the owner's merge of its #1
-  did not report them. The owner's merge of rich-card#71 started `CI` on `main`
-  and turned rich-card green. Canvas-Code-Correction went back to pending when
-  its workflow merged #252 and #253, so the day's 17:23 UTC snapshot counted 4,
-  the same repos as on 2026-12-23. Check 5 does not fail on them, and no
-  `fix-main` task starts, so pending there does not mean the checks will pass.
-  In such a repo the land gate holds a pull request that passes the rules before
-  it as `default branch pending` (rule 11).
+  only on pull requests or a schedule keeps it pending for good. Check 5 does
+  not fail on them, and no `fix-main` task starts, so pending there does not
+  mean the checks will pass. In such a repo the land gate holds a pull request
+  that passes the rules before it as `default branch pending` (rule 11).
 
   A required check whose job never got a runner makes the default branch red,
-  though no code ran. On 2026-12-24 that was 2 of the 3 red ones:
-  fast-anything-flake and nonpareil-flake, where GitHub never gave
-  `check (macos-latest)` a macOS runner. Each `fix-main` task ended blocked,
-  since the App can't rerun a job. Check 5 then fails until the owner reruns the
-  job or a newer commit lands, whose own state counts instead. On 2026-12-25
-  both repos had newer commits, merged by their auto-merge workflows, so both
-  read pending for the first reason above, and the 11:25 UTC snapshot counted 6
-  pending: these two, bank-focus, br18, Canvas-Code-Correction and pacify. The
-  one red branch was nix-config, on SonarCloud, whose fix #187 waited for the
-  owner until 2026-12-30. The owner's merge of Canvas-Code-Correction#256 that
-  afternoon started `Test` on `main` and turned it green, so the 17:25 UTC
-  snapshot counted 5 pending. On 2026-12-26 the 15:26 UTC snapshot counted 7:
-  homelab and opigen had joined for the first reason, when their workflows
-  merged homelab#82 and opigen#46. The owner's merges of opigen#47 and #48 that
-  afternoon started `CI` on `main` and turned opigen green, so the 17:26 UTC
-  snapshot counted 6. On 2026-12-27 the 12:28 UTC snapshot counted 4: homelab,
-  pacify, fast-anything-flake and nonpareil-flake. The owner's merges of br18#72
-  and bank-focus#29 that day started the checks on `main` and turned both green.
-  On 2026-12-28 the 13:29 UTC snapshot counted 5: Canvas-Code-Correction had
-  joined again for the first reason, when its workflow merged #262 to #265. The
-  23:28 UTC snapshot counted 6: rich-card had joined for the same reason, when
-  its workflow merged #76. On 2026-12-30 the owner's merges of rich-card#77 and
-  nix-config#187 started the checks on `main` and left both green, so the 09:28
-  UTC snapshot counted no red branch and 5 pending: Canvas-Code-Correction,
-  homelab, pacify, fast-anything-flake and nonpareil-flake.
+  though no code ran. The `fix-main` task then ends blocked, since the App can't
+  rerun a job. Check 5 fails until the owner reruns the job or a newer commit
+  lands, whose own state counts instead.
 
   `plan` drops a `fix-main` entry when the default branch reads green, or when
-  it reads pending on a commit newer than the end of a blocked task. The entry
-  then names an old commit, and its card asks the owner to rerun a job there, as
-  JGA-620 and JGA-625 did for those two repos until 2026-12-28. The card closes
-  with the entry, and a later red default branch starts a new `fix-main` task.
-  That day's 18:28 UTC run was the first with the second rule: it dropped both
-  entries and moved both cards to Done, while both branches still read pending.
-  An entry whose note names a pull request stays, because that pull request is
-  still the fix, as nix-config#187 was until its merge turned `main` green and
-  the next run closed the card, JGA-580.
+  it reads pending on a commit newer than the end of a blocked task: the entry
+  then names an old commit, and its card asks the owner to rerun a job there.
+  The card closes with the entry, and a later red default branch starts a new
+  `fix-main` task. An entry whose note names a pull request stays, because that
+  pull request is still the fix.
 
 - **Timing.** Everything happens on the existing hourly run, with no webhooks
   and no server.
@@ -1004,127 +913,72 @@ whether work is moving.
 
 ## Further Notes
 
-- **Home.** On 2026-11-22 the agent moved from branch `feat/backlog-agent` of
-  `jakob1379/random` to its own repo, `jakob1379/backlog-agent` (public as of
-  2026-12-03), checked out at `/home/jsg/Documents/jsg/backlog-agent`. It runs
-  from `main` there. Being a non-fork repo of the owner's, it is in scope for
-  its own dependency work and backlog triage.
-- **Linear's GitHub Issues sync.** Ten repos with open issues were linked
-  one-way to JGA on 2026-11-22, and the other 37 in-scope repos on 2026-11-23,
-  so every repo in scope then was linked. A repo created or opted in later needs
-  linking by hand (Settings → Integrations → GitHub). `apply` creates its
-  `repo: <name>` label. fast-anything-flake (created 2026-12-01) and
-  nonpareil-flake (2026-12-03) look unlinked: on 2026-12-27 none of their three
-  open issues, filed by scans on 2026-12-04, has ever had a label from the sync,
-  though their cards carry `kind: backlog`. The sync had made no card for
-  `backlog-agent-land-test` #8, in a public throwaway repo the owner made on
-  2026-11-28 with the land topic for a live test of the land gate, in the two
-  days since it was filed, so the repo looks unlinked. One-way only governs
-  where issues are created: updates go both ways once a card has its GitHub link
-  attached and its repo is linked, whoever made the card. When `apply` moves
-  such a card to Canceled, the sync (`linear-code[bot]`) closes the issue as not
-  planned within two seconds: it did so for all 17 between 2026-11-27 and
-  2026-12-04, so a not-actionable ruling closes the issue on GitHub. Three
-  issues with a Canceled card are still open on 2026-12-24, until the owner
-  closes them: homelab#3 and jakob1379.github.io#6, whose cards have only the
-  import footer and no link attached, and backlog-agent-land-test#8, whose repo
-  looks unlinked. The other way, an issue the owner closes on GitHub moves its
-  card within four seconds, to Done when closed as completed (pacify#11, #13 and
-  #14, natit-dk#2 to #4) and to Canceled when closed as not planned
-  (nix-config#189), and the card's history names the owner as the mover. An
-  issue closed by the owner's merge of its pull request does the same: merging
-  Canvas-Code-Correction#256 on 2026-12-25 closed #238 and moved JGA-331 to Done
-  in the same minute, with the owner as the mover. The sync also copies the
-  card's label changes to the issue, a grouped label under its own name:
-  `kind: backlog` becomes `backlog`, and `repo: AMAS` becomes `AMAS`. So the
-  agent's labels show on GitHub, and a reason label it takes off a card goes
-  from the issue too: on 2026-12-24 the sync removed the `needs-repro` the owner
-  had put on nix-config#192 when its triage run started, and put it back when
-  the run ended `needs-repro`. Whether comments in a card's synced thread reach
-  GitHub has not been seen. The sync makes no cards for issues that existed
-  before a repo was linked, which is why `plan` creates them. Linear also posts
-  link-back comments on GitHub issues and pull requests in private repos
-  (my-job-search#13 and #14 each got one on 2026-12-30); they are not the
-  owner's, so the trust rule ignores them. Still unverified: whom a card's
-  history names when someone other than the owner closes the issue. By
-  2026-11-23 the sync had made no card and no move on JGA. It made its first on
-  2026-11-26: AMAS#4, #5 and #6, filed by a scan at 20:05, had cards (JGA-294 to
-  JGA-296) by the 20:52 run, inside the hour in which `plan` creates none. They
-  sat in Backlog with neither `kind: backlog` nor `repo: AMAS`, so `plan` added
-  both. So the sync's cards land in Backlog unlabelled, and the next `plan`
-  labels them like its own.
-- **pacify and br18 keep their issues in Linear.** br18's `AGENTS.md` and
-  `.agents/issue-tracker.md` have said so since 2026-11-16, and add that `gh` is
-  not used for issues. pacify's `AGENTS.md` and `docs/agents/issue-tracker.md`
-  have said so since the owner merged pacify#27 on 2026-12-29, and add that the
-  open GitHub issues are older copies and that agents file no new ones on
-  GitHub. On 2026-12-30 no other in-scope repo has such a file. The agent works
-  from GitHub issues, so two things follow. A card with no GitHub link never
-  starts a triage or build run, whatever status the owner moves it to. In the
-  10:28 UTC snapshot of 2026-12-30 that was 24 open cards of br18, 18 in Backlog
-  and 6 in Todo, and 3 of pacify, all in Backlog (JGA-576, JGA-577 and JGA-578).
-  Moved to Needs triage, one would wait there and fail health check 2 after 24
-  hours. And a scan files its findings as GitHub issues (ADR 0003), which both
-  files rule out. br18's scan of 2026-12-04 filed #37 to #42 there all the same.
-  The owner approved the plans of all six at 13:17 UTC on 2026-12-30, and the
-  next two hourly runs built them, as br18#93, #94 and #95 and then #97, #98 and
-  #99. No scan can start now, since the ledger's `found` holds 168 open issues
-  and the limit is three. Whether the two repos are still to be scanned, and
-  where their findings go, is the owner's decision and is open. pacify's four
-  open GitHub issues (#12, #15, #16 and #17) keep their cards and can still be
-  triaged.
-- **What the first live run showed (2026-11-23).** A label-only move sends the
-  card's current status, and Linear records no status change for it: the 72
-  relabelled cards show only the label change, so the agent does not become the
-  card's last mover. The app actor can run `issueCreate` and
+- **Home.** The agent lives in its own public repo, `jakob1379/backlog-agent`,
+  checked out at `/home/jsg/Documents/jsg/backlog-agent`, and runs from `main`
+  there. Being a non-fork repo of the owner's, it is in scope for its own
+  dependency work and backlog triage.
+- **This repo holds no facts about the repos it works on.** How to test a
+  project, its quirks and its history belong in that project. `STEWARD.md` says
+  where each goes.
+- **Linear's GitHub Issues sync.** Each repo is linked one-way to JGA by hand
+  (Settings → Integrations → GitHub), also one created or opted in later.
+  `apply` creates its `repo: <name>` label.
+  - One-way only governs where issues are created. Updates go both ways once a
+    card has its GitHub link attached and its repo is linked, whoever made the
+    card. When `apply` moves such a card to Canceled, the sync closes the issue
+    as not planned, so a not-actionable ruling closes the issue on GitHub. A
+    Canceled card with only the import footer, or in a repo that is not linked,
+    leaves its issue open until the owner closes it.
+  - An issue the owner closes on GitHub, also by merging its pull request, moves
+    its card within seconds, to Done when closed as completed and to Canceled
+    when closed as not planned, and the card's history names the owner as the
+    mover. Whom it names when someone else closes the issue is unverified.
+  - The sync copies the card's label changes to the issue, a grouped label under
+    its own name: `kind: backlog` becomes `backlog`. So the agent's labels show
+    on GitHub, and a reason label it takes off a card goes from the issue too.
+  - The sync makes no cards for issues that existed before a repo was linked,
+    which is why `plan` creates them. Its own cards land in Backlog unlabelled,
+    and the next `plan` labels them.
+  - Linear posts link-back comments on GitHub issues and pull requests in
+    private repos. They are not the owner's, so the trust rule ignores them.
+    Whether comments in a card's synced thread reach GitHub has not been seen.
+- **Repos that keep their issues in Linear.** A repo's own instructions can say
+  that its issues live in Linear and that `gh` is not used for them. The agent
+  works from GitHub issues, so two things follow. A card with no GitHub link
+  never starts a triage or build run: moved to Needs triage, it waits there and
+  fails health check 2 after 24 hours. And a scan files its findings as GitHub
+  issues (ADR 0003), which such a repo rules out. Whether such a repo is
+  scanned, and where its findings go, is the owner's decision and is open.
+- **What Linear lets the app do.** A label-only move sends the card's current
+  status, and Linear records no status change for it, so the agent does not
+  become the card's last mover. The app actor can run `issueCreate` and
   `attachmentLinkURL`. It cannot create statuses. Linear refuses it a label
-  scoped to the team ("You are not allowed to create labels in this team") but
-  allows one scoped to the workspace, which is where the `repo` and `kind`
-  groups live. Until 2026-12-27 `linear.py` asked for team labels, so this file
-  said the app cannot create labels, `apply` left new `repo` labels off the
-  cards, and the owner was asked to add them. Now `apply` creates a label the
-  board lacks in the workspace. The 22:34 UTC run that day was the first to do
-  so: it made `repo: nonpareil-flake`, `repo: fast-anything-flake` and
-  `repo: backlog-agent` and put them on eight cards, and the sync copied the
-  last one to backlog-agent's issues in the same minute. If Linear still refuses
-  one, `apply` leaves it off the card and prints it with the error in
-  `missing_labels`, and the next `plan` emits the same move again.
+  scoped to the team but allows one scoped to the workspace, which is where the
+  `repo` and `kind` groups live, so `apply` creates a label the board lacks
+  there. If Linear refuses one, `apply` leaves it off the card and prints it
+  with the error in `missing_labels`, and the next `plan` emits the same move
+  again.
 - **Linear's rate limit on links.** Linear allows 20 attachment links a minute
-  and answers HTTP 429 past that. The first board sync on 2026-11-23 had 53
-  creates and failed partway on it, so the Linear module now waits a minute on a
-  429 and retries. `apply` makes moves before creates and stops after about 4
+  and answers HTTP 429 past that, so the Linear module waits a minute on a 429
+  and retries. `apply` makes moves before creates and stops after about 4
   minutes, so it ends inside the dispatcher's 10-minute command timeout. Only a
   429 is retried: Linear did not run that call. A timeout or a 5xx may have run
   it, so the op stays pending, and the next `plan` sees a card that did land. It
   keeps no outbox: the ops it did not reach come back in the next `plan`, which
   reads the board, so a large sync drains over a few runs. A replayed outbox
   could undo a move the owner made since.
-- **A Linear error that is not a 429 stops `apply`.** On 2026-11-26 the run's
-  one op, a create for nix-config#154, failed with the GraphQL error
-  `usage limit exceeded`. It is not a 429, so it was not retried: `apply`
-  stopped there and the op stayed pending. The next `plan` emits it again, so
-  each run hits the same error until its cause is gone. A later run that day
-  narrowed it: its one move, closing JGA-200 to Done, went through, and the
-  first of its 24 creates failed with the same error. So the limit refuses new
-  cards, not moves. It does not stop the sync: the sync made three cards that
-  evening, while the agent's create for nix-config#157 still failed with it. The
-  owner then upgraded the workspace's Linear plan, and the next `apply` created
-  that card, JGA-298, with no error. So the limit was the old plan's. The agent
-  can't read the workspace's limits, so if the error comes back it goes under
-  **Needs you** for the owner to check.
-- **A failed board read costs that run its backlog work.** The 21:27 UTC run on
-  2026-12-26 printed
-  `board not read, so no card moves this run: linear Tunnel connection failed: 502 Bad Gateway`:
-  the sandbox proxy answered 502 instead of connecting to Linear's API.
-  `graphql` in `linear.py` retries only a 429, for reads too, so one dropped
-  connection loses the whole read. `plan` then decided no card moves and
-  dispatched nothing. The three build runs that had finished since the last plan
-  kept their `fix-pending` in the ledger, and the approved plans of
-  nix-config#167 and my-3d-prints#4, queued an hour earlier, did not start.
-  `health` prints 0 for checks 2 to 4 in such a run, which means not counted.
-  The next run, an hour later, read the board: it moved the three cards to In
-  Review and started both builds, so the failed read cost an hour and nothing
-  else.
+- **A Linear error that is not a 429 stops `apply`.** The op stays pending and
+  the next `plan` emits it again, so each run hits the same error until its
+  cause is gone. `usage limit exceeded` is the workspace plan's limit on new
+  cards: it refuses creates, not moves, and does not stop the sync. The agent
+  can't read the workspace's limits, so it goes under **Needs you** for the
+  owner to check.
+- **A failed board read costs that run its backlog work.** `graphql` in
+  `linear.py` retries only a 429, for reads too, so one connection the sandbox
+  proxy drops loses the whole read. `plan` then decides no card moves and
+  dispatches no triage, build or review run. Finished outcomes stay in the
+  ledger, and `health` prints 0 for checks 2 to 4, which means not counted. The
+  next run that reads the board makes the moves and starts the builds.
 - **No card is lost, and none is doubled.** Every run, `plan` takes the open
   cards that link the same in-scope issue or pull request and keeps one: the one
   the owner has moved out of Backlog, then one with its GitHub link attached,
@@ -1132,13 +986,12 @@ whether work is moving.
   first, so the sync can't close the issue, and then moves them to Duplicate. A
   kept card without its GitHub link attached, known only by its "Imported from"
   footer, gets the link attached. That retries a link that failed after a
-  create, and it also gives a footer-only card that never had one, such as an
-  August import, its first. A run on 2026-11-23 linked 74 cards this way and
-  `apply` reported all 74 done. If a later `plan` emits `link` for the same
-  cards, the link did not land where `collect` reads attachments. An open issue
-  whose only cards are Duplicate counts as having no card, so it gets a new one.
-  So a lost or half-made op is redone, and any doubling it causes is dropped on
-  the next run.
+  create, and it also gives a footer-only card that never had one, such as a
+  hand import, its first. If a later `plan` emits `link` for the same cards, the
+  link did not land where `collect` reads attachments. An open issue whose only
+  cards are Duplicate counts as having no card, so it gets a new one. So a lost
+  or half-made op is redone, and any doubling it causes is dropped on the next
+  run.
 - **The GitHub token.** `mint-token` prints an hour-long token of the agent's
   own GitHub App (ADR 0005) with only what the agent and its children use:
   access to the repositories the App is installed on, Metadata read, Actions
@@ -1152,9 +1005,13 @@ whether work is moving.
   the land gate need no new permission: the gate's merge uses Contents write,
   and replying to a review thread and resolving one use Pull requests write with
   Contents write. Resolving a thread with this token is still unverified.
-- **Top-up order is only as good as the labels.** Many issues have no labels,
-  such as homelab's unauthenticated Traefik API. The owner labelling a few
-  `security` or `Bug` is the cheapest way to steer the top-up.
+- **Top-up order is only as good as the labels.** Many issues have no labels.
+  The owner labelling a few `security` or `Bug` is the cheapest way to steer the
+  top-up.
+- **A backlog of top-up plans** past the limit of three, from whatever cause,
+  fails health check 3 and stops new top-up picks until the owner has cleared
+  Needs approval. A card already in Needs triage still gets its run, since
+  `plan` starts those however many plans wait.
 - Triagebot's protected-paths tripwire is not copied into triage or build runs.
   The land gate checks protected paths instead, so a pull request that touches
   one waits for the owner's review. Dependency work's lane rule, which sends
@@ -1164,272 +1021,25 @@ whether work is moving.
   limit what a steered child could do on GitHub. A review child reads feedback
   and holds that token, which is why it never merges and why code checks the
   land gate's rules.
-- **The run past the limits (2026-12-04).** The owner asked a separate session
-  to run the agent past its limits for one evening. It raised the caps in a
-  throwaway wrapper, not in `backlog.py`: up to 14 children and 5 scans at once,
-  and up to 10 issues per scan. Approval and the land gate were unchanged. So on
-  2026-12-22 the board holds 190 top-up plans in Needs approval and health check
-  3 fails, which is that evening's backlog and not a top-up bug. The top-up
-  picks no new card until the owner has cleared Needs approval. The cards it had
-  already moved to Needs triage that evening still got their triage runs, since
-  `plan` starts those however many plans wait. The last two, opigen#32 and #33,
-  moved to Needs approval on 2026-12-22: `plan` counted 188 before those two
-  moves and queued no further triage run, so the count now only falls as the
-  owner clears it.
-- **Review runs and the land gate (2026-11-27).** The App opened its first pull
-  requests from triage runs on 2026-12-24: nix-config#193 and #194, for issues
-  the owner had opened that evening. nix-config never lands, so their verdicts
-  can only be shadow verdicts. #193 got the first review run the same evening:
-  the converge review converged in two rounds and the verdict was no-land
-  `off_plan`, because the fix drops `starship` from the template list and the
-  issue's diagnosis does not say so. #194 got the second that night: it
-  converged after one fix round, and the verdict was no-land
-  `insufficient_tests`, because no test fails without its removal of
-  `wallpaper.directory`. The first build run was on 2026-12-25, for
-  Canvas-Code-Correction#238, and took five minutes: it opened #256 from the
-  approved plan and ended `fix-pending`. That plan was a revision posted from
-  the owner's account with the marker, ten seconds before the owner approved the
-  card, and the build run took it as the agent's last plan. #256 got the third
-  review run that afternoon, one run after its card moved to In Review: it
-  converged after one fix round, and the verdict was no-land `off_plan`, because
-  the run added sentences to two docs pages the repo's `CONTRIBUTING.md` asks
-  for and the plan does not name. Without them it would have been `not_trivial`,
-  since `--force` is a new option. The repo has no land topic, so that is a
-  shadow verdict too. The owner merged #256 as it was three hours later, the
-  first of these verdicts the owner has acted on. In the same minute the owner
-  approved the plans of Canvas-Code-Correction#239 and #243, and the next two
-  build runs opened #257 and #258 from them that evening, each in under 8
-  minutes. All three issues are findings the top-up had triaged. #257 got the
-  fourth review run two hours later. It is the first that did not converge: it
-  used all three fix rounds, the last re-review still reported one new Minor
-  defect, and the verdict was no-land `not_converged`, a shadow verdict too. Its
-  fixes changed `flows/uploader.py` and `cli_course.py`, which the approved plan
-  does not list, and the verdict comment tells the owner so. #258 got the fifth
-  review run that evening, in the first run after #257's had finished, since one
-  runs at a time. It converged after one fix round, and the verdict was no-land
-  `not_trivial`, a shadow verdict too: the reviewer found no defect, but the
-  patch holds three separate fixes. #258 merged cleanly with #257 when it was
-  opened. Once #257's review run had pushed its fixes, the two conflicted on one
-  line of `tests/unit/test_cli.py`. Early on 2026-12-26 the owner merged #257,
-  merged `main` into #258's branch and merged #258, all within four minutes.
-  nix-config#193 and #194 are still open. In the same minutes the owner approved
-  the plans of Canvas-Code-Correction#17, an issue the owner wrote, and #244, a
-  finding. Both plans were revisions posted from the owner's account with the
-  marker, like #238's. The next run's two build runs opened #259 and #260 from
-  them, each in under 8 minutes. #259 got the sixth review run two hours later.
-  It converged after two fix rounds, and the verdict was no-land `off_plan`, a
-  shadow verdict too: a student who resubmitted and got the same
-  Complete/Incomplete result got no new grade, a side effect of the pull request
-  that the plan does not mention, and the run's fix for it goes beyond the plan.
-  The verdict comment says that without the fix it would have been
-  `not_trivial`. #260 got the seventh an hour after #259's. It converged after
-  one fix round, which changed one docs sentence, and the verdict was no-land
-  `not_trivial`, a shadow verdict too: the reviewer found no defect and nothing
-  outside the plan, but the patch makes two behaviour changes, and the plan asks
-  for both. So a plan that needs two behaviour changes gets `not_trivial` even
-  when it is built exactly. The owner merged both that afternoon, at the heads
-  their verdicts name. So the owner has merged all five reviewed pull requests
-  of Canvas-Code-Correction, each after a no-land. The next four build runs, in
-  two hourly runs that afternoon, were the first outside that repo:
-  find-with-ar#3 and #7, which opened #13 and #14 there, and opigen#30 and #33,
-  which opened #47 and #48. All four issues are findings, and neither repo has
-  the land topic. The plan built for opigen#30 was again a revision posted from
-  the owner's account with the marker; the other three were the agent's own.
-  find-with-ar#13 got the eighth review run two hours after it was opened. It
-  converged after one round with no fix, and the verdict was no-land
-  `build_or_ci_risk`, a shadow verdict too: the reviewers found no defect and
-  the required check is green, but the `connected` job is red, as it is on
-  `main`. A no-land set before the verdict step skips the verdict reviewer, so
-  the verdict does not say whether the patch itself fits a safe class. Seven
-  minutes after that verdict the owner merged #13, at the head it names, and
-  find-with-ar#14 and opigen#47 and #48, all within 21 seconds. Those three have
-  no verdict: their cards had moved to In Review only in the last hourly run
-  before that, and the next run is the first that can start a review. Within the
-  next 13 minutes the owner approved the plans of find-with-ar#4 and
-  name-ranking#6 and #9, all findings with plans the agent posted itself. The
-  next run's three build runs opened find-with-ar#15 and name-ranking#16 and
-  #17. The first took 39 minutes, 30 of them for the `connected` job, and the
-  other two under 8 each. name-ranking has no land topic either. find-with-ar#15
-  got the ninth review run, in the day's 19:26 UTC run. It took under 10 minutes
-  and converged after one round with no fix, and the verdict was no-land
-  `build_or_ci_risk`, a shadow verdict too, for the same red `connected` job as
-  #13. Within a minute of the verdict comment the owner merged #15, at the head
-  it names, and then name-ranking#16 and #17, all within 16 seconds. Those two
-  have no verdict: a run starts one review, the oldest push first, and #15 was
-  it. So the owner has merged seven of the nine reviewed pull requests, each
-  after a no-land, and only nix-config#193 and #194 are still open. None of the
-  nine had feedback, so no run has answered any yet. The ledger still records no
-  landing. Between 19:31 and 20:28 UTC on 2026-12-26 the owner approved five
-  more plans, all for findings: jakob1379.github.io#49, nix-config#167,
-  bank-focus#23, converge-review#2 and my-3d-prints#4. The plans of
-  nix-config#167 and my-3d-prints#4 were revisions posted from the owner's
-  account with the marker, each within 12 seconds before the approval; the other
-  three were the agent's own. The 20:28 UTC run claimed those three, the most
-  the 3-running cap allows, and queued the two others. Its children opened
-  bank-focus#29, converge-review#8 and jakob1379.github.io#54, the first build
-  run in each of those repos, in 21 minutes together. None has the land topic,
-  and converge-review never lands whatever its topics. Their cards moved to In
-  Review only in the 22:27 UTC run, since the 21:27 run read no board, so the
-  23:27 run was the first that could review one. The 22:27 run's children built
-  the two queued plans, as nix-config#197 and my-3d-prints#5, in 14 minutes
-  together. Each adds one small thing its plan does not name, and says so on the
-  issue: an error for an empty destination, and a corrected README note.
-  my-3d-prints is private and GitHub offers it no rulesets, so the gate holds #5
-  as `checks none` even with a `land` verdict. The 23:27 UTC run moved the cards
-  of these two to In Review and gave bank-focus#29, the oldest push of the three
-  before them, the tenth review run. It took 8 minutes, and there was no
-  feedback to answer. It did not converge: it stopped after one round with no
-  fix and one Important finding open, and the verdict was no-land
-  `not_converged`, a shadow verdict too. The patch matches its plan and every
-  job is green, but it makes a bug reachable from the popup: a ticked row that
-  loads after a filter is chosen can go missing. The plan leaves the cause,
-  `hideRow()`, to bank-focus#24 and #25, so the run did not fix it. The verdict
-  comment asks the owner to approve the plan on either one, or to accept the bug
-  until then. converge-review#8 got the eleventh review run, in the first UTC
-  run of 2026-12-27. It took 7 minutes, and there was no feedback to answer. It
-  converged after two fix rounds, and the verdict was no-land `off_plan`, a
-  shadow verdict too. The approved plan says step 6 of the skill writes the fix
-  diff with the commands from step 1, but those return the whole change again
-  when the reviewed work was never committed. The run changed that one sentence
-  and set the verdict itself, with no verdict reviewer. The verdict comment
-  tells the owner that merging approves the sentence. #8 reads `CLEAN` with no
-  check that ran, since the repo has no CI and no ruleset. The owner merged it
-  six and a half hours after the verdict, at the head it names. The copy of the
-  skill the children read has had the new commands since the owner's switch half
-  an hour later. nix-config's default branch has pinned that commit since the
-  owner merged nix-config#198 on 2026-12-27. jakob1379.github.io#54 got the
-  twelfth review run an hour after #8's, and the verdict was `land` with
-  `clean`, the first land any review run has given. It took 8 minutes, there was
-  no feedback to answer, and it converged after one round with no finding and no
-  fix. The patch is one bug fix with a test that fails without it, plus one line
-  of documentation. It still does not land: it changes `pyproject.toml`, so the
-  gate holds it as `protected path pyproject.toml` (rule 14), and would with the
-  land topic too, which the repo does not have. So the owner merges it.
-  nix-config#197 got the thirteenth review run an hour after that. It took 25
-  minutes, and there was no feedback to answer. It is the first that used all
-  three fix rounds and still converged, and the verdict was no-land `off_plan`,
-  a shadow verdict too. The plan gives the script line by line, and the review
-  found that this script could lose data, or copy nothing and still exit 0. The
-  run fixed that and set the verdict itself, with no verdict reviewer. The
-  verdict comment lists each change for the owner to approve. #197 read `CLEAN`
-  after the run, and conflicts with #193 and #194 on one line of `README.md`.
-  my-3d-prints#5 got the fourteenth review run an hour after #197's. It took 17
-  minutes, and there was no feedback to answer. It converged after one fix
-  round, and the verdict was no-land `off_plan`, a shadow verdict too. The
-  folder the plan changes holds a tracked zip of itself, which the plan does not
-  mention. The zip still advised a lean of 10° and gave a break load at 20°, so
-  the run rebuilt it. The verdict comment asks the owner to approve that, a
-  clearer wording of the 6° limit and extra checks in the test. #5 reads `CLEAN`
-  with no check that ran, since the repo has no CI. On 2026-12-27 the owner
-  merged #54 at 11:17 UTC, and bank-focus#29 and my-3d-prints#5 at 11:53, all
-  three at the heads their verdicts name. So the owner has merged eleven of the
-  first fourteen reviewed pull requests, ten after a no-land and #54 after the
-  first `land`. The other three, nix-config#193, #194 and #197, read `BEHIND`
-  then. Within a minute of merging #54 the owner approved the plans of
-  bank-focus#24 and jakob1379.github.io#48, both findings with plans the agent
-  posted itself. The 11:28 UTC run's two build runs opened bank-focus#30 and
-  jakob1379.github.io#55 from them, in 25 minutes together, with nothing outside
-  the plans. Both read `CLEAN`, and the 12:28 UTC run moved their cards to In
-  Review. The next run gave bank-focus#30, the older push of the two, the
-  fifteenth review run. It took 13 minutes, there was no feedback to answer, and
-  it converged after one round with no fix. The verdict was `land` with `clean`,
-  the second land, and a shadow verdict too. Unlike #54, #30 passes every rule
-  before the land topic: on that run's snapshot `land_block` holds it as
-  `shadow` (rule 16), and with the topic only the 24-hour delay would be left.
-  The next plan listed it in `greenlit` as `shadow`. That run gave
-  jakob1379.github.io#55 the sixteenth review run. It took 6 minutes, there was
-  no feedback to answer, and it converged after one round with no finding. The
-  verdict was no-land `insufficient_tests`, a shadow verdict too: the patch
-  fixes a bug by deleting a command, and the approved plan says to add no test.
-  The report says a test would not make it land, because removing a working
-  command is `not_trivial`. It also changes `pyproject.toml`, so the gate would
-  hold it like #54 even with a `land` and the land topic. So the owner merges
-  it. That afternoon the owner merged bank-focus#30 at 14:41 UTC and #55 at
-  17:47, both at the heads their verdicts name, and nix-config#197 at 14:49,
-  eight minutes after merging `main` into its branch. So the owner has merged
-  fourteen of the sixteen reviewed pull requests, twelve after a no-land and two
-  after a `land`. The other two, nix-config#193 and #194, read `DIRTY` once #197
-  had merged: all three edited the `tests/` lines of `README.md`, the only
-  conflict in either. A conflict did not make a review run due then, so no run
-  resolved it. At 21:16 UTC, outside any hourly run, `main` was merged into both
-  branches, with one shared `tests/` sentence that names no test. Both read
-  `CLEAN` since, and they merge cleanly with each other. The new heads made both
-  due a second review run. The 22:34 UTC run gave #193 its second, the
-  seventeenth review run and the first second round on any pull request. It took
-  15 minutes, there was no feedback to answer, and it converged after one round
-  with no Critical or Important finding and no code change. The verdict was
-  no-land `not_trivial`, a shadow verdict too: the patch fixes three causes and
-  adds settings. The first round's `off_plan` did not come back: this time the
-  verdict reviewer found nothing outside the diagnosis. The run corrected one
-  line of the PR body, on the message yazi shows while its flavor is missing. It
-  asked the owner to merge it, then delete the three `theme.templates` lines
-  from noctalia's `settings.toml` on amd. The 23:28 UTC run gave #194 its
-  second, the eighteenth review run. It took 10 minutes, there was no feedback
-  to answer, and it converged after one full review with no fix round and
-  nothing pushed. The verdict was no-land `insufficient_tests` again, a shadow
-  verdict too, for the same reason as in round one: no test fails without the
-  removal of `wallpaper.directory`. The report says a test for it would only
-  change the reason to `not_trivial`, because the pull request holds three
-  separate changes, and that another review of the same change would most likely
-  end the same way. No reviewer found a fault in the changes, so the owner
-  decides on merging it. Both pull requests read `CLEAN` after the run. The
-  owner merged #193 at 12:26 UTC on 2026-12-28, at the head its second verdict
-  names. So the owner has merged fifteen of the sixteen reviewed pull requests,
-  thirteen after a no-land and two after a `land`. #194 read `BEHIND` after
-  that, with no conflict. At 11:56 UTC on 2026-12-30 the owner pushed it
-  rebased, with two commits of their own on top, and merged it nine minutes
-  later. The new head made it due a third review run, but no hourly run came in
-  between, so no verdict names the head that was merged. So the owner has merged
-  all sixteen reviewed pull requests, fourteen after a no-land and two after a
-  `land`, and no agent pull request was open then. The 13:28 UTC run that day
-  opened the next three, br18#93, #94 and #95, with the first build runs in that
-  repo. They built the plans of br18#37, #38 and #39, all findings with plans
-  the agent posted itself, in 43 minutes together. They are also the first build
-  runs since backlog-agent#12 told children to keep the agent's open pull
-  requests mergeable in any order. All three add tests to
-  `tests/test_regenerate_docs.py`, and #94 and #95 put theirs where they merge
-  cleanly with the ones opened before. After the run each two of the three
-  merged with no conflict, and all three read `CLEAN`. Each changes a file under
-  `scripts/`, so the gate would hold it as a protected path (rule 14) even with
-  a `land` verdict and the land topic, which br18 does not have. So the owner
-  merges them. The 14:28 UTC run moved their cards to In Review and built the
-  plans of br18#40, #41 and #42, as #97, #98 and #99, in 55 minutes together.
-  These are findings with the agent's own plans too. #98 and #99 each add one
-  small thing their plan does not name, and say so on the issue: a check of the
-  primary button in the new test, and the repair of a link to a heading that is
-  gone. After the run all six read `CLEAN`, each two of them merged with no
-  conflict, and so did all six together. #97 edits the workflow and #99 a file
-  under `scripts/`, so rule 14 would hold both as well. #98 changes only a
-  stylesheet and a test, no protected path, so of the six it is the only one
-  that rule would let through. #97 makes the required `build-docs` job run the
-  tests in `tests/`, so a flaky test there can hold any pull request once it
-  merges. The plan of jakob1379.github.io#48 and the body of #55 also ask the
-  owner to switch the Pages source to GitHub Actions, which is not needed: the
-  Pages API already reads `build_type: workflow`. On 2026-11-28, before #3
-  merged, the owner tested the land gate live in `backlog-agent-land-test`: #2,
-  #4 and #6 there carry verdicts written by hand, with no review run, and were
-  merged, and #7 reverted #6. Still unverified: whether the token can resolve a
-  review thread, how the auto mode classifier treats the `land` command (it has
-  refused a child's immediate merge), and whether `mergeStateStatus` reads
-  `CLEAN` on each of the owner's rulesets. It does on nix-config's, which
-  requires two checks and an up-to-date branch: #193 and #194 both read `CLEAN`
-  with the App's token on 2026-12-24. Both read `BEHIND` a day later, once
-  `main` had moved. So in a repo that requires an up-to-date branch, any commit
-  to the default branch during the 24-hour delay holds the pull request as
-  `merge state behind` until someone updates its branch, and the new head then
-  needs a new verdict. Canvas-Code-Correction's ruleset requires two checks and
-  no up-to-date branch, and #259 and #260 read `CLEAN` there on 2026-12-26, as
-  opigen#47 and #48 did, and as bank-focus#29 and jakob1379.github.io#54 did
-  that evening, whose rulesets also require checks and no up-to-date branch.
-  find-with-ar#13, #14 and #15 read `UNSTABLE` that day: their required check is
-  green, but the `connected` job, which is not required, has failing tests and
-  runs into its 30-minute limit, as it does on `main` (find-with-ar#11). Until
-  that job passes or is gone, the gate holds each pull request there as
-  `merge state unstable`, and no review run there can end `land`: `CHILD.md`
-  sets no-land `build_or_ci_risk` for a job still red on the head. In a repo
-  where it never reads `CLEAN`, the gate holds every pull request as
-  `merge state <state>`. `CLEAN` alone is not enough: name-ranking#16 and #17
-  read `CLEAN` that day with no check run on them, since its ruleset requires no
-  checks and its only workflow runs on pushes to `main`. The gate holds a pull
-  request there as `checks none`, also with the land topic, until the owner adds
-  a required check.
+- **What verdicts and the gate do in practice.**
+  - A plan that asks for two behaviour changes gets `not_trivial` even when it
+    is built exactly, and a fix for something the plan does not mention gets
+    `off_plan`. Another review of the same change most likely ends the same way.
+  - A no-land set before the verdict step skips the verdict reviewer, so that
+    verdict does not say whether the patch itself fits a safe class.
+  - A revised plan posted from the owner's account with the marker counts as the
+    agent's last plan, and a build run builds it.
+  - In a repo that requires an up-to-date branch, any commit to the default
+    branch during the 24-hour delay holds the pull request as
+    `merge state behind` until someone updates its branch, and the new head then
+    needs a new verdict.
+  - A job that is red on the default branch too, required or not, holds each
+    pull request there as `merge state unstable`, and no review run there can
+    end `land`, until that job passes or is gone.
+  - `CLEAN` alone is not enough: a repo whose ruleset requires no checks, or a
+    private repo that GitHub offers no rulesets, reads `CLEAN` with no check
+    run. The gate holds a pull request there as `checks none`, also with the
+    land topic, until the owner adds a required check.
+  - Still unverified: whether the token can resolve a review thread, and how the
+    auto mode classifier treats the `land` command, since it has refused a
+    child's immediate merge.

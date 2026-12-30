@@ -43,8 +43,7 @@ Compare what the files say with what is true:
 This repo works on every in-scope repo and holds facts about none of them. Never
 write here, in any file or commit message, how to test one project, its quirks,
 a pointer to a scratch folder, or a diary of runs, issues, pull requests,
-reviews or counts. Some of that is still here: a pull request is moving it out,
-so leave it as it is and don't update it.
+reviews or counts.
 
 - **A fact about one project** belongs in that project, through a normal pull
   request there: its `AGENTS.md` or `CLAUDE.md`, its docs, a script or task, CI,

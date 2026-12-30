@@ -115,18 +115,21 @@ the owner's newest move of the card, and no one else and no top-up has moved the
 card since. At most three wait at a time; one stops counting when its issue
 closes or its card is Canceled. _Avoid_: proposal, suggestion, scan issue
 
-**Scan skills**: The skills a scan builds from the owner's nix-config
-(`nix build github:jakob1379/nix-config#agent-skills --refresh`, which takes
-nix-config's newest default-branch commit): the quality-report skill and the
-skills packaged beside it. This repo's flake holds an older copy as `.#skills`,
-which a scan runs only when that build fails. The lanes it calls from plugins
-(ponytail, superpowers, mattpocock, open-code-review) and the scanners it
-downloads are whatever the machine has. _Avoid_: pinned skills
+**Skills repo**: `jakob1379/nix-config`, the owner's repo that holds the skills
+the agent runs. It never lands. _Avoid_: dotfiles
+
+**Scan skills**: The skills a scan builds from the skills repo
+(`nix build github:jakob1379/nix-config#agent-skills --refresh`, which takes its
+newest default-branch commit): the quality-report skill and the skills packaged
+beside it. This repo's flake holds an older copy as `.#skills`, which a scan
+runs only when that build fails. The lanes it calls from plugins (ponytail,
+superpowers, mattpocock, open-code-review) and the scanners it downloads are
+whatever the machine has. _Avoid_: pinned skills
 
 **Profile**: The skill's instructions for one stack's tools. When a scan meets a
 stack with no profile, or a profile that needs a fix, it drafts one and opens a
-pull request on nix-config, so the skill improves through the owner's review.
-_Avoid_: proposal, draft issue
+pull request on the skills repo, so the skill improves through the owner's
+review. _Avoid_: proposal, draft issue
 
 ## Review and landing
 
@@ -158,9 +161,9 @@ commit is the pull request's head. _Avoid_: approval, green light, decision
 
 **Shadow verdict**: A verdict in a repo without the land topic,
 `backlog-agent-land`, or in a repo that never lands whatever its topics, such as
-nix-config. It is recorded and shown in the run report and never acted on, so
-the owner can judge a repo's verdicts before giving it the topic. _Avoid_: dry
-run, trial verdict
+the skills repo. It is recorded and shown in the run report and never acted on,
+so the owner can judge a repo's verdicts before giving it the topic. _Avoid_:
+dry run, trial verdict
 
 **Land gate**: The rule in `plan` that decides whether an agent pull request
 lands. Code checks its rules in a fixed order, among them the verdict and its

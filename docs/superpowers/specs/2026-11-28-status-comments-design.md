@@ -130,64 +130,23 @@ status comment, and after an hourly run in which GitHub answered, the comment
 must match what GitHub and the board say. `python3 test_flows.py issue 5 --pr`
 explores deeper than the suite does.
 
-## Live
+## In practice
 
-#4 merged on GitHub on 2026-12-03, but the agent runs from its local `main`,
-which lacked it until the owner merged `origin/main` there on 2026-12-27. The
-11:28 UTC run that day was the first with status comments. bank-focus#24 and
-jakob1379.github.io#48 each got one when their build run started, and `finish`
-edited it in place with the report. The 13:30 UTC run put the first one on a
-pull request, bank-focus#30, when its review run started, and `finish` edited it
-with the verdict, a `land`. That comment said "Lands no sooner than 2026-12-28
-14:43", though the repo has no land topic, so the gate will not land it:
-`finish` does not know what the gate says, and the comment names the gate's
-reason only once the next `plan` has recorded it. The next run's `plan`, at
-14:29 UTC, did so: the comment now asks the owner to review and merge it, since
-"the land gate holds it (shadow)". That run also put a comment on
-jakob1379.github.io#55 when its review run started, and `finish` edited it with
-the verdict, a `no-land`. The 22:34 UTC run added the fifth thread, on
-nix-config#193, for its second review run. Its first verdict, from before status
-comments, stays a comment of its own, so the history there says "1 run" beside
-"review round 2". The 23:28 UTC run added the sixth, on nix-config#194, in the
-same way. On 2026-12-28 the 15:28 UTC run added the seventh and eighth, the
-first on dependency pull requests: axon-take-home#2 and #5. The 16:28 UTC run
-added the ninth, axon-take-home#6, and the 23:28 UTC run the tenth,
-rich-card#77. On 2026-12-30 the 09:28 UTC run added the eleventh,
-my-job-search#13. The 13:28 UTC run added the twelfth to the fourteenth,
-br18#37, #38 and #39, when their build runs started, and the 14:28 UTC run the
-fifteenth to the seventeenth, br18#40, #41 and #42, in the same way. `finish`
-edited each of the six to an idle Rivet that points to the pull request.
-
-All five dependency pull requests ended `done` in the review lane, so the owner
-has to review and merge them. The first comments on #2 and #5 didn't ask for it:
-`done` showed a happy Patch and "Done: …" with no "Your move". Since that run's
-fix, the next `plan` makes such a comment ask for the review. The 16:28 UTC
-run's `plan` did so on both: they now show a waiting Patch and "Review this pull
-request, then merge or close it." For up to an hour after the child ends such a
-comment still says "Done": #6's did from 16:33 UTC until the next run's `plan`
-edited it at 17:29. The start time in the history is when `plan` claimed the
-task, not when its child started: #5's says 16:30 local time, but its child
-started at 16:45, after the run's two other children.
-
-The first endings came on 2026-12-27. The owner merged #30 at 14:41 UTC and #55
-at 17:47, and the next hourly runs, at 15:29 and 18:29, edited each pull
-request's comment and its issue's: the issue's says "Done. Fixed by" the pull
-request, and both say "landed as" the merge commit. "Landed" in a comment means
-merged, whoever merged it, which is wider than the glossary's Landing. On
-2026-12-28 the owner merged nix-config#193 at 12:26 UTC, and the 12:28 run
-edited its comment. Its issue, #190, has no status comment, since its only run
-was from before them. On 2026-12-30 the 09:28 UTC run edited the comments of
-four dependency pull requests. rich-card#77, which the owner had merged, says
-"Landed as" the merge commit. axon-take-home#2, #5 and #6 are the first closes
-without a merge, and say "Closed without merging." Their bumps are on `main` all
-the same, through the owner's merge of axon-take-home#9, which the comments
-don't say. The 12:28 UTC run that day edited nix-config#194's to "Landed as" the
-merge commit, 25 minutes after the owner merged it. Its latest report still
-names the head of its last verdict, not the newer head that was merged. The
-13:28 UTC run edited my-job-search#13's to "Landed as" the merge commit, 43
-minutes after the owner merged it. Its latest report still advises merging #11
-instead, which the owner closed. Not seen live yet: an ending the land gate
-made, and a retry after a failed write.
+- When a review run ends, `finish` does not know what the land gate says, so a
+  `land` in a repo without the land topic first reads "lands no sooner than".
+  The next `plan` records the gate's reason, and the comment then asks the owner
+  to review and merge.
+- A dependency pull request that ends `done` in the review lane reads "Done" for
+  up to an hour, until the next `plan` has read its `needs-review` label.
+- The start time in the history is when `plan` claimed the task, not when its
+  child started.
+- "Landed" in a comment means merged, whoever merged it, which is wider than the
+  glossary's Landing. The latest report keeps the head of its last verdict, also
+  when a newer head was merged.
+- A pull request whose change reached the default branch another way says
+  "Closed without merging."
+- Not seen live yet: an ending the land gate made, and a retry after a failed
+  write.
 
 ## Left to the builder
 
