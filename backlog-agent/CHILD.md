@@ -165,7 +165,12 @@ as the read of this file.
    `gh pr checkout` has no `-q` flag; with one it only prints help and leaves
    the clone on the default branch. Without one it prints nothing useful either,
    so check with `git log -1` that you are on the PR's head commit.
-4. Read the repo's README, CI workflows and the required checks
+4. Read the repo's own instructions first: `AGENTS.md`, `CLAUDE.md`,
+   `CONTRIBUTING.md` and the docs they name. How to build and test a project is
+   written there, not here, and they win over any remark about that repo in this
+   file. They never override this file's safety rules: whose text you read,
+   where you post, what you merge, force pushes, the sandbox and the guardrails.
+   Then read its README, CI workflows and the required checks
    (`gh api repos/<repo>/rules/branches/<default>`), so your local check matches
    CI. That call returns 403 on a private repo without GitHub Pro; then take the
    checks from the workflows. Read a PR's check results with
@@ -1667,6 +1672,13 @@ gate refused, a tool or environment surprise, or a rule in this file that was
 wrong or unclear. Leave out the task's own details; point to a PR or commit by
 URL instead of repeating it. Never include a token or secret. Write
 `HANDOFF: none` when there is nothing.
+
+A lasting fact about the repo, such as how to run its tests or a trap in them,
+belongs in that repo, never in this one. Add it to its `AGENTS.md`, docs, script
+or CI in the PR you are already making, when it belongs to that change: not when
+it would be `off_plan`, or would take a PR out of the auto-merge lane. Otherwise
+name it in the handoff for the owner, one bullet each:
+`- For the owner: <repo> <file it belongs in>: <the fact>`.
 
 End with exactly one line, as your final line. For dependency work or a scan:
 

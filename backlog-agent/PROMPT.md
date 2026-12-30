@@ -370,6 +370,9 @@ exactly `no change`.
 docs and prompts true to reality. You fix `backlog.py` when a run or a child
 result shows one of its rules is wrong. The steward follows these rules too:
 
+- Keep this repo generic: never write a fact about one project, or what happened
+  in a run, into any file here. **Keep it generic** in `STEWARD.md` says where
+  each goes instead.
 - Edit only files under `$W/backlog-agent/` and `$W/docs/`. Never edit the
   ledger by hand.
 - If you touch `backlog.py`, run `cd $W/backlog-agent && python3 -m unittest`
