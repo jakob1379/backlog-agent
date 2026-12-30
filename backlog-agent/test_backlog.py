@@ -206,7 +206,8 @@ class PlanTest(unittest.TestCase):
                 ],
             ),
             repo("o/plain-red", main="red"),
-            repo("jakob1379/pacify", has_ci=False, main=None),
+            {**repo("o/bare", has_ci=False, main=None), "add_ci": True},
+            repo("o/bare-no-topic", has_ci=False, main=None),
         )
         result = plan(c, empty(), NOW)
         self.assertEqual(
@@ -222,7 +223,7 @@ class PlanTest(unittest.TestCase):
                 "o/prs#1",
                 "o/prs#2",
                 "o/prs#3",
-                "jakob1379/pacify:add-ci",
+                "o/bare:add-ci",
             ],
         )
 
@@ -249,7 +250,7 @@ class PlanTest(unittest.TestCase):
         c = cands(
             repo("o/noci", has_ci=False, main=None, alerts=[alert("a")]),
             repo("o/ci", alerts=[alert("b")]),
-            repo("jakob1379/br18", has_ci=False, main=None),
+            {**repo("o/bare", has_ci=False, main=None), "add_ci": True},
             needs_review_open=5,
         )
         self.assertEqual(keys(plan(c, empty(), NOW)), ["o/ci:dep:pip:b"])
@@ -4439,6 +4440,17 @@ class CollectTest(unittest.TestCase):
             },
         )
 
+    def test_a_repo_gets_the_add_ci_task_only_with_the_topic(self):
+        replies = installed(
+            repo_node("o/x", ["backlog-agent-add-ci"]),
+            repo_node("o/y", ["backlog-agent-land"]),
+        )
+        snapshot, _ = collected(replies)
+        self.assertEqual(
+            {r["repo"]: r["add_ci"] for r in snapshot["repos"]},
+            {"o/x": True, "o/y": False},
+        )
+
     def test_a_landing_is_reverted_by_a_revert_commit_or_a_revert_pull_request(self):
         landed = [
             landing(12, "abc123"),
@@ -4564,16 +4576,14 @@ class CollectTest(unittest.TestCase):
         self.assertEqual(read, ["6", "7"])
 
     def test_collect_reads_the_installations_unarchived_repos_and_its_owner(self):
-        replies = installed(
-            repo_node("jakob1379/x"), archived=[repo_node("jakob1379/old")]
-        )
+        replies = installed(repo_node("o/x"), archived=[repo_node("o/old")])
         snapshot, calls = collected(replies)
         self.assertEqual(
             (snapshot["owner"], [r["repo"] for r in snapshot["repos"]]),
-            ("jakob1379", ["jakob1379/x"]),
+            ("o", ["o/x"]),
         )
         (read,) = [c for c in calls if REPOS_READ in c]
-        self.assertNotIn("jakob1379/old", read)
+        self.assertNotIn("o/old", read)
 
     def test_a_repo_without_a_landing_costs_no_history_read(self):
         replies = {**installed(repo_node("o/r"), repo_node("o/quiet"))}
