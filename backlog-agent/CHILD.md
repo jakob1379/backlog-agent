@@ -202,21 +202,29 @@ as the read of this file.
    `statusCheckRollup` all return 403. Read checks there with
    `gh api repos/<repo>/commits/<sha>/check-runs` and each failure's text with
    `gh api repos/<repo>/check-runs/<id>/annotations` (my-job-search#7). On
-   my-job-search these are red on every PR: `CLI checks` for jobbank,
-   jobdanmark, jobindex and jobnet and the `debian-bookworm` compile, both red
-   on `master` too, and `Dependency review`, which a private repo doesn't
-   support. The CLI jobs stop at the typecheck, so run each one's `bun test`
-   locally; those tests don't cover real portal pages, so for a parser bump also
-   compare the output for a few live postings before and after (#8). No CI job
-   there builds `nix/openwiki.nix` or `nix/node-modules.nix`: build what you
-   change and run the built binary (`<out>/bin/openwiki --help`), since #9 built
-   twice while the CLI crashed on start. While it exists,
+   my-job-search every check passes on `master` and on PRs since #12 merged on
+   2026-12-30. Six were red on every PR before that, so merge `master` into a
+   branch cut earlier before you judge a red one. `Dependency review` passes
+   there without a review, because GitHub refuses a private repo the comparison
+   it needs. Until #14 merges, `CLI checks linkedin-search` can fail on any PR
+   when LinkedIn is slow or answers 429, because its tests send live requests
+   (#14); they pass in the sandbox with the portals' hosts undeclared (#13). The
+   CLI tests don't cover real portal pages, so for a parser bump also compare
+   the output for a few live postings before and after (#8). To save time, run
+   the Python versions and the CLI suites as parallel jobs, each in its own
+   fresh `git clone` under `$TMPDIR` (#13). No CI job there builds
+   `nix/openwiki.nix` or `nix/node-modules.nix`: build what you change and run
+   the built binary (`<out>/bin/openwiki --help`), since #9 built twice while
+   the CLI crashed on start. While it exists,
    `node /tmp/claude-1000/my-job-search-ws-alert-run/probe/probe.cjs <openwiki store path> <server-victim|client-victim|normal>`
-   tests the `ws` in a build (#11). Run its Python tests in a real `git clone`:
-   in an unpacked `git archive`, 2 of the 328 error without `.git`. The
-   annotations there give an exit code and a log line, so they show that a job
-   stops at the same place as on `master`, not that the error is the same: say
-   it that way in the PR comment (#11). `--log-failed` can bury the error in
+   tests the `ws` in a build (#11), and
+   `node /tmp/claude-1000/mjs13-pr-probe/dos.cjs <openwiki store path> chunks`
+   shows GHSA-25qv-j4h4-x525 on 8.21.1; its other mode, `inflate`, does not
+   reproduce GHSA-8862-65x6-997w (#13). Run its Python tests in a real
+   `git clone`: in an unpacked `git archive`, 2 of the 328 error without `.git`.
+   The annotations there give an exit code and a log line, so they show that a
+   job stops at the same place as on `master`, not that the error is the same:
+   say it that way in the PR comment (#11). `--log-failed` can bury the error in
    teardown output; on Canvas-Code-Correction's `Test`,
    `grep -iE 'GHSA|vulnerab|exit code'` finds it. Its `ci:audit` step fails on
    orjson 3.11.8 or docutils 0.22.4 on every PR whose head lacks the owner's
@@ -679,7 +687,16 @@ Check the cases in this order and take the first that matches. A CONFLICTING PR
 matches its case whatever `has_ci` is: its local test run says nothing about the
 current default branch, which may not even have the files the PR changes. Read
 the state with `gh pr view <pr> --json mergeable,mergeStateStatus`; `UNKNOWN`
-means GitHub is still computing it, so query again a few seconds later.
+means GitHub is still computing it, so query again a few seconds later. Unless
+the PR is CONFLICTING, also look for a duplicate before you test: run
+`gh pr list` and look for an open PR by the agent that bumps the same package.
+After `git fetch` in the clone, compare what
+`git merge-tree --write-tree origin/<default> <the PR's head>` and
+`git merge-tree --write-tree origin/<default> origin/<its branch>` print. The
+same tree id means that both PRs make the same change. Then still finish this
+PR's case, and tell the owner in the comment and the `RESULT:` note to merge
+only one, preferably the agent's: Dependabot normally closes its own PR once the
+default branch has the update (my-job-search#11 and #13).
 
 - **CONFLICTING**, and every commit is Dependabot's: comment
   `@dependabot recreate`. Done.
