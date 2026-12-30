@@ -4,29 +4,27 @@ Date: 2026-10-20. Owner: jakob1379.
 
 **Superseded on 2026-11-21 by `2026-11-21-backlog-agent-design.md`.** The phases
 are gone, and backlog triage now runs beside dependency work. This file stays as
-the record of dependency work's rules and of Phase 0, and those rules still
-apply. The status diary it once held is in git history.
+the record of dependency work's rules, and those rules still apply. The status
+diary, the implementation plan and the facts about single repos it once held are
+in git history.
 
 ## Why
 
-The owner's GitHub backlog is mostly Dependabot noise and security alerts: 33
-open Dependabot PRs and 141 open alerts (5 critical, 62 high) across 46 active
-repos (recon, 2026-10-20). Fixes are usually version bumps, not code. The owner
-wants this to clear itself with as little human attention as possible, and to
-keep their attention for the items that really need a human.
+The owner's GitHub backlog is mostly Dependabot noise and security alerts. Fixes
+are usually version bumps, not code. The owner wants this to clear itself with
+as little human attention as possible, and to keep their attention for the items
+that really need a human.
 
-Recon showed that most of the backlog is **not** waiting on an agent. The
-existing auto-merge workflow rejects it:
+Most of the backlog is **not** waiting on an agent. A common auto-merge workflow
+rejects it:
 
-- The shared workflow in 6 repos only auto-merges `semver-patch` and
-  `semver-minor`. `dependabot/fetch-metadata` returns `update-type: null` for
-  grouped PRs and for Nix flake-input SHA bumps, so 17 of 33 PRs are always
-  skipped.
-- The workflow triggers only on `opened`/`synchronize`/`reopened`, so PRs opened
-  before the workflow existed (bank-focus) were never processed.
-- Canvas-Code-Correction's required `test` check runs `uv audit`, which fails on
-  53 lockfile vulnerabilities. No single bump clears it, so all 9 PRs are red
-  forever.
+- A workflow that only auto-merges `semver-patch` and `semver-minor` skips every
+  grouped PR and Nix flake-input SHA bump, because `dependabot/fetch-metadata`
+  returns `update-type: null` for them.
+- A workflow that triggers only on `opened`/`synchronize`/`reopened` never
+  processes PRs opened before it existed.
+- A required check that audits the whole lockfile stays red on every PR when no
+  single bump clears all its vulnerabilities.
 
 So the plan has two parts: a one-time cleanup (Phase 0), then an hourly agent
 that only handles what auto-merge can't (Phase 1).
@@ -92,21 +90,10 @@ Each step is shown to the owner and confirmed before it runs.
 
 1. **Archived repos with open PRs: close them.** Archived repos are read-only,
    so for each one: unarchive, close every open PR with a one-line comment, then
-   re-archive. Current list:
-   - jga-streamlit-apps/wifi-qr-generator: 51 PRs
-   - gridfinity-plate-generator: 4 (3 Dependabot + 1 pre-commit-ci)
-   - ruff-explain: 1
-   - talk-on-nix: 1
-   - who-speaks: 1
-
-   58 PRs in total. This needs Administration rights, which the agent token
+   re-archive. This needs Administration rights, which the agent token
    deliberately doesn't have.
-
-2. **Smukfestify (Q17):** close its 3 open PRs, then archive it. It's currently
-   _not_ archived; the last push was 2023-01-23.
-3. **Fix the shared auto-merge workflow (Q14)** in Canvas-Code-Correction,
-   homelab, jakob1379.github.io, text2ics, pymdown-symbolic-snippets and
-   bank-focus. One PR per repo:
+2. **Fix the auto-merge workflow (Q14)** in every repo that has it. One PR per
+   repo:
    - In `dependabot.yml`, restrict every `groups:` entry to
      `update-types: [minor, patch]`, so a group can never contain a major.
      Majors then arrive as separate, ungrouped PRs.
@@ -118,18 +105,17 @@ Each step is shown to the owner and confirmed before it runs.
      patch/minor/group/ecosystem cases separately.)
    - **Superseded 2026-10-22.** That condition failed open. Grouped uv security
      updates report `update-type: null`, and the JSON has no `semver-major`
-     string, so pymdown-symbolic-snippets#2 (pymdown-extensions 10 → 11)
-     auto-merged. The condition is now: `update-type` is `semver-patch` or
-     `semver-minor`, or `package-ecosystem` is `nix` (SHA inputs with no
-     version). Grouped uv updates with a null `update-type` are left to the
-     backlog agent. By the time the agent reaches such a PR its checks have
-     finished, so its `gh pr merge --auto --squash` merges at once, and the auto
-     mode classifier can refuse that as "Merge Without Review". Until the owner
-     adds a permission rule for that command, a refused PR ends blocked and
-     waits for a manual merge.
-   - The owner reviews and merges these 6 PRs.
-4. **Kick PRs that predate the workflow:** comment `@dependabot rebase` on those
-   PRs (e.g. bank-focus), so the workflow runs on them.
+     string, so a major could auto-merge. The condition is now: `update-type` is
+     `semver-patch` or `semver-minor`, or `package-ecosystem` is `nix` (SHA
+     inputs with no version). Grouped uv updates with a null `update-type` are
+     left to the backlog agent. By the time the agent reaches such a PR its
+     checks have finished, so its `gh pr merge --auto --squash` merges at once,
+     and the auto mode classifier can refuse that as "Merge Without Review".
+     Until the owner adds a permission rule for that command, a refused PR ends
+     blocked and waits for a manual merge.
+   - The owner reviews and merges these PRs.
+3. **Kick PRs that predate the workflow:** comment `@dependabot rebase` on those
+   PRs, so the workflow runs on them.
 
 Phase 0 must be finished before Phase 1 is scheduled.
 
@@ -145,20 +131,17 @@ new Dependabot PRs and alerts.
 ### Runtime
 
 - A T3 scheduled task, `{"type":"interval","everyMs":3600000}`. Each run starts
-  a new thread in the `random_backlog-agent` T3 project, whose root is the fixed
-  git worktree `/home/jsg/Documents/jsg/random_backlog-agent` on
-  `feat/backlog-agent`, outside T3's worktree lifecycle. The task's workspace is
-  "Use a specific checkout" with that path; otherwise every run gets a new T3
-  worktree and the PROMPT.md guard stops it. Its gitignored
-  `.claude/settings.local.json` holds the agent's allow rules, so every run and
-  its children get them. Nothing lives in `random`'s main checkout. The
+  a new thread in a T3 project whose root is one fixed checkout of the agent's
+  code, outside T3's worktree lifecycle. The task's workspace is "Use a specific
+  checkout" with that path; otherwise every run gets a new T3 worktree and the
+  PROMPT.md guard stops it. Its gitignored `.claude/settings.local.json` holds
+  the agent's allow rules, so every run and its children get them. The
   dispatcher may fix its own rules, prompts and docs there, committing and
   pushing a backup of the branch (PROMPT.md step 6). The prompt is: "Read and
   follow `<dir>/PROMPT.md` exactly." A run can only read the children it started
   itself, so each thread reconciles its own children when they finish. Later
   runs only take over overdue ones.
-- Files live in a new `backlog-agent/` directory next to `daily-briefing/`:
-  `PROMPT.md`, a ledger, and any helper script.
+- Files live in `backlog-agent/`: `PROMPT.md`, a ledger, and any helper script.
 - GitHub credentials (since replaced by the agent's own GitHub App, ADR 0005): a
   fine-grained PAT at `~/.config/backlog-agent/gh-token`, owner `jakob1379`, all
   repositories. Permissions:
@@ -310,31 +293,22 @@ in `2026-11-21-backlog-agent-design.md`, which drops the phases.
 - Priority order as listed in the dispatcher.
 - Phase 1 is GitHub only. Phase 2 uses Linear, and only for items that need a
   human.
-- Runs as an hourly T3 task, one new thread per run, inside its own
-  `random_backlog-agent` worktree, which it maintains itself. It only reports
-  when something changed.
+- Runs as an hourly T3 task, one new thread per run, inside its own fixed
+  checkout, which it maintains itself. It only reports when something changed.
 - Fine-grained PAT, not classic.
-- Phase 0 workflow fix in the 6 repos.
+- Phase 0 workflow fix in every repo that has the workflow.
 - "Green" means the required checks in the ruleset passed.
 - Minimal CI only in the repos the owner names.
-- Archive Smukfestify. Close the open PRs in archived repos.
+- Close the open PRs in archived repos.
 - Archived repos are ignored. Inactive repos are in scope. CI setup in general
   comes later.
 
-## Facts checked after the builder review (2026-10-20)
+## What "manifest-only, no human" needs from a repo
 
-- **Org repos:** the only non-archived org repos are Hofleverandorerne (2) and
-  NaySten-Labs (1). None has open Dependabot PRs or alerts. Phase 1 is therefore
-  limited to `jakob1379`, and the single PAT is enough. If an org repo gets work
-  later, that org gets its own token. jga-streamlit-apps/wifi-qr-generator is
-  archived and is handled in Phase 0 under the owner's login.
-- `allow_auto_merge` is true in all 6 workflow repos. It was false in pacify,
-  br18 and brobizz-usage until the Q16 admin step enabled it there (2026-10-24).
-- No ruleset in these 9 repos requires an approving review. homelab has a
-  `pull_request` rule with 0 required approvals. So "manifest-only, no human"
-  can merge, and the owner can merge their own `needs-review` PRs.
-- Every other repo with Dependabot PRs or alerts has no CI, so it's out of scope
-  for auto-merge until the later CI project.
+- `allow_auto_merge` is on. Turning it on is an owner action.
+- Its ruleset has required checks and requires no approving review. Then a
+  manifest-only PR merges without a human, and the owner can merge their own
+  `needs-review` PRs.
 
 ## Designer's calls (check these)
 
@@ -386,9 +360,9 @@ in `2026-11-21-backlog-agent-design.md`, which drops the phases.
   covers every alert for that package.
 - **Needs-review cap:** while 5 or more open PRs carry `needs-review`, the
   dispatcher starts no task in a no-CI repo and no add-CI task. Those can only
-  end in `needs-review`, and without the cap about 141 alerts would bury the
-  owner. Each such task, running or dispatched, takes one of the 5 places, so
-  one `plan` can't overshoot the cap.
+  end in `needs-review`, and without the cap they would bury the owner. Each
+  such task, running or dispatched, takes one of the 5 places, so one `plan`
+  can't overshoot the cap.
 - **Tiers:**
   1. critical/high alerts, plus Dependabot PRs that cover one
   2. fix-main in a repo with a critical/high alert
@@ -411,9 +385,6 @@ in `2026-11-21-backlog-agent-design.md`, which drops the phases.
   checks, and the agent's token is the owner's. The child never passes
   `--admin`, and enables auto-merge only after it has seen every required check
   green itself.
-- **Runtime:** branch `feat/backlog-agent` in its T3 worktree, never `main`. The
-  branch is never merged into `main`, and the worktree stays while the schedule
-  exists.
 
 ## Left to the builder
 

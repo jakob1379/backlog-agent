@@ -48,8 +48,8 @@ whether work is moving.
    card on one Linear board, so that I have one place to see my backlog.
 2. As the owner, I want cards and GitHub issues kept in step by Linear's own
    sync, so that neither the agent nor I maintain a copy by hand.
-3. As the owner, I want my 76 forks left out unless I add the `backlog-agent`
-   topic to one, so that upstream projects I only forked never fill my board.
+3. As the owner, I want my forks left out unless I add the `backlog-agent` topic
+   to one, so that upstream projects I only forked never fill my board.
 4. As the owner, I want repos in other orgs left out, so that the agent only
    works on repos I own personally.
 5. As the owner, I want the same scope rule for dependency work and backlog
@@ -165,9 +165,8 @@ whether work is moving.
     that quiet hours don't notify me.
 48. As the owner, I want the agent's own cards and comments to start no run, so
     that the agent can't trigger itself into a loop.
-49. As the owner, I want the agent to leave my personal projects in JGA, such as
-    the bin insert and the speaker build, alone, so that only cards linked to an
-    in-scope repo are ever triaged.
+49. As the owner, I want the agent to leave my personal projects in JGA alone,
+    so that only cards linked to an in-scope repo are ever triaged.
 50. As the owner, I want the agent to keep working with another tracker later by
     rewriting one module, so that the rules aren't locked into Linear.
 51. As the owner, I want the steward to keep this spec, the glossary and the
