@@ -1035,19 +1035,24 @@ whether work is moving.
   sat in Backlog with neither `kind: backlog` nor `repo: AMAS`, so `plan` added
   both. So the sync's cards land in Backlog unlabelled, and the next `plan`
   labels them like its own.
-- **pacify keeps its issues in Linear (2026-12-29).** The owner merged pacify#27
-  that day. Its `AGENTS.md` and `docs/agents/issue-tracker.md` say that issues
-  live in the Pacify project in Linear, that the open GitHub issues are older
-  copies, and that agents file no new ones on GitHub. It is the only in-scope
-  repo with that file. The agent works from GitHub issues, so two things follow.
-  A card with no GitHub link never starts a triage or build run, whatever status
-  the owner moves it to: JGA-576, JGA-577 and JGA-578 are such cards, in
-  Backlog. Moved to Needs triage, one would wait there and fail health check 2
-  after 24 hours. And a scan files its findings as GitHub issues (ADR 0003),
-  which that file rules out. No scan can start now, since 171 findings are open
-  and the limit is three. Whether pacify is still to be scanned, and where its
-  findings go, is the owner's decision and is open. Its four open GitHub issues
-  (#12, #15, #16 and #17) keep their cards and can still be triaged.
+- **pacify and br18 keep their issues in Linear.** br18's `AGENTS.md` and
+  `.agents/issue-tracker.md` have said so since 2026-11-16, and add that `gh` is
+  not used for issues. pacify's `AGENTS.md` and `docs/agents/issue-tracker.md`
+  have said so since the owner merged pacify#27 on 2026-12-29, and add that the
+  open GitHub issues are older copies and that agents file no new ones on
+  GitHub. On 2026-12-30 no other in-scope repo has such a file. The agent works
+  from GitHub issues, so two things follow. A card with no GitHub link never
+  starts a triage or build run, whatever status the owner moves it to. In the
+  10:28 UTC snapshot of 2026-12-30 that was 24 open cards of br18, 18 in Backlog
+  and 6 in Todo, and 3 of pacify, all in Backlog (JGA-576, JGA-577 and JGA-578).
+  Moved to Needs triage, one would wait there and fail health check 2 after 24
+  hours. And a scan files its findings as GitHub issues (ADR 0003), which both
+  files rule out. br18's scan of 2026-12-04 filed #37 to #42 there all the same,
+  and their six cards wait in Needs approval. No scan can start now, since the
+  ledger's `found` holds 168 open issues and the limit is three. Whether the two
+  repos are still to be scanned, and where their findings go, is the owner's
+  decision and is open. pacify's four open GitHub issues (#12, #15, #16 and #17)
+  keep their cards and can still be triaged.
 - **What the first live run showed (2026-11-23).** A label-only move sends the
   card's current status, and Linear records no status change for it: the 72
   relabelled cards show only the label change, so the agent does not become the

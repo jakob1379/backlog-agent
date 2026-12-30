@@ -1528,9 +1528,10 @@ sandbox, including any analyzer you try for a stack that has no profile.
 - Commits use Conventional Commits (`fix(deps): …`, `ci: …`, `fix: …`).
 - Never write to the tracker (Linear), with any tool or connector, and never
   move a card: `backlog.py` makes every card move from your `RESULT:` line. A
-  repo's own instructions don't change that. pacify's `AGENTS.md` tells agents
-  to use Linear tools and to stop without them (since 2026-12-29): don't stop,
-  and post on the GitHub issue or PR your task names, as this file says.
+  repo's own instructions don't change that. pacify's and br18's `AGENTS.md`
+  tell agents to keep issues in Linear, and pacify's to stop without Linear
+  tools (since 2026-12-29): don't stop, and post on the GitHub issue or PR your
+  task names, as this file says.
 - Never merge a PR from a `triage`, `build`, `review` or `scan` task, and never
   enable auto-merge on one: outside the dependency auto-merge lane you merge
   nothing, and only `backlog.py`'s land gate may merge a PR the agent opened for
