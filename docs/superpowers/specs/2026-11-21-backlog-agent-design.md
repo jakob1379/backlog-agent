@@ -742,7 +742,11 @@ whether work is moving.
   The other way round, Canvas-Code-Correction#261, opened by an outside
   contributor on 2026-12-27, does close an issue, the finding #246, so it got no
   card. #246's card, JGA-339, waits in Needs approval with the agent's own plan,
-  so nothing on the board shows that a pull request for it is open. `plan` also
+  so nothing on the board shows that a pull request for it is open. `plan`
+  cannot tell an issue from a pull request in an `owner/repo#n` mention, so a
+  body that names a pull request in another repo counts as linked too: on
+  2026-12-30 homelab#80, open since 2026-12-13, has no card, because its body
+  names the merged nix-config#180 as the source of its firmware. `plan` also
   creates a card, with `kind: dependency`, for dependency work that ended
   blocked (Needs info) or in the review lane (In Review). A pull request that
   dependency work opened gets only that card, since `plan` skips one named in
