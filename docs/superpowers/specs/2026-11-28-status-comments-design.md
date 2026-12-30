@@ -153,7 +153,10 @@ same way. On 2026-12-28 the 15:28 UTC run added the seventh and eighth, the
 first on dependency pull requests: axon-take-home#2 and #5. The 16:28 UTC run
 added the ninth, axon-take-home#6, and the 23:28 UTC run the tenth,
 rich-card#77. On 2026-12-30 the 09:28 UTC run added the eleventh,
-my-job-search#13. Those eleven are the ledger's only threads so far.
+my-job-search#13. The 13:28 UTC run added the twelfth to the fourteenth,
+br18#37, #38 and #39, when their build runs started. `finish` edited each to an
+idle Rivet that points to the pull request. Those fourteen are the ledger's only
+threads so far.
 
 All five dependency pull requests ended `done` in the review lane, so the owner
 has to review and merge them. The first comments on #2 and #5 didn't ask for it:
@@ -180,8 +183,11 @@ without a merge, and say "Closed without merging." Their bumps are on `main` all
 the same, through the owner's merge of axon-take-home#9, which the comments
 don't say. The 12:28 UTC run that day edited nix-config#194's to "Landed as" the
 merge commit, 25 minutes after the owner merged it. Its latest report still
-names the head of its last verdict, not the newer head that was merged. Not seen
-live yet: an ending the land gate made, and a retry after a failed write.
+names the head of its last verdict, not the newer head that was merged. The
+13:28 UTC run edited my-job-search#13's to "Landed as" the merge commit, 43
+minutes after the owner merged it. Its latest report still advises merging #11
+instead, which the owner closed. Not seen live yet: an ending the land gate
+made, and a retry after a failed write.
 
 ## Left to the builder
 
