@@ -788,8 +788,18 @@ means GitHub is still computing it, so query again a few seconds later.
    `curl https://registry.npmjs.org/<pkg>/latest`) with the alert's
    `vulnerable_version_range`. If that release is still in the range, there is
    no fix: skip the lockfile work and the checks, and end `blocked` as the
-   guardrails say, suggesting `tolerable_risk` (Canvas-Code-Correction's orjson,
-   alerts #124 to #126).
+   guardrails say, with a suggested dismissal reason. To choose it, take the
+   vulnerable function from the advisory, and grep for it in the repo's own code
+   and in each package that pulls `<pkg>` in: download that package's wheel or
+   tarball at the locked version and unpack it, without installing it. Suggest
+   `not_used` only when none of them calls it (pacify's bleach, alert #102: only
+   panel pulls it in, and it uses `Cleaner`, never `linkify`). Otherwise, or
+   when you can't tell, suggest `tolerable_risk` (Canvas-Code-Correction's
+   orjson, alerts #124 to #126). Before you suggest an older version outside the
+   range, ask OSV about it, because it can have other advisories:
+   `curl https://api.osv.dev/v1/query -d '{"version":"<ver>","package":{"name":"<pkg>","ecosystem":"PyPI"}}'`
+   (`npm` for npm). bleach 6.2.0 is outside that alert's range, but has a medium
+   and a low advisory that 6.4.0 does not.
 1. Target `first_patched` for each alert, i.e. the smallest version that fixes
    it. When the package is transitive and its parent's range already admits
    `first_patched`, bump only the lockfile; for npm:
