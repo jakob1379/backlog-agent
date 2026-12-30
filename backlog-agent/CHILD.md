@@ -13,7 +13,7 @@ and the vocabulary in
 `/home/jsg/Documents/jsg/backlog-agent/backlog-agent/GLOSSARY.md`.
 
 Read this whole file with the Read tool before you do anything else. It is about
-105 KB, close to the most one Read call returns: some runs got it whole, others
+115 KB, close to the most one Read call returns: some runs got it whole, others
 only a first page. A page that ends in a `PARTIAL view` notice is not the end,
 so call Read again with the `offset` the notice names until no notice comes. The
 guardrails and the `RESULT:` format are on the last page. The output of `cat` is
@@ -207,16 +207,16 @@ as the read of this file.
    2026-12-30. Six were red on every PR before that, so merge `master` into a
    branch cut earlier before you judge a red one. `Dependency review` passes
    there without a review, because GitHub refuses a private repo the comparison
-   it needs. Until #14 merges, `CLI checks linkedin-search` can fail on any PR
-   when LinkedIn is slow or answers 429, because its tests send live requests
-   (#14); they pass in the sandbox with the portals' hosts undeclared (#13). The
-   CLI tests don't cover real portal pages, so for a parser bump also compare
-   the output for a few live postings before and after (#8). To save time, run
-   the Python versions and the CLI suites as parallel jobs, each in its own
-   fresh `git clone` under `$TMPDIR` (#13). No CI job there builds
-   `nix/openwiki.nix` or `nix/node-modules.nix`: build what you change and run
-   the built binary (`<out>/bin/openwiki --help`), since #9 built twice while
-   the CLI crashed on start. While it exists,
+   it needs. On a branch cut before #14 merged that day,
+   `CLI checks linkedin-search` can fail when LinkedIn is slow or answers 429,
+   because its tests send live requests (#14); they pass in the sandbox with the
+   portals' hosts undeclared (#13). The CLI tests don't cover real portal pages,
+   so for a parser bump also compare the output for a few live postings before
+   and after (#8). To save time, run the Python versions and the CLI suites as
+   parallel jobs, each in its own fresh `git clone` under `$TMPDIR` (#13). No CI
+   job there builds `nix/openwiki.nix` or `nix/node-modules.nix`: build what you
+   change and run the built binary (`<out>/bin/openwiki --help`), since #9 built
+   twice while the CLI crashed on start. While it exists,
    `node /tmp/claude-1000/my-job-search-ws-alert-run/probe/probe.cjs <openwiki store path> <server-victim|client-victim|normal>`
    tests the `ws` in a build (#11), and
    `node /tmp/claude-1000/mjs13-pr-probe/dos.cjs <openwiki store path> chunks`
@@ -587,6 +587,23 @@ as the read of this file.
    answers its `ESC]11;?` background query, with `TMPDIR` set and an empty
    `yazi.toml`: otherwise it stops early or hides theme errors. While it exists,
    `/tmp/claude-1000/nix-config-193-rr2-run/pty2.py` does the pty part (#193).
+   br18's CI runs only `build-docs.sh` and the tests under `legoleze/`, never
+   the 11 test files in `tests/` (its issue #40), so run those yourself. They
+   need the dev shell: run `uv sync --locked` in each unpacked copy, then
+   `nix develop -c` with the sandbox off. Run them and `./scripts/build-docs.sh`
+   as one job list, one file per job under `xargs -P4`.
+   `tests/test_audit_br18_parity.py` alone takes 138 s: split it into four jobs
+   with `-k <test name>`, and the whole list takes about 1m25s (#95). While they
+   exist, `job.sh` and `jobs` in `/tmp/claude-1000/br18-39-build-run/` are an
+   example. After you change the `-k` lists, compare the number of tests that
+   ran with the file's own count: a test no list names is skipped without a
+   word. The audit can be tested without Chromium: write the front page's record
+   with `cache_file()` and pass `--offline`, as `snapshot_front_page()` in #95
+   does. To run `regenerate_docs.sh` on a small project, drive `RegenerateTest`
+   in `tests/test_regenerate_docs.py` from a script (`setUp()`, `serve()`, then
+   the script's arguments); while it exists,
+   `/tmp/claude-1000/br18-38-build-run/edge/edge.py` is an example with a
+   `pandoc` that fails for one page (#94).
 
 Done when: the clone exists and you can name the command that reproduces each
 required check.
@@ -656,8 +673,8 @@ Skip one that conflicts with the default branch itself
 that conflict isn't yours. For each other one, run
 `git merge-tree --write-tree HEAD origin/<its branch>`. On a conflict:
 
-- Your change adds an entry to a list, and its place doesn't matter: move it to
-  a place where the check exits 0.
+- Your change adds an entry to a list or a test to a file, and its place doesn't
+  matter: move it to a place where the check exits 0 (br18#94 and #95).
 - Your change names your item in a sentence that stays true without it, and the
   plan doesn't ask for it: undo that edit.
 - Otherwise leave the conflict, and name the other PR in the PR body. Never
