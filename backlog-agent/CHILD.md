@@ -893,7 +893,9 @@ answered and the fixes still pushed.
      file. `ocr delegate preview` accepts `.nix` files but leaves out Markdown
      files (`unsupported_ext`), so when the patch changes one, say in the shared
      file that the `delegate-review` seat reads those changes in the patch
-     itself.
+     itself. It also refuses a folder without `.git`
+     (`is not a git repository`), so point that seat at the clone, not at an
+     unpacked tree.
    - Any new defect a re-review reports in a fix diff, even a cosmetic Minor,
      means the review has not converged, and three fix rounds is the limit. So
      try each fix on many kinds of input before its first re-review. A regex
