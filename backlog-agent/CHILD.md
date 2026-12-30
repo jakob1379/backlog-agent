@@ -587,23 +587,46 @@ as the read of this file.
    answers its `ESC]11;?` background query, with `TMPDIR` set and an empty
    `yazi.toml`: otherwise it stops early or hides theme errors. While it exists,
    `/tmp/claude-1000/nix-config-193-rr2-run/pty2.py` does the pty part (#193).
-   br18's CI runs only `build-docs.sh` and the tests under `legoleze/`, never
-   the 11 test files in `tests/` (its issue #40), so run those yourself. They
-   need the dev shell: run `uv sync --locked` in each unpacked copy, then
-   `nix develop -c` with the sandbox off. Run them and `./scripts/build-docs.sh`
-   as one job list, one file per job under `xargs -P4`.
-   `tests/test_audit_br18_parity.py` alone takes 138 s: split it into four jobs
-   with `-k <test name>`, and the whole list takes about 1m25s (#95). While they
-   exist, `job.sh` and `jobs` in `/tmp/claude-1000/br18-39-build-run/` are an
-   example. After you change the `-k` lists, compare the number of tests that
-   ran with the file's own count: a test no list names is skipped without a
-   word. The audit can be tested without Chromium: write the front page's record
-   with `cache_file()` and pass `--offline`, as `snapshot_front_page()` in #95
-   does. To run `regenerate_docs.sh` on a small project, drive `RegenerateTest`
-   in `tests/test_regenerate_docs.py` from a script (`setUp()`, `serve()`, then
-   the script's arguments); while it exists,
+   Until br18#97 merges, br18's CI runs only `build-docs.sh` and the tests under
+   `legoleze/`, never the test files in `tests/` (its issue #40), so run those
+   yourself. After it, the required `build-docs` job runs them too and takes
+   about 4 minutes instead of 1.5. They need the dev shell: run
+   `uv sync --locked` in each unpacked copy, then `nix develop -c` with the
+   sandbox off. Run them and `./scripts/build-docs.sh` as one job list, one file
+   per job under `xargs -P4`. `tests/test_audit_br18_parity.py` alone takes 138
+   s: split it into four jobs of `-k "*.<test name>"`, made from the list of its
+   test names (`names[i::4]`), and the whole list takes one to two minutes (#95,
+   #97 to #99). While they exist, `job.sh` and `jobs` in
+   `/tmp/claude-1000/br18-42-build-run/` are an example: put your own paths in
+   both, and unpack `git archive HEAD` into `new/` again after each commit. Run
+   it as `tr '\n' '\0' < jobs | xargs -0 -P4 -I{} bash job.sh {}`, since plain
+   `xargs` strips the quotes. After you change the `-k` lists, compare the
+   number of tests that ran with the file's own count: a test no list names is
+   skipped without a word. Chromium can't start in the sandbox there
+   (`process_singleton_posix.cc: socket() failed`), so run whatever uses it
+   through `nix develop -c` with the sandbox off, such as #98's
+   `tests/test_theme_contrast.py`. While it exists,
+   `/tmp/claude-1000/br18-41-build-run/probe2/probe.py <clone with a built site/> <old extra.css> <out dir>`
+   compares the contrast of two stylesheets on five built pages in 25 s (#98).
+   `legoleze/web/assets/stylesheets/extra.css` is a stylesheet of its own, not a
+   copy of `docs/stylesheets/extra.css`. The audit can be tested without
+   Chromium: write the front page's record with `cache_file()` and pass
+   `--offline`, as `snapshot_front_page()` in #95 does. To run
+   `regenerate_docs.sh` on a small project, drive `RegenerateTest` in
+   `tests/test_regenerate_docs.py` from a script (`setUp()`, `serve()`, then the
+   script's arguments); while it exists,
    `/tmp/claude-1000/br18-38-build-run/edge/edge.py` is an example with a
-   `pandoc` that fails for one page (#94).
+   `pandoc` that fails for one page (#94). To compare two versions of the
+   converter, run them on a sample of the old origin pages in git history: all
+   3,419 take 202 s for both. Split the work over separate processes, as
+   `conv.py` in `/tmp/claude-1000/br18-42-build-run/` does while it exists,
+   since `multiprocessing.Pool` needs a Unix socket the sandbox refuses. For
+   today's pages, `fetch_origin_pages.py` needs Playwright, but `curl` works in
+   the sandbox with `www.bygningsreglementet.dk` declared: `live.py` beside it
+   fetches 42 pages in 29 s and applies the script's own "show all" rule.
+   `link_references.py` never changes a link that is already there: after you
+   remove a heading, search for links to its id, turn them back into plain text
+   and run the script again (#99).
 
 Done when: the clone exists and you can name the command that reproduces each
 required check.
