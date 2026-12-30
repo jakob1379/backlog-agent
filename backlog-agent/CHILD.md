@@ -136,11 +136,11 @@ as the read of this file.
    hard-coded `pre-commit` (opigen#42). nixpkgs `cdaea04` and the
    `nixos-unstable` of 2026-12-28 (`08188e7`) pair commitizen 4.19.4 with a
    `deprecated` it refuses, so the `commitizen` hook fails to build on a bump to
-   either: reuse the guarded `commitizen` function in the `flake.nix` of
-   rich-card#77 until nixpkgs ships another version (NixOS/nixpkgs#607918). A
-   long plain `run:` line yamlfix rewrites stays untouched once it is a `|-`
-   block scalar (opigen#28). A `buildPythonApplication` check phase in a repo
-   with no `uv.lock` runs as
+   either: reuse the guarded `commitizen` function in rich-card's `flake.nix`
+   (#77) until nixpkgs ships another version (NixOS/nixpkgs#607918). A long
+   plain `run:` line yamlfix rewrites stays untouched once it is a `|-` block
+   scalar (opigen#28). A `buildPythonApplication` check phase in a repo with no
+   `uv.lock` runs as
    `uv run --no-project --python <ver> --with <pkg>==<ver> … -- python -m pytest`,
    with the versions nixpkgs pins at the new rev.
 3. Clone into a fresh directory,
@@ -420,15 +420,11 @@ as the read of this file.
    pill selected (#17). axon-take-home has no required checks, and every CI step
    but `secrets` runs in the sandbox: the `poe` steps of `pr.yml` under Python
    3.13, `uv audit --locked`, and for `workflows`, with `GH_TOKEN` set and
-   `api.github.com` declared, `uvx zizmor@1.29.0 --no-progress --color never .`.
-   On 2026-12-28 `workflows` is red on `main` and on every Dependabot PR but #5,
-   for GHSA-5xjx-3w67-w9x9, which #5 fixes. `test (3.12)` is red on each branch
-   cut before 0b21a8a, which dropped Python 3.12, and that failure cancels
-   `test (3.13)`: test such a branch merged with `main`. `secrets` is red on
-   `main`'s scheduled run only, where TruffleHog reports Lob keys in `tests/`
-   that look like test function names (#2). Until #5 merges, also test the
-   branch merged with `main` and #5: `workflows` passes on `main` with #5, so
-   any finding left there comes from the PR under test (#6). On a fresh uv
+   `api.github.com` declared, `uvx zizmor@1.33.1 --no-progress --color never .`.
+   All of its PR checks passed on #9, which the owner merged on 2026-12-30: it
+   landed the eight open Dependabot bumps and turned off TruffleHog's Lob
+   detector, which took test function names for keys. A branch cut before #9 can
+   be red for reasons #9 fixed, so test it merged with `main`. On a fresh uv
    cache, all the `pr.yml` steps and `uv audit` fit in one foreground call (#6).
    To test a `zizmorcore/zizmor-action` bump, run the new version's `action.sh`
    in the sandbox with the `GHA_ZIZMOR_*`, `RUNNER_*` and `GITHUB_*` variables
