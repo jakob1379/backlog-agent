@@ -1065,12 +1065,14 @@ whether work is moving.
   and 6 in Todo, and 3 of pacify, all in Backlog (JGA-576, JGA-577 and JGA-578).
   Moved to Needs triage, one would wait there and fail health check 2 after 24
   hours. And a scan files its findings as GitHub issues (ADR 0003), which both
-  files rule out. br18's scan of 2026-12-04 filed #37 to #42 there all the same,
-  and their six cards wait in Needs approval. No scan can start now, since the
-  ledger's `found` holds 168 open issues and the limit is three. Whether the two
-  repos are still to be scanned, and where their findings go, is the owner's
-  decision and is open. pacify's four open GitHub issues (#12, #15, #16 and #17)
-  keep their cards and can still be triaged.
+  files rule out. br18's scan of 2026-12-04 filed #37 to #42 there all the same.
+  The owner approved the plans of all six at 13:17 UTC on 2026-12-30, and the
+  13:28 UTC run built the first three, as br18#93, #94 and #95, and queued the
+  other three. No scan can start now, since the ledger's `found` holds 168 open
+  issues and the limit is three. Whether the two repos are still to be scanned,
+  and where their findings go, is the owner's decision and is open. pacify's
+  four open GitHub issues (#12, #15, #16 and #17) keep their cards and can still
+  be triaged.
 - **What the first live run showed (2026-11-23).** A label-only move sends the
   card's current status, and Linear records no status change for it: the 72
   relabelled cards show only the label change, so the agent does not become the
@@ -1379,18 +1381,28 @@ whether work is moving.
   later. The new head made it due a third review run, but no hourly run came in
   between, so no verdict names the head that was merged. So the owner has merged
   all sixteen reviewed pull requests, fourteen after a no-land and two after a
-  `land`, and no agent pull request is open. The plan of jakob1379.github.io#48
-  and the body of #55 also ask the owner to switch the Pages source to GitHub
-  Actions, which is not needed: the Pages API already reads
-  `build_type: workflow`. On 2026-11-28, before #3 merged, the owner tested the
-  land gate live in `backlog-agent-land-test`: #2, #4 and #6 there carry
-  verdicts written by hand, with no review run, and were merged, and #7 reverted
-  #6. Still unverified: whether the token can resolve a review thread, how the
-  auto mode classifier treats the `land` command (it has refused a child's
-  immediate merge), and whether `mergeStateStatus` reads `CLEAN` on each of the
-  owner's rulesets. It does on nix-config's, which requires two checks and an
-  up-to-date branch: #193 and #194 both read `CLEAN` with the App's token on
-  2026-12-24. Both read `BEHIND` a day later, once `main` had moved. So in a
+  `land`, and no agent pull request was open then. The 13:28 UTC run that day
+  opened the next three, br18#93, #94 and #95, with the first build runs in that
+  repo. They built the plans of br18#37, #38 and #39, all findings with plans
+  the agent posted itself, in 43 minutes together. They are also the first build
+  runs since #12 told children to keep the agent's open pull requests mergeable
+  in any order. All three add tests to `tests/test_regenerate_docs.py`, and #94
+  and #95 put theirs where they merge cleanly with the ones opened before. After
+  the run each two of the three merged with no conflict, and all three read
+  `CLEAN`. Each changes a file under `scripts/`, so the gate would hold it as a
+  protected path (rule 14) even with a `land` verdict and the land topic, which
+  br18 does not have. So the owner merges them. The plan of
+  jakob1379.github.io#48 and the body of #55 also ask the owner to switch the
+  Pages source to GitHub Actions, which is not needed: the Pages API already
+  reads `build_type: workflow`. On 2026-11-28, before #3 merged, the owner
+  tested the land gate live in `backlog-agent-land-test`: #2, #4 and #6 there
+  carry verdicts written by hand, with no review run, and were merged, and #7
+  reverted #6. Still unverified: whether the token can resolve a review thread,
+  how the auto mode classifier treats the `land` command (it has refused a
+  child's immediate merge), and whether `mergeStateStatus` reads `CLEAN` on each
+  of the owner's rulesets. It does on nix-config's, which requires two checks
+  and an up-to-date branch: #193 and #194 both read `CLEAN` with the App's token
+  on 2026-12-24. Both read `BEHIND` a day later, once `main` had moved. So in a
   repo that requires an up-to-date branch, any commit to the default branch
   during the 24-hour delay holds the pull request as `merge state behind` until
   someone updates its branch, and the new head then needs a new verdict.
