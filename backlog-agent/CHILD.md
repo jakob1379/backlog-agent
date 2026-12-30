@@ -373,14 +373,16 @@ When `has_ci` is false, the PR always goes to the review lane, because a repo
 with no required checks merges the moment auto-merge is on. Its workflows may
 still run on the PR: run their steps locally, and before you finish, watch each
 run on your final head commit (`gh run list --commit <sha>`, then
-`gh run watch <id> --exit-status` in the foreground, `timeout: 600000`). That
-command also exits 1 for a run that was skipped, such as `Dependabot auto-merge`
-on a PR that isn't Dependabot's: a skipped run isn't red. `gh run list` leaves
-out app checks such as SonarCloud's, so a green `gh run watch` says nothing
-about them: read them on the same commit with
-`gh api repos/<repo>/commits/<sha>/check-runs` too. Fix a red job as you would a
-red required check, unless it fails the same way on the default branch; then
-name it in a PR comment. Never hand a PR to review with its CI still running.
+`gh run watch <id> --exit-status` in the foreground, `timeout: 600000`). The
+list can be empty for a short while after a push: query it again before you
+conclude that no workflow runs. `gh run watch` also exits 1 for a run that was
+skipped, such as `Dependabot auto-merge` on a PR that isn't Dependabot's: a
+skipped run isn't red. `gh run list` leaves out app checks such as SonarCloud's,
+so a green `gh run watch` says nothing about them: read them on the same commit
+with `gh api repos/<repo>/commits/<sha>/check-runs` too. Fix a red job as you
+would a red required check, unless it fails the same way on the default branch;
+then name it in a PR comment. Never hand a PR to review with its CI still
+running.
 
 Make each check pass by fixing what it reports. Every check, step and test stays
 at least as strict as you found it. If the only path to green runs less of a
