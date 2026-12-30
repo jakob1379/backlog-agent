@@ -137,10 +137,11 @@ branch is in the same repo and named `backlog-agent/…-<issue number>-build` or
 review runs and only these can land. _Avoid_: bot pull request, automated pull
 request
 
-**Review run**: One agent run on an agent pull request: it answers the feedback,
-runs the converge review, pushes its fixes and ends with a verdict. A pull
-request gets at most three, and another after that only for new feedback by the
-owner. A review run never merges. _Avoid_: scan, review task, re-review
+**Review run**: One agent run on an agent pull request: it merges the default
+branch into the pull request's branch when the two conflict, answers the
+feedback, runs the converge review, pushes its fixes and ends with a verdict. A
+pull request gets at most three, and another after that only for new feedback by
+the owner. A review run never merges. _Avoid_: scan, review task, re-review
 
 **Feedback**: The text on an agent pull request that a review run answers: the
 owner's conversation comments, review bodies and review thread comments, and the
