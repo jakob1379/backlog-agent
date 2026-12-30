@@ -154,9 +154,9 @@ first on dependency pull requests: axon-take-home#2 and #5. The 16:28 UTC run
 added the ninth, axon-take-home#6, and the 23:28 UTC run the tenth,
 rich-card#77. On 2026-12-30 the 09:28 UTC run added the eleventh,
 my-job-search#13. The 13:28 UTC run added the twelfth to the fourteenth,
-br18#37, #38 and #39, when their build runs started. `finish` edited each to an
-idle Rivet that points to the pull request. Those fourteen are the ledger's only
-threads so far.
+br18#37, #38 and #39, when their build runs started, and the 14:28 UTC run the
+fifteenth to the seventeenth, br18#40, #41 and #42, in the same way. `finish`
+edited each of the six to an idle Rivet that points to the pull request.
 
 All five dependency pull requests ended `done` in the review lane, so the owner
 has to review and merge them. The first comments on #2 and #5 didn't ask for it:
