@@ -3197,12 +3197,12 @@ class CoveringPrTest(unittest.TestCase):
         self.assertIsNone(covering_pr("ssl", "uv.lock", prs))
 
     def test_covering_pr_changes_a_file_beside_the_alerts_lockfile(self):
-        npm = bump(7, "Bump ws from 8.21.0 to 8.23.0", files=["nix/npm/package.json"])
-        self.assertEqual(covering_pr("ws", "nix/npm/package-lock.json", [npm]), 7)
-        self.assertIsNone(covering_pr("ws", "nix/openwiki/package-lock.json", [npm]))
-        self.assertIsNone(covering_pr("ws", "package-lock.json", [npm]))
+        npm = bump(4, "Bump xy from 1.0.0 to 1.1.0", files=["web/app/package.json"])
+        self.assertEqual(covering_pr("xy", "web/app/package-lock.json", [npm]), 4)
+        self.assertIsNone(covering_pr("xy", "web/docs/package-lock.json", [npm]))
+        self.assertIsNone(covering_pr("xy", "package-lock.json", [npm]))
         unread = {**npm, "files": None}
-        self.assertIsNone(covering_pr("ws", "nix/npm/package-lock.json", [unread]))
+        self.assertIsNone(covering_pr("xy", "web/app/package-lock.json", [unread]))
 
 
 class ReviewFixTest(unittest.TestCase):
