@@ -67,9 +67,10 @@ passes", with how to stop it, or asks the owner to merge when `plan` finds that
 the land gate holds it for anything but time, the daily limit or a pending
 default branch). A review that fails its last round waits on the owner too,
 since no review run follows. `fix-pending` → idle: the comment points to the
-pull request, where progress continues. `not-actionable` and `done` → clean.
-`blocked` → blocked, with its note as the owner's move. `failed` that will retry
-→ idle, "retrying next hour".
+pull request, where progress continues. `not-actionable` and `done` → clean,
+except that a `done` dependency pull request waits on the owner once `plan` has
+read the `needs-review` label on it. `blocked` → blocked, with its note as the
+owner's move. `failed` that will retry → idle, "retrying next hour".
 
 **Ending.** Once its issue or pull request is closed, the comment says only how
 it ended, whatever the last run said: landed, fixed by a pull request, or closed
@@ -81,8 +82,9 @@ request is final; any other ending is read again for a week, since an issue can
 be reopened, and an open thread has none.
 
 The comment changes at `start`, `finish`, `land`, at an ending, and when `plan`
-changes a finished task's status or the land gate's reason. History keeps the
-last 50 runs, so the comment always fits GitHub's limit.
+changes a finished task's status, the land gate's reason or whether a dependency
+pull request is in the review lane. History keeps the last 50 runs, so the
+comment always fits GitHub's limit.
 
 **Badges.** `generate.py` also writes
 `docs/readme/badges/<scrubber>-<state>.svg` for Patch, Probe and Rivet, the
@@ -99,7 +101,8 @@ previous report. A review run's report is the verdict comment it used to post,
 
 **Ledger.** `ledger["threads"]["<repo>#<n>"]` holds `comment` (its id), `runs`
 (key, kind, started, finished, status, note), `report`, `ended` (how the issue
-or pull request was closed), `held` (why the land gate holds its verdict) and
+or pull request was closed), `held` (why the land gate holds its verdict),
+`review` (whether a dependency pull request carries `needs-review`) and
 `unsent`.
 
 **Writes.** `start`, `finish` and `land` update the thread under the ledger
@@ -142,15 +145,43 @@ reason only once the next `plan` has recorded it. The next run's `plan`, at
 14:29 UTC, did so: the comment now asks the owner to review and merge it, since
 "the land gate holds it (shadow)". That run also put a comment on
 jakob1379.github.io#55 when its review run started, and `finish` edited it with
-the verdict, a `no-land`. Those four are the ledger's only threads so far.
+the verdict, a `no-land`. The 22:34 UTC run added the fifth thread, on
+nix-config#193, for its second review run. Its first verdict, from before status
+comments, stays a comment of its own, so the history there says "1 run" beside
+"review round 2". The 23:28 UTC run added the sixth, on nix-config#194, in the
+same way. On 2026-12-28 the 15:28 UTC run added the seventh and eighth, the
+first on dependency pull requests: axon-take-home#2 and #5. The 16:28 UTC run
+added the ninth, axon-take-home#6, and the 23:28 UTC run the tenth,
+rich-card#77. On 2026-12-30 the 09:28 UTC run added the eleventh,
+my-job-search#13. Those eleven are the ledger's only threads so far.
 
-The first endings came the same day. The owner merged #30 at 14:41 UTC and #55
+All five dependency pull requests ended `done` in the review lane, so the owner
+has to review and merge them. The first comments on #2 and #5 didn't ask for it:
+`done` showed a happy Patch and "Done: …" with no "Your move". Since that run's
+fix, the next `plan` makes such a comment ask for the review. The 16:28 UTC
+run's `plan` did so on both: they now show a waiting Patch and "Review this pull
+request, then merge or close it." For up to an hour after the child ends such a
+comment still says "Done": #6's did from 16:33 UTC until the next run's `plan`
+edited it at 17:29. The start time in the history is when `plan` claimed the
+task, not when its child started: #5's says 16:30 local time, but its child
+started at 16:45, after the run's two other children.
+
+The first endings came on 2026-12-27. The owner merged #30 at 14:41 UTC and #55
 at 17:47, and the next hourly runs, at 15:29 and 18:29, edited each pull
 request's comment and its issue's: the issue's says "Done. Fixed by" the pull
 request, and both say "landed as" the merge commit. "Landed" in a comment means
-merged, whoever merged it, which is wider than the glossary's Landing. Not seen
-live yet: an ending the land gate made, a close without a merge, and a retry
-after a failed write.
+merged, whoever merged it, which is wider than the glossary's Landing. On
+2026-12-28 the owner merged nix-config#193 at 12:26 UTC, and the 12:28 run
+edited its comment. Its issue, #190, has no status comment, since its only run
+was from before them. On 2026-12-30 the 09:28 UTC run edited the comments of
+four dependency pull requests. rich-card#77, which the owner had merged, says
+"Landed as" the merge commit. axon-take-home#2, #5 and #6 are the first closes
+without a merge, and say "Closed without merging." Their bumps are on `main` all
+the same, through the owner's merge of axon-take-home#9, which the comments
+don't say. The 12:28 UTC run that day edited nix-config#194's to "Landed as" the
+merge commit, 25 minutes after the owner merged it. Its latest report still
+names the head of its last verdict, not the newer head that was merged. Not seen
+live yet: an ending the land gate made, and a retry after a failed write.
 
 ## Left to the builder
 

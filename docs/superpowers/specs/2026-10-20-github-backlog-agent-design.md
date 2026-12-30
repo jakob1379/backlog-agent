@@ -458,7 +458,13 @@ entries, and 0 red mains (3 pending) at `plan`.
     appeared on 2026-10-23 14:26, after those children finished at 08:56, and
     were never worked; pacify#6 fixed them. Since then `plan` drops a done or
     blocked alert entry when any of its open alerts was created after the
-    entry's child started, so the key runs again from attempt 1.
+    entry's child started, so the key runs again from attempt 1. A fix released
+    later does not change that date, so an entry blocked because no patched
+    version existed used to stay blocked. Since 2026-12-30 the entry keeps the
+    advisories that had no patched version in `unpatched`, and `plan` also drops
+    it once one of them has a patched version in all its open alerts. Three
+    entries wait like that: pacify's bleach and pillow, and
+    Canvas-Code-Correction's orjson, which has a critical alert.
 - **Fix main (Q6):** make the default branch's required checks pass, using the
   same manifest-only versus source rule. (As of 2026-10-21,
   Canvas-Code-Correction's main is red on the required

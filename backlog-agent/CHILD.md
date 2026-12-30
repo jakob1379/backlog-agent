@@ -13,7 +13,7 @@ and the vocabulary in
 `/home/jsg/Documents/jsg/backlog-agent/backlog-agent/GLOSSARY.md`.
 
 Read this whole file with the Read tool before you do anything else. It is about
-100 KB, close to the most one Read call returns: some runs got it whole, others
+105 KB, close to the most one Read call returns: some runs got it whole, others
 only a first page. A page that ends in a `PARTIAL view` notice is not the end,
 so call Read again with the `offset` the notice names until no notice comes. The
 guardrails and the `RESULT:` format are on the last page. The output of `cat` is
@@ -40,10 +40,12 @@ as the read of this file.
    `uv audit` queries `api.osv.dev`. To see what a flake-input SHA bump changes,
    run
    `gh api repos/<owner>/<repo>/compare/<old>...<new> --jq '.files[]|.filename,.patch'`
-   (waytorandr#118). It lists at most 300 files and leaves out large patches, so
-   for a big input like nixpkgs `git diff --no-index` the two unpacked
-   `github.com/<owner>/<repo>/archive/<rev>.tar.gz` tarballs as whole
-   directories (add `-U0 | grep '^@@'` to list hunks); those redirect to
+   (waytorandr#118). For an action that ships many lockfiles the output is too
+   long to read: fetch its `action.yml` and the script it runs at both SHAs and
+   diff those (axon-take-home#6). The call lists at most 300 files and leaves
+   out large patches, so for a big input like nixpkgs `git diff --no-index` the
+   two unpacked `github.com/<owner>/<repo>/archive/<rev>.tar.gz` tarballs as
+   whole directories (add `-U0 | grep '^@@'` to list hunks); those redirect to
    `codeload.github.com`. Check the input's own system list (`defaultSystems`,
    `forAllSystems`) against the repo's `systems`: an input that drops a system
    breaks evaluation even when nothing else changed. For nixpkgs that list is
@@ -73,10 +75,11 @@ as the read of this file.
    `pydantic-2.13.4.dist-info` has no `WHEEL` (jakob1379.github.io#6). The
    CPython 3.10.22 in `$TMPDIR/uv-python` is a broken install (empty `bin/`,
    `missing _sysconfigdata_`), so test a matrix under another of its versions
-   (my-job-search#7). `bun` is installed (`~/.nix-profile/bin/bun`) and runs in
-   the sandbox with `registry.npmjs.org` declared, so a bun repo needs no
-   `nix develop`. That link can vanish mid-command while the owner's profile
-   switches, so put its target's directory
+   (my-job-search#7). It holds no 3.13 either: once you have synced a venv, call
+   that venv's `bin/python` (axon-take-home#5). `bun` is installed
+   (`~/.nix-profile/bin/bun`) and runs in the sandbox with `registry.npmjs.org`
+   declared, so a bun repo needs no `nix develop`. That link can vanish
+   mid-command while the owner's profile switches, so put its target's directory
    (`dirname "$(readlink -f ~/.nix-profile/bin/bun)"`) first in PATH
    (my-job-search#8). `$TMPDIR` is shared with every earlier task and keeps
    their files (`$TMPDIR/main` and `$TMPDIR/venv-main` already exist), so put
@@ -113,11 +116,12 @@ as the read of this file.
    derivation bound in the flake's `let` and not exposed as a package, such as
    my-job-search's `nodeModules`, builds with
    `nix build --impure --expr 'let f = builtins.getFlake "git+file://<clone>?rev=<sha>"; pkgs = f.inputs.nixpkgs.legacyPackages.x86_64-linux; in pkgs.callPackage "${f}/nix/node-modules.nix" {}'`
-   (#7), and so does its `nix/openwiki.nix` (#10). Leave out `?rev=<sha>` to
-   build staged changes. The sandbox can read the store path it prints, so run
-   the built package there, such as an advisory's payloads against it. For a
-   nixpkgs bump that can break the flake's pre-commit hooks, read each hook
-   tool's version at both revs with
+   (#7), and so does its `nix/openwiki.nix` (#10), where the builds before and
+   after a change fit side by side in one 600 s call (#11). Leave out
+   `?rev=<sha>` to build staged changes. The sandbox can read the store path it
+   prints, so run the built package there, such as an advisory's payloads
+   against it. For a nixpkgs bump that can break the flake's pre-commit hooks,
+   read each hook tool's version at both revs with
    `gh api repos/NixOS/nixpkgs/contents/pkgs/by-name/<xx>/<pkg>/package.nix?ref=<rev> -H 'Accept: application/vnd.github.raw'`
    (raw file, no base64; the first `version =` can belong to a nested
    derivation). Python tools (`yamlfix`, `bandit`) live at
@@ -129,9 +133,14 @@ as the read of this file.
    what fails, `--log-failed` holds yamlfix's own diff, so it shows what to
    change. git-hooks.nix from 98ad280 runs hooks with `prek` and ships a
    `pre-commit` link to it, so on that bump look for an explicit `package` or a
-   hard-coded `pre-commit` (opigen#42). A long plain `run:` line yamlfix
-   rewrites stays untouched once it is a `|-` block scalar (opigen#28). A
-   `buildPythonApplication` check phase in a repo with no `uv.lock` runs as
+   hard-coded `pre-commit` (opigen#42). nixpkgs `cdaea04` and the
+   `nixos-unstable` of 2026-12-28 (`08188e7`) pair commitizen 4.19.4 with a
+   `deprecated` it refuses, so the `commitizen` hook fails to build on a bump to
+   either: reuse the guarded `commitizen` function in rich-card's `flake.nix`
+   (#77) until nixpkgs ships another version (NixOS/nixpkgs#607918). A long
+   plain `run:` line yamlfix rewrites stays untouched once it is a `|-` block
+   scalar (opigen#28). A `buildPythonApplication` check phase in a repo with no
+   `uv.lock` runs as
    `uv run --no-project --python <ver> --with <pkg>==<ver> … -- python -m pytest`,
    with the versions nixpkgs pins at the new rev.
 3. Clone into a fresh directory,
@@ -176,11 +185,12 @@ as the read of this file.
    starts within half a minute of a push (nix-config#162, #169). While
    `…/api/project_pull_requests/list?project=<owner>_<repo>` shows no
    `analysisDate` for the PR, it says nothing about your fix. It may not come at
-   all: nix-config#187 still had none two days after its one push. It is a
-   required check there, so without it the PR can't merge: name the missing
+   all: nix-config#187 had none for almost eight days after its first push. It
+   is a required check there, so without it the PR can't merge: name the missing
    check in your `RESULT:` note, with the owner action "click Update branch, so
-   SonarCloud gets a new push". That is untested on #187, but each later push to
-   #169, #170 and #171 was analysed.
+   SonarCloud gets a new push". That worked on #187 on 2026-12-30: the analysis
+   came within a minute of `main` being merged into its branch, and the owner
+   merged it seven minutes later.
    `gh run view <id> --json jobs --jq '.jobs[].steps[]|select(.conclusion!="success")|.name'`
    names the failing step. A job cancelled or failed with no steps
    (`.jobs[]|select(.steps|length==0)`) never got a runner: no code ran, and
@@ -193,15 +203,29 @@ as the read of this file.
    `statusCheckRollup` all return 403. Read checks there with
    `gh api repos/<repo>/commits/<sha>/check-runs` and each failure's text with
    `gh api repos/<repo>/check-runs/<id>/annotations` (my-job-search#7). On
-   my-job-search these are red on every PR: `CLI checks` for jobbank,
-   jobdanmark, jobindex and jobnet and the `debian-bookworm` compile, both red
-   on `master` too, and `Dependency review`, which a private repo doesn't
-   support. The CLI jobs stop at the typecheck, so run each one's `bun test`
-   locally; those tests don't cover real portal pages, so for a parser bump also
-   compare the output for a few live postings before and after (#8). No CI job
-   there builds `nix/openwiki.nix` or `nix/node-modules.nix`: build what you
-   change and run the built binary (`<out>/bin/openwiki --help`), since #9 built
-   twice while the CLI crashed on start. `--log-failed` can bury the error in
+   my-job-search every check passes on `master` and on PRs since #12 merged on
+   2026-12-30. Six were red on every PR before that, so merge `master` into a
+   branch cut earlier before you judge a red one. `Dependency review` passes
+   there without a review, because GitHub refuses a private repo the comparison
+   it needs. Until #14 merges, `CLI checks linkedin-search` can fail on any PR
+   when LinkedIn is slow or answers 429, because its tests send live requests
+   (#14); they pass in the sandbox with the portals' hosts undeclared (#13). The
+   CLI tests don't cover real portal pages, so for a parser bump also compare
+   the output for a few live postings before and after (#8). To save time, run
+   the Python versions and the CLI suites as parallel jobs, each in its own
+   fresh `git clone` under `$TMPDIR` (#13). No CI job there builds
+   `nix/openwiki.nix` or `nix/node-modules.nix`: build what you change and run
+   the built binary (`<out>/bin/openwiki --help`), since #9 built twice while
+   the CLI crashed on start. While it exists,
+   `node /tmp/claude-1000/my-job-search-ws-alert-run/probe/probe.cjs <openwiki store path> <server-victim|client-victim|normal>`
+   tests the `ws` in a build (#11), and
+   `node /tmp/claude-1000/mjs13-pr-probe/dos.cjs <openwiki store path> chunks`
+   shows GHSA-25qv-j4h4-x525 on 8.21.1; its other mode, `inflate`, does not
+   reproduce GHSA-8862-65x6-997w (#13). Run its Python tests in a real
+   `git clone`: in an unpacked `git archive`, 2 of the 328 error without `.git`.
+   The annotations there give an exit code and a log line, so they show that a
+   job stops at the same place as on `master`, not that the error is the same:
+   say it that way in the PR comment (#11). `--log-failed` can bury the error in
    teardown output; on Canvas-Code-Correction's `Test`,
    `grep -iE 'GHSA|vulnerab|exit code'` finds it. Its `ci:audit` step fails on
    orjson 3.11.8 or docutils 0.22.4 on every PR whose head lacks the owner's
@@ -394,14 +418,30 @@ as the read of this file.
    and a few inserted names, and deselect a pill with
    `app.button_group[0].unselect(<value>)`: `set_value([])` raises on Streamlit
    1.69, and on 1.55, the oldest version the repo allows, `unselect` leaves the
-   pill selected (#17). Run Python checks under the version the workflow sets
-   up: the sandbox's uv picks the newest (3.14), but Canvas-Code-Correction's
-   `Test` pins 3.13. When it sets up none, take the floor of `requires-python`
-   (ai-job-search-reflex: 3.14; 3.13 won't resolve). Use `uv run --python <ver>`
-   with `UV_PROJECT_ENVIRONMENT=$TMPDIR/<slug>-venv`. A wheel that fails to
-   import with `libstdc++.so.6: cannot open shared object file` (greenlet)
-   imports with `LD_LIBRARY_PATH=$(ls -d /nix/store/*-gcc-*-lib/lib | head -1)`
-   in front of the command. `typst` isn't on PATH but is in the store: prepend
+   pill selected (#17). axon-take-home has no required checks, and every CI step
+   but `secrets` runs in the sandbox: the `poe` steps of `pr.yml` under Python
+   3.13, `uv audit --locked`, and for `workflows`, with `GH_TOKEN` set and
+   `api.github.com` declared, `uvx zizmor@1.33.1 --no-progress --color never .`.
+   All of its PR checks passed on #9, which the owner merged on 2026-12-30: it
+   landed the eight open Dependabot bumps and turned off TruffleHog's Lob
+   detector, which took test function names for keys. A branch cut before #9 can
+   be red for reasons #9 fixed, so test it merged with `main`. On a fresh uv
+   cache, all the `pr.yml` steps and `uv audit` fit in one foreground call (#6).
+   To test a `zizmorcore/zizmor-action` bump, run the new version's `action.sh`
+   in the sandbox with the `GHA_ZIZMOR_*`, `RUNNER_*` and `GITHUB_*` variables
+   its `action.yml` and script name: 0.9.0 and later need only a `python3` with
+   pip (`uv venv --seed`), while 0.6.2 needs Docker (#6). While they exist,
+   `/tmp/claude-1000/axon-2-pr-run/`, `/tmp/claude-1000/axon-5-pr-run/` and
+   `/tmp/claude-1000/axon-6-pr-run/` hold a synced `venv-merged` and a log of
+   each step, and the last one the action's old and new `action.sh`. Run Python
+   checks under the version the workflow sets up: the sandbox's uv picks the
+   newest (3.14), but Canvas-Code-Correction's `Test` pins 3.13. When it sets up
+   none, take the floor of `requires-python` (ai-job-search-reflex: 3.14; 3.13
+   won't resolve). Use `uv run --python <ver>` with
+   `UV_PROJECT_ENVIRONMENT=$TMPDIR/<slug>-venv`. A wheel that fails to import
+   with `libstdc++.so.6: cannot open shared object file` (greenlet) imports with
+   `LD_LIBRARY_PATH=$(ls -d /nix/store/*-gcc-*-lib/lib | head -1)` in front of
+   the command. `typst` isn't on PATH but is in the store: prepend
    `$(ls -d /nix/store/*-typst-<ver>/bin | head -1)` with the version CI pins,
    so Typst tests run instead of skipping; poppler is on PATH.
    Canvas-Code-Correction's `poe` steps call Prefect's telemetry host
@@ -484,7 +524,7 @@ as the read of this file.
    never two at once (#2, #3). On nix-config, `vm-test.yml` builds only the
    flake checks it names, so a check you add doesn't run in CI unless you name
    it there: build it locally and say so in the PR (#193). Its `flake-graph`
-   check is stale on `main` (a CI warning on e61eccf), and `nix fmt` always
+   check is stale on `main` (e61eccf, and still 8f0f93f), and `nix fmt` always
    fails on codespell in `render_report.py`: neither comes from your change. To
    run its linters without rewriting files, build
    `.#checks.x86_64-linux.pre-commit-check`, which fails on that codespell error
@@ -525,7 +565,28 @@ as the read of this file.
    too, or validate warns about plugins that are fine. The theme hooks are
    `share/noctalia/assets/templates/<id>/apply.sh` in noctalia's store path.
    Never run `noctalia theme --builtin-config` outside the sandbox: it processes
-   every shipped template, not only the ones in `builtin_ids` (#190, #191).
+   every shipped template, not only the ones in `builtin_ids` (#190, #191). Its
+   `nix-find` check fails locally on `main` 8f0f93f too, with
+   `opening file "/nix/store/…-source": No such file or directory`. When a
+   check's `drvPath` (`nix eval --raw .#checks.x86_64-linux.<name>.drvPath`) is
+   the same at the PR's head and on `main`, its failure isn't the PR's (#193).
+   To run a check your branch adds against `main`'s source, write a small `.nix`
+   file that imports the clone's test file with `pkgs` and `home` from
+   `builtins.getFlake "git+file://<clone>?rev=<main sha>"`; while it exists,
+   `/tmp/claude-1000/nix-config-193-rr2-run/red.nix` is an example (#193). Run
+   the whole gate there as one job list with `xargs -P4` and the sandbox off:
+   the seven home evaluations, your check against `main`'s source, the tree
+   merged with each open PR and the other flake checks. That took about two
+   minutes on this 14 GB machine; while it exists,
+   `/tmp/claude-1000/nix-config-194-review-r2run/gate/job.sh` is an example
+   (#194). In a review run, put the store paths you built (the noctalia package
+   and `home-manager-files`) in the seats' shared file: all four seats of #194
+   then ran `noctalia config validate` in the sandbox, without nix. While it
+   exists, `/tmp/claude-1000/nix-config-194-review-r2run/shared.md` is an
+   example. To see yazi's startup messages in the sandbox, run it in a pty that
+   answers its `ESC]11;?` background query, with `TMPDIR` set and an empty
+   `yazi.toml`: otherwise it stops early or hides theme errors. While it exists,
+   `/tmp/claude-1000/nix-config-193-rr2-run/pty2.py` does the pty part (#193).
 
 Done when: the clone exists and you can name the command that reproduces each
 required check.
@@ -575,7 +636,8 @@ other Dependabot PR when you add nothing to it (bank-focus#16).
   GitHub rejects the request. On a PR you opened, assign `jakob1379`. Run
   `gh label create`, `gh pr edit --add-label` and `gh pr edit --add-reviewer`
   (or `--add-assignee`) as separate commands: the permission gate refuses them
-  chained with `&&`. Before you push a commit that puts a Dependabot PR here,
+  chained with `&&`, but takes them as separate calls in one parallel batch
+  (axon-take-home#5). Before you push a commit that puts a Dependabot PR here,
   read `gh pr view <n> --json autoMergeRequest`: a repo's Dependabot auto-merge
   workflow skips your own pushes (text2ics checks `github.actor`), but it may
   have turned auto-merge on at Dependabot's earlier push, and that merges the PR
@@ -646,7 +708,16 @@ Check the cases in this order and take the first that matches. A CONFLICTING PR
 matches its case whatever `has_ci` is: its local test run says nothing about the
 current default branch, which may not even have the files the PR changes. Read
 the state with `gh pr view <pr> --json mergeable,mergeStateStatus`; `UNKNOWN`
-means GitHub is still computing it, so query again a few seconds later.
+means GitHub is still computing it, so query again a few seconds later. Unless
+the PR is CONFLICTING, also look for a duplicate before you test: run
+`gh pr list` and look for an open PR by the agent that bumps the same package.
+After `git fetch` in the clone, compare what
+`git merge-tree --write-tree origin/<default> <the PR's head>` and
+`git merge-tree --write-tree origin/<default> origin/<its branch>` print. The
+same tree id means that both PRs make the same change. Then still finish this
+PR's case, and tell the owner in the comment and the `RESULT:` note to merge
+only one, preferably the agent's: Dependabot normally closes its own PR once the
+default branch has the update (my-job-search#11 and #13).
 
 - **CONFLICTING**, and every commit is Dependabot's: comment
   `@dependabot recreate`. Done.
@@ -678,15 +749,27 @@ means GitHub is still computing it, so query again a few seconds later.
   on the PR's head already built it: opigen's `Test pipeline` runs
   `nix flake check`, whose `docker-image-size` check builds `dockerImage` for
   x86_64-linux (opigen#44); a dev-only input such as git-hooks doesn't need it
-  (opigen#23). When a job needs a toolchain the sandbox lacks (e.g. Flutter),
-  its green run on the PR's head commit stands in for the local run; link it in
-  the comment. Then put it in the review lane, with a comment saying what you
-  ran and what it showed. Done.
+  (opigen#23). When the bump is to an action that only a release workflow uses,
+  run the old and the new version of the action locally, with uploads off. For a
+  JavaScript action, fetch its bundled script (`runs.main` in `action.yml`) at
+  the pinned SHA and run it with `node`, with `INPUT_*`, `RUNNER_TEMP`,
+  `RUNNER_TOOL_CACHE`, `GITHUB_ENV`, `GITHUB_OUTPUT` and `GITHUB_WORKSPACE` set
+  (axon-take-home#2). For one that runs in a container, get an anonymous token
+  from `ghcr.io/token`, fetch the image's layers with `curl` (declare `ghcr.io`
+  and `pkg-containers.githubusercontent.com`), and run its `site-packages`
+  through `PYTHONPATH` (axon-take-home#5). Say in the comment which steps stay
+  untested, such as the upload. When a job needs a toolchain the sandbox lacks
+  (e.g. Flutter), its green run on the PR's head commit stands in for the local
+  run; link it in the comment. Then put it in the review lane, with a comment
+  saying what you ran and what it showed. Done.
 - **Green but not merged**: read `gh pr view <pr> --json autoMergeRequest`. A
   green Dependabot auto-merge workflow run doesn't mean auto-merge is on: its
   `Enable auto-merge` step is skipped for a null `update-type`, as on grouped uv
   bumps (jakob1379.github.io#46) and on bumps of a commit SHA, such as a pinned
-  GitHub Action or a flake input (waytorandr#126, #128 and #129).
+  GitHub Action or a flake input (waytorandr#126, #128 and #129). A workflow
+  that also tests `package-ecosystem == 'nix'`, as rich-card's and opigen's do,
+  turns it on for every flake input bump, before the checks have run
+  (rich-card#77).
   - Auto-merge on: comment `@dependabot rebase` once.
   - Auto-merge off, and the PR qualifies: enable it.
   - Auto-merge off, and the PR doesn't qualify: put it in the review lane.
@@ -743,8 +826,18 @@ means GitHub is still computing it, so query again a few seconds later.
    `curl https://registry.npmjs.org/<pkg>/latest`) with the alert's
    `vulnerable_version_range`. If that release is still in the range, there is
    no fix: skip the lockfile work and the checks, and end `blocked` as the
-   guardrails say, suggesting `tolerable_risk` (Canvas-Code-Correction's orjson,
-   alerts #124 to #126).
+   guardrails say, with a suggested dismissal reason. To choose it, take the
+   vulnerable function from the advisory, and grep for it in the repo's own code
+   and in each package that pulls `<pkg>` in: download that package's wheel or
+   tarball at the locked version and unpack it, without installing it. Suggest
+   `not_used` only when none of them calls it (pacify's bleach, alert #102: only
+   panel pulls it in, and it uses `Cleaner`, never `linkify`). Otherwise, or
+   when you can't tell, suggest `tolerable_risk` (Canvas-Code-Correction's
+   orjson, alerts #124 to #126). Before you suggest an older version outside the
+   range, ask OSV about it, because it can have other advisories:
+   `curl https://api.osv.dev/v1/query -d '{"version":"<ver>","package":{"name":"<pkg>","ecosystem":"PyPI"}}'`
+   (`npm` for npm). bleach 6.2.0 is outside that alert's range, but has a medium
+   and a low advisory that 6.4.0 does not.
 1. Target `first_patched` for each alert, i.e. the smallest version that fixes
    it. When the package is transitive and its parent's range already admits
    `first_patched`, bump only the lockfile; for npm:
@@ -1142,10 +1235,10 @@ answered and the fixes still pushed.
      that skill's override block, verbatim. Each prompt then names that file,
      the seat's skill and its scratch folder. Never put a finding in the file.
      On Canvas-Code-Correction#260 and find-with-ar#15 no seat had environment
-     trouble that way. `ocr delegate preview` leaves out Markdown files
-     (`unsupported_ext`), so when the patch changes one, say in the shared file
-     that the `delegate-review` seat reads those changes in the patch itself
-     (converge-review#8).
+     trouble that way. `ocr delegate preview` accepts `.nix` files but leaves
+     out Markdown files (`unsupported_ext`), so when the patch changes one, say
+     in the shared file that the `delegate-review` seat reads those changes in
+     the patch itself (converge-review#8).
    - Any new defect a re-review reports in a fix diff, even a cosmetic Minor,
      means the review has not converged, and three fix rounds is the limit. So
      try each fix on many kinds of input before its first re-review. On
@@ -1192,20 +1285,24 @@ answered and the fixes still pushed.
 6. **Push.** Commit the fixes and push them, never with force. If the push is
    refused because the branch moved, end `failed`: the next review run starts
    from the new head. Update the PR body with `mattpocock-skills:pr` when the
-   change's scope changed. Then watch each run on the final head in the
-   foreground, as **Lanes** says for `has_ci` false, and fix a red job the same
-   way. A fix pushed after the converge review ended needs one more scoped
-   re-review as in step 5: with no round or time left for it, the review has not
-   converged. A job still red on the final head makes the verdict no-land
-   `build_or_ci_risk`, also when it isn't required or fails the same way on the
-   default branch: **Lanes** then spares you the fix, not the verdict, because
-   the land gate holds a PR with any red job. Name that job in the report's Why
-   instead of a separate PR comment (find-with-ar#13). The head commit after
-   your last push, with its runs finished, is the head the verdict names:
-   `git rev-parse HEAD`, which must equal `gh pr view <pr> --json headRefOid`.
-   That can still show the old head for a few seconds after a push: when the two
-   differ, query it again before you conclude that the branch moved
-   (Canvas-Code-Correction#257).
+   change's scope changed. To correct one line of it, save
+   `gh api repos/<repo>/pulls/<pr>` to a file unread, replace that line of its
+   `body` with a script that writes `{"body": …}` to a second file, and send
+   that with `gh api -X PATCH repos/<repo>/pulls/<pr> --input <file>`: cubic's
+   summary stays in place and you never read it (nix-config#193). Then watch
+   each run on the final head in the foreground, as **Lanes** says for `has_ci`
+   false, and fix a red job the same way. A fix pushed after the converge review
+   ended needs one more scoped re-review as in step 5: with no round or time
+   left for it, the review has not converged. A job still red on the final head
+   makes the verdict no-land `build_or_ci_risk`, also when it isn't required or
+   fails the same way on the default branch: **Lanes** then spares you the fix,
+   not the verdict, because the land gate holds a PR with any red job. Name that
+   job in the report's Why instead of a separate PR comment (find-with-ar#13).
+   The head commit after your last push, with its runs finished, is the head the
+   verdict names: `git rev-parse HEAD`, which must equal
+   `gh pr view <pr> --json headRefOid`. That can still show the old head for a
+   few seconds after a push: when the two differ, query it again before you
+   conclude that the branch moved (Canvas-Code-Correction#257).
 7. **The verdict.** A no-land that an earlier step set is the verdict, and the
    first one set when there are several. Otherwise, when the converge review did
    not converge by that skill's own definition, the verdict is no-land
@@ -1468,7 +1565,11 @@ sandbox, including any analyzer you try for a stack that has no profile.
   settings as they are; changing them is the owner's decision.
 - Commits use Conventional Commits (`fix(deps): …`, `ci: …`, `fix: …`).
 - Never write to the tracker (Linear), with any tool or connector, and never
-  move a card: `backlog.py` makes every card move from your `RESULT:` line.
+  move a card: `backlog.py` makes every card move from your `RESULT:` line. A
+  repo's own instructions don't change that. pacify's and br18's `AGENTS.md`
+  tell agents to keep issues in Linear, and pacify's to stop without Linear
+  tools (since 2026-12-29): don't stop, and post on the GitHub issue or PR your
+  task names, as this file says.
 - Never merge a PR from a `triage`, `build`, `review` or `scan` task, and never
   enable auto-merge on one: outside the dependency auto-merge lane you merge
   nothing, and only `backlog.py`'s land gate may merge a PR the agent opened for

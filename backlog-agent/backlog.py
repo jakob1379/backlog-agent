@@ -262,15 +262,22 @@ def follow_threads(candidates: dict, ledger: dict, greenlit: list[dict]) -> None
         for g in greenlit
         if not g["why"].startswith(("lands ", "daily limit", "default branch pending"))
     }
+    in_review = {
+        f"{r['repo']}#{p['number']}"
+        for r in candidates["repos"]
+        for p in r["prs"]
+        if "needs-review" in p["labels"]
+    }
     for ref, thread in ledger.get("threads", {}).items():
-        was, ended = (thread.get("ended"), thread.get("held")), thread.get("ended")
+        ended, review = thread.get("ended"), ref in in_review
+        was = ended, thread.get("held"), thread.get("review", False)
         if ended and ref in still_open and later(candidates["generated"], ended["at"]):
             ended = None
         found = candidates.get("ended", {}).get(ref)
         if found and (not ended or later(found["at"], ended["at"])):
             ended = found
-        thread.update(ended=ended, held=held.get(ref))
-        if was != (ended, held.get(ref)):
+        thread.update(ended=ended, held=held.get(ref), review=review)
+        if was != (ended, held.get(ref), review):
             thread["unsent"] = True
 
 
@@ -300,7 +307,7 @@ STAGES = {
     "review": (("Build", "Review", "Land"), 1),
     "pr": (("Update", "Review", "Land"), 0),
 }
-STAGE_AT = {"needs-approval": 1, "fix-pending": 3, "land": 2}
+STAGE_AT = {"needs-approval": 1, "fix-pending": 3, "land": 2, "needs-review": 1}
 BADGE_STATES = {
     "running": "work",
     "failed": "idle",
@@ -353,6 +360,8 @@ def status_body(thread: dict, now: datetime) -> str:
     end, held = thread.get("ended"), status == "land" and thread.get("held")
     if kind == "review" and status == "failed" and run["attempt"] >= REVIEW_ROUNDS:
         status, state = "no-land", "wait"
+    if kind == "pr" and status == "done" and thread.get("review"):
+        status, state = "needs-review", "wait"
     if end:
         headline, state = ended_as(end, kind, status)
     elif status == "running":
@@ -362,7 +371,7 @@ def status_body(thread: dict, now: datetime) -> str:
     elif status == "fix-pending":
         opened = f"[a pull request]({pr[0]})" if pr else "a pull request"
         headline = f"{who} opened {opened}; progress continues there"
-    elif status == "no-land" or held:
+    elif status in ("no-land", "needs-review") or held:
         headline = f"{who} is waiting on your review"
     elif status == "land":
         headline = f"{who} cleared this pull request to land"
@@ -379,6 +388,7 @@ def status_body(thread: dict, now: datetime) -> str:
         "no-land": f"Review [the pull request]({pr[0]})."
         if pr
         else "Review the pull request.",
+        "needs-review": "Review this pull request, then merge or close it.",
         "blocked": short(note, 500),
     }
     if held:
@@ -654,9 +664,18 @@ def dependency_lines(p: dict) -> str:
     return "\n".join([p["title"], *lines])
 
 
-def covering_pr(package: str, prs: list[dict]) -> int | None:
+def covering_pr(package: str, manifest: str, prs: list[dict]) -> int | None:
     pattern = re.compile(rf"(?<![\w.-]){re.escape(package)}(?![\w.-])", re.IGNORECASE)
-    matches = [p["number"] for p in prs if pattern.search(dependency_lines(p))]
+    folder = Path(manifest).parent
+    matches = [
+        p["number"]
+        for p in prs
+        if pattern.search(dependency_lines(p))
+        and any(
+            Path(f["path"]).parent == folder
+            for f in (p["files"] or {"nodes": []})["nodes"]
+        )
+    ]
     return min(matches, default=None)
 
 
@@ -1534,6 +1553,7 @@ def owner_cards(
         for c in live
         if c["link"]["type"] == "issue"
     }
+    issue_refs = {*open_issues(candidates), *(f"{r}#{n}" for r, n in issue_carded)}
     for name, r in repos.items():
         for i in r.get("issues", []):
             if (name, i["number"]) in issue_carded or now - datetime.fromisoformat(
@@ -1561,7 +1581,8 @@ def owner_cards(
     for name, r in repos.items():
         for p in r.get("other_prs", []):
             if (
-                any(ref.split("#")[0] in repos for ref in issue_links(name, p))
+                p.get("linked_issues")
+                or issue_refs & set(p.get("linked_refs", []))
                 or (name, p["number"]) in carded
                 or (name, p["number"]) in agent_prs
             ):
@@ -1643,18 +1664,31 @@ def plan(
                 "cards": [c for c in board["cards"] if c["id"] not in dropped],
             },
         }
-    newest_alert = {}
+    newest_alert, patched, unpatched = {}, {}, {}
     for r in candidates["repos"]:
         for a in r["alerts"]:
             k = alert_key(r["repo"], a)
             created = datetime.fromisoformat(a["created_at"])
             newest_alert[k] = max(newest_alert.get(k, created), created)
+            (patched if a["first_patched"] else unpatched).setdefault(k, set()).add(
+                a["ghsa"]
+            )
     red_prs = {
         f"{r['repo']}#{p['number']}"
         for r in candidates["repos"]
         for p in r["prs"]
         if p["checks"] == "red" and not SKIP_LABELS & set(p["labels"])
     }
+    for r in candidates["repos"]:
+        key = f"{r['repo']}:fix-main"
+        e = ledger["tasks"].get(key)
+        if r["main"] == "pending" and (
+            not e
+            or e["status"] == "blocked"
+            and later(r.get("head_at"), e["finished"])
+            and not re.search(PR_URL, e["note"])
+        ):
+            present.discard(key)
     resolved, newly_blocked = [], []
     heads = {r["repo"]: r.get("head") for r in candidates["repos"]}
     scans = {k: v for k, v in ledger.get("scans", {}).items() if k in heads}
@@ -1705,6 +1739,11 @@ def plan(
             and newest_alert[key] > datetime.fromisoformat(e["started"])
         ):
             del ledger["tasks"][key]
+        elif e["status"] == "blocked" and key in newest_alert:
+            waiting = unpatched.get(key, set())
+            known = e.setdefault("unpatched", sorted(waiting))
+            if set(known) & patched.get(key, set()) - waiting:
+                del ledger["tasks"][key]
         elif (
             e["status"] == "done"
             and now - datetime.fromisoformat(e["finished"]) >= STALE_DONE_AFTER
@@ -1798,6 +1837,10 @@ def plan(
             card_ops.append(move(t["card"], "In Progress"))
         if t["kind"] == "scan":
             ledger["tasks"][t["key"]]["head"] = t["head"]
+        if t["kind"] == "alert":
+            ledger["tasks"][t["key"]]["unpatched"] = sorted(
+                {a["ghsa"] for a in t["alerts"] if not a["first_patched"]}
+            )
     return {
         "dispatch": dispatch,
         "card_ops": card_ops,
@@ -1830,6 +1873,7 @@ QUERY = """{ nodes(ids: %s) { ... on Repository {
         number title body createdAt isDraft mergeable headRefOid headRefName
         isCrossRepository author { login }
         labels(first: 20) { nodes { name } }
+        files(first: 100) { nodes { path } }
         closingIssuesReferences(first: 10) { nodes { number repository { nameWithOwner } } }
         autoMergeRequest { enabledAt } } }
       issues(states: OPEN, first: 100) { nodes {
@@ -1837,7 +1881,7 @@ QUERY = """{ nodes(ids: %s) { ... on Repository {
         labels(first: 20) { nodes { name } }
         comments(last: 50) { nodes { author { login } createdAt body } } } }
       vulnerabilityAlerts(states: OPEN, first: 100) { nodes {
-        createdAt
+        createdAt vulnerableManifestPath
         securityAdvisory { ghsaId }
         securityVulnerability {
           severity vulnerableVersionRange
@@ -2155,7 +2199,7 @@ def endings(repos: list[dict], threads: dict) -> dict:
 
 def collect(landed: list[dict] | tuple = (), threads: dict | None = None) -> dict:
     generated = datetime.now(UTC).isoformat()
-    # shortcut: first 50 PRs / 100 alerts per repo, paginate those if a repo ever exceeds them
+    # shortcut: first 50 PRs / 100 alerts per repo and 100 files per PR, paginate those if a repo ever exceeds them
     installed = [
         r
         for page in gh("api", "--paginate", "--slurp", REPOS)
@@ -2262,7 +2306,9 @@ def alert_record(a: dict, prs: list[dict]) -> dict:
         "range": v["vulnerableVersionRange"],
         "first_patched": (v["firstPatchedVersion"] or {}).get("identifier"),
         "created_at": a["createdAt"],
-        "covered_by_pr": covering_pr(v["package"]["name"], prs),
+        "covered_by_pr": covering_pr(
+            v["package"]["name"], a["vulnerableManifestPath"], prs
+        ),
     }
 
 

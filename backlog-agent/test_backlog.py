@@ -337,6 +337,41 @@ class PlanTest(unittest.TestCase):
         self.assertEqual([t["attempt"] for t in result["dispatch"]], [1, 1])
         self.assertEqual(L["tasks"]["o/r:dep:pip:c"]["status"], "blocked")
 
+    def test_blocked_alert_without_a_patch_reopens_once_every_fix_is_released(self):
+        def seen(first, second, always):
+            return cands(
+                repo(
+                    alerts=[
+                        {**alert("a"), "first_patched": first},
+                        {**alert("a"), "first_patched": second},
+                        {**alert("b"), "first_patched": always},
+                    ]
+                )
+            )
+
+        a, b = "o/r:dep:pip:a", "o/r:dep:pip:b"
+        dispatched = empty()
+        self.assertEqual(keys(plan(seen(None, None, "3.0"), dispatched, NOW)), [a, b])
+        recorded_before_the_rule = empty()
+        for key in [a, b]:
+            start(recorded_before_the_rule, key, "t", NOW)
+        for L in [dispatched, recorded_before_the_rule]:
+            for key in [a, b]:
+                finish(L, key, "blocked", "", NOW)
+            self.assertEqual(keys(plan(seen(None, None, "3.0"), L, NOW)), [])
+            self.assertEqual(keys(plan(seen("3.0", None, "3.0"), L, NOW)), [])
+            reopened = plan(seen("3.0", "3.0", "3.0"), L, NOW)
+            self.assertEqual(keys(reopened), [a])
+            self.assertEqual(reopened["dispatch"][0]["attempt"], 1)
+            finish(L, a, "blocked", "", NOW)
+            self.assertEqual(keys(plan(seen("3.0", "3.0", "3.0"), L, NOW)), [])
+
+    def test_fix_released_while_the_child_ran_reopens_its_blocked_alert(self):
+        L, key = empty(), "o/r:dep:pip:a"
+        plan(cands(repo(alerts=[{**alert("a"), "first_patched": None}])), L, NOW)
+        finish(L, key, "blocked", "", NOW)
+        self.assertEqual(keys(plan(cands(repo(alerts=[alert("a")])), L, NOW)), [key])
+
     def test_done_item_still_open_but_not_a_task_is_not_resolved(self):
         L = empty()
         for key in ["o/r#1", "o/r:dep:pip:urllib3"]:
@@ -1419,6 +1454,23 @@ class OwnerCardsPlanTest(unittest.TestCase):
                 }
             ],
         )
+
+    def test_only_a_mention_of_an_issue_keeps_a_pull_request_off_the_board(self):
+        def carded(ref, cards=()):
+            c = snap(
+                backlog_repo(issue(5), name="o/x"),
+                backlog_repo(name="o/y", other_prs=[other_pr(9, linked_refs=[ref])]),
+                cards=[card(5, "Needs approval", repo="o/x"), *cards],
+            )
+            return [
+                (op["link"]["repo"], op["link"]["number"])
+                for op in plan(c, empty(), NOW)["card_ops"]
+                if op["op"] == "create"
+            ]
+
+        self.assertEqual(carded("o/x#5"), [])
+        self.assertEqual(carded("o/x#6", [card(6, "Done", repo="o/x")]), [])
+        self.assertEqual(carded("o/x#7"), [("o/y", 9)])
 
     def test_pull_request_cards_open_and_close(self):
         def pr_card(n, status="In Review", repo="o/r"):
@@ -3123,20 +3175,33 @@ class IsMajorTest(unittest.TestCase):
         self.assertTrue(is_major("Bump x from 1.0.0-rc.1 to 2.0.0."))
 
 
+def bump(number, title, body="", files=("uv.lock",)):
+    return {
+        "number": number,
+        "title": title,
+        "body": body,
+        "files": {"nodes": [{"path": f} for f in files]},
+    }
+
+
 class CoveringPrTest(unittest.TestCase):
     def test_covering_pr_matches_whole_package_names(self):
         prs = [
-            {"number": 8, "title": "Bump idna-ssl from 1.0 to 1.1", "body": ""},
-            {
-                "number": 5,
-                "title": "Bump the python group",
-                "body": "Updates `IDNA` from 3.6 to 3.7",
-            },
-            {"number": 3, "title": "Bump @babel/core from 7.1 to 7.2", "body": ""},
+            bump(8, "Bump idna-ssl from 1.0 to 1.1"),
+            bump(5, "Bump the python group", "Updates `IDNA` from 3.6 to 3.7"),
+            bump(3, "Bump @babel/core from 7.1 to 7.2"),
         ]
-        self.assertEqual(covering_pr("idna", prs), 5)
-        self.assertEqual(covering_pr("@babel/core", prs), 3)
-        self.assertIsNone(covering_pr("ssl", prs))
+        self.assertEqual(covering_pr("idna", "uv.lock", prs), 5)
+        self.assertEqual(covering_pr("@babel/core", "uv.lock", prs), 3)
+        self.assertIsNone(covering_pr("ssl", "uv.lock", prs))
+
+    def test_covering_pr_changes_a_file_beside_the_alerts_lockfile(self):
+        npm = bump(7, "Bump ws from 8.21.0 to 8.23.0", files=["nix/npm/package.json"])
+        self.assertEqual(covering_pr("ws", "nix/npm/package-lock.json", [npm]), 7)
+        self.assertIsNone(covering_pr("ws", "nix/openwiki/package-lock.json", [npm]))
+        self.assertIsNone(covering_pr("ws", "package-lock.json", [npm]))
+        unread = {**npm, "files": None}
+        self.assertIsNone(covering_pr("ws", "nix/npm/package-lock.json", [unread]))
 
 
 class ReviewFixTest(unittest.TestCase):
@@ -3149,18 +3214,40 @@ class ReviewFixTest(unittest.TestCase):
         self.assertEqual(keys(result), [])
         self.assertEqual(L["tasks"]["o/r:fix-main"]["status"], "blocked")
 
+    def test_blocked_fix_main_ends_when_a_newer_commit_is_pending(self):
+        fix = "https://github.com/o/r/pull/9 fixes main"
+        for note, head_at, main, kept in [
+            ("rerun the job", NOW + timedelta(hours=1), "pending", False),
+            ("rerun the job", NOW - timedelta(hours=1), "pending", True),
+            ("rerun the job", NOW + timedelta(hours=1), "red", True),
+            (fix, NOW + timedelta(hours=1), "pending", True),
+        ]:
+            with self.subTest(note=note, head_at=head_at, main=main):
+                L = empty()
+                start(L, "o/r:fix-main", "t", NOW)
+                finish(L, "o/r:fix-main", "blocked", note, NOW)
+                card = owner_card(
+                    "d-1",
+                    f"o/r:fix-main — {note}",
+                    "Needs info",
+                    ["kind: dependency", "repo: r"],
+                )
+                c = snap(backlog_repo(prs=[], other_prs=[]), cards=[card])
+                c["repos"][0].update(main=main, head_at=head_at.isoformat())
+                result = plan(c, L, NOW + timedelta(hours=2))
+                self.assertEqual("o/r:fix-main" in L["tasks"], kept)
+                self.assertEqual(close("d-1") in result["card_ops"], not kept)
+
     def test_release_notes_and_boilerplate_do_not_count_as_coverage(self):
         body = (
             "Bumps [requests](https://github.com/psf/requests) from 2.31.0 to 2.32.0.\n"
             "<details><summary>Release notes</summary>Pin urllib3 below 3.</details>\n"
             "- `@dependabot merge` will merge this PR after your CI passes on it"
         )
-        prs = [
-            {"number": 4, "title": "Bump requests from 2.31.0 to 2.32.0", "body": body}
-        ]
-        self.assertEqual(covering_pr("requests", prs), 4)
-        self.assertIsNone(covering_pr("urllib3", prs))
-        self.assertIsNone(covering_pr("merge", prs))
+        prs = [bump(4, "Bump requests from 2.31.0 to 2.32.0", body)]
+        self.assertEqual(covering_pr("requests", "uv.lock", prs), 4)
+        self.assertIsNone(covering_pr("urllib3", "uv.lock", prs))
+        self.assertIsNone(covering_pr("merge", "uv.lock", prs))
 
     def test_pr_covering_critical_alert_is_not_held(self):
         c = cands(
@@ -4154,6 +4241,7 @@ def pr_node(
         "isCrossRepository": fork,
         "author": {"login": author},
         "labels": {"nodes": []},
+        "files": {"nodes": [{"path": "uv.lock"}]},
         "closingIssuesReferences": {
             "nodes": [
                 {"number": n, "repository": {"nameWithOwner": "o/r"}} for n in closes
@@ -5424,6 +5512,32 @@ class StatusCommentTest(unittest.TestCase):
         self.assertIn("**Rivet is waiting on your review**", body)
         self.assertIn("merge it yourself: the land gate holds it (shadow).", body)
         self.assertNotIn("Lands no sooner", body)
+
+    def test_a_done_dependency_pull_request_in_the_review_lane_asks_the_owner(self):
+        for status, asks in [("done", True), ("running", False), ("failed", False)]:
+            with self.subTest(status):
+                thread = {
+                    "comment": 7,
+                    "runs": [status_run("pr", status, "no fix needed", key="o/r#7")],
+                    "report": None,
+                    "review": True,
+                }
+                body = backlog.status_body(thread, NOW)
+                self.assertEqual("**Patch is waiting on your review**" in body, asks)
+                self.assertEqual("**Your move:** Review this pull" in body, asks)
+                self.assertEqual("`Update ✓ → Review ● → Land ○`" in body, asks)
+
+    def test_plan_reads_the_review_lane_from_the_needs_review_label(self):
+        ledger = empty()
+        run = status_run("pr", "done", key="o/r#7")
+        ledger["threads"] = {"o/r#7": {"comment": 7, "runs": [run], "report": None}}
+        thread = ledger["threads"]["o/r#7"]
+        for labels, review, unsent in [
+            ([], False, None),
+            (["needs-review"], True, True),
+        ]:
+            plan(cands(repo(prs=[pr(7, labels=labels)])), ledger, NOW)
+            self.assertEqual((thread["review"], thread.get("unsent")), (review, unsent))
 
     def test_the_report_and_history_sit_in_their_own_details(self):
         report = "## Verdict\n**Feedback read to:** x\n"

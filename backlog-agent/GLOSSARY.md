@@ -32,14 +32,15 @@ how much backlog is left. _Avoid_: goal, exit criterion, checks before Phase 2
 
 **Status comment**: The one comment on the issue or pull request of a `triage`,
 `build`, `review` or dependency `pr` task that `backlog.py` edits in place when
-a run starts and ends, and once more when the issue or pull request is merged or
-closed, whoever did it. `alert`, `fix-main`, `add-ci` and `scan` tasks have no
-thread, so they get none. It shows the scrubber and its state, what the owner
-must do next, how far the card has come, the latest report and the run history.
-It starts with `<!-- backlog-agent:status -->` and no rule reads it, except that
-a review run reads one line of it, `**Feedback read to:**`, which marks the
-newest feedback its last report covered, so the next run answers only what came
-after. _Avoid_: bot comment, sticky comment, verdict comment
+a run starts and ends, when `plan` finds that what the owner must do next has
+changed, and once more when the issue or pull request is merged or closed,
+whoever did it. `alert`, `fix-main`, `add-ci` and `scan` tasks have no thread,
+so they get none. It shows the scrubber and its state, what the owner must do
+next, how far the card has come, the latest report and the run history. It
+starts with `<!-- backlog-agent:status -->` and no rule reads it, except that a
+review run reads one line of it, `**Feedback read to:**`, which marks the newest
+feedback its last report covered, so the next run answers only what came after.
+_Avoid_: bot comment, sticky comment, verdict comment
 
 **Report file**: The markdown a child with a thread writes to
 `work/<slug>.report.md` before its result line. `finish` puts it in the status

@@ -242,7 +242,10 @@ repo:
 - **Merged/closed**: the keys from `resolved`. It holds only tasks that ended
   `done`: when a `blocked` task's PR merges or closes, `plan` drops the entry
   without listing it, and only the `close` op of its card shows it
-  (Canvas-Code-Correction#252 and #253 on 2026-12-24).
+  (Canvas-Code-Correction#252 and #253 on 2026-12-24). A blocked `fix-main` task
+  whose note names no pull request goes the same way once a newer commit on the
+  default branch reads pending (JGA-620 and JGA-625 on 2026-12-28), so never
+  report that `Done` as a default branch that turned green.
 - **Landed**: each PR in the `land` command's `landed`, with its link
   `https://github.com/<repo>/pull/<pr>`.
 - **Lands next**: the plan's `greenlit` entries, each with its `why` (for
@@ -273,7 +276,8 @@ repo:
   `review the PR, then merge or close it`, and when the title of its card (the
   snapshot's `board.cards`) names a required check still pending, add
   `click Update branch first, so the check gets a new push` (nix-config#187,
-  whose SonarCloud analysis was still missing after two days). Never post
+  whose SonarCloud analysis was missing for almost eight days and came within a
+  minute of `main` being merged into its branch). Never post
   `@dependabot rebase`, update either branch or turn auto-merge on yourself.
   This line also includes admin steps from `add-ci` results, a failed `apply`, a
   `land` command that was refused or failed, each `refused` entry of the `land`
@@ -380,7 +384,13 @@ result shows one of its rules is wrong. The steward follows these rules too:
   refuses a file you changed, fix it, rerun the tests and commit again. If
   betterleaks or the guard refuses, unstage that file and put the finding under
   **Needs you**. Never pass `--no-verify`. `PREK_HOME` points the hooks at a
-  writable cache, since the sandbox can't write `~/.cache`.
+  writable cache, since the sandbox can't write `~/.cache`. When the hook prints
+  `exec: prek: not found`, Nix garbage collection removed the build it names
+  (2026-12-28). It then takes `prek` from PATH, so put one of the store's in
+  front with
+  `export PATH=$(dirname "$(ls -d /nix/store/*-prek-0.5.5/bin/prek | head -1)"):$PATH;`,
+  with the version named in `$W/.git/hooks/pre-commit`. The push below runs a
+  hook that needs the same line in its own command (2026-12-30).
 - Push a backup:
   `cd $W && export GH_TOKEN=$(~/.local/state/backlog-agent/mint-token/bin/mint-token) PREK_HOME=$TMPDIR/prek && git -c credential.helper= -c credential.helper='!gh auth git-credential' push https://github.com/jakob1379/backlog-agent.git main`,
   with `allowed_domains: ["github.com", "api.github.com"]`. When it is rejected

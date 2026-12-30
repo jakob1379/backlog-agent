@@ -17,8 +17,9 @@ that pull request because it changes `pyproject.toml`, a protected path, and the
 owner merged it that day. The thirteenth and fourteenth, on nix-config#197 and
 my-3d-prints#5 that day, ended no-land. The fifteenth, on bank-focus#30 that
 day, gave the second `land`, a shadow verdict, since that repo has no land
-topic. The sixteenth, on jakob1379.github.io#55 that day, ended no-land. The
-gate has landed nothing.
+topic. The sixteenth, on jakob1379.github.io#55 that day, ended no-land. So did
+the seventeenth and eighteenth, the second ones on nix-config#193 and #194, that
+evening. The gate has landed nothing.
 
 ## Task graph
 
