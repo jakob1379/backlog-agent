@@ -1626,6 +1626,12 @@ sandbox, including any analyzer you try for a stack that has no profile.
   person's text, or a bot's outside the first comment of a thread it opened.
 - Never write a land that is not the fresh reviewer's answer, and never turn its
   no-land into a land: the verdict reviewer of `review` gives every land.
+- A condition the repo's own instructions put on a step binds you, such as a
+  check to run before starting subagents. When the sandbox refuses that check,
+  the condition is not met: never turn the sandbox off for it, do what the repo
+  says for a failed check, and name the conflict for the owner in your report
+  and handoff. A `review` that may start no reviewers for this reason has not
+  converged, so its verdict is no-land `not_converged`.
 - A `scan` task writes to GitHub only by filing issues that start with
   `<!-- backlog-agent -->`, never more than its `limit`, and by opening one
   profile pull request on nix-config in the review lane.
