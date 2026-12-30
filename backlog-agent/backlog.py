@@ -1658,12 +1658,15 @@ def plan(
                 "cards": [c for c in board["cards"] if c["id"] not in dropped],
             },
         }
-    newest_alert = {}
+    newest_alert, patched, unpatched = {}, {}, {}
     for r in candidates["repos"]:
         for a in r["alerts"]:
             k = alert_key(r["repo"], a)
             created = datetime.fromisoformat(a["created_at"])
             newest_alert[k] = max(newest_alert.get(k, created), created)
+            (patched if a["first_patched"] else unpatched).setdefault(k, set()).add(
+                a["ghsa"]
+            )
     red_prs = {
         f"{r['repo']}#{p['number']}"
         for r in candidates["repos"]
@@ -1730,6 +1733,11 @@ def plan(
             and newest_alert[key] > datetime.fromisoformat(e["started"])
         ):
             del ledger["tasks"][key]
+        elif e["status"] == "blocked" and key in newest_alert:
+            waiting = unpatched.get(key, set())
+            known = e.setdefault("unpatched", sorted(waiting))
+            if set(known) & patched.get(key, set()) - waiting:
+                del ledger["tasks"][key]
         elif (
             e["status"] == "done"
             and now - datetime.fromisoformat(e["finished"]) >= STALE_DONE_AFTER
@@ -1823,6 +1831,10 @@ def plan(
             card_ops.append(move(t["card"], "In Progress"))
         if t["kind"] == "scan":
             ledger["tasks"][t["key"]]["head"] = t["head"]
+        if t["kind"] == "alert":
+            ledger["tasks"][t["key"]]["unpatched"] = sorted(
+                {a["ghsa"] for a in t["alerts"] if not a["first_patched"]}
+            )
     return {
         "dispatch": dispatch,
         "card_ops": card_ops,

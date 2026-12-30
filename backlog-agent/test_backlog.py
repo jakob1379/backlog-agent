@@ -337,6 +337,41 @@ class PlanTest(unittest.TestCase):
         self.assertEqual([t["attempt"] for t in result["dispatch"]], [1, 1])
         self.assertEqual(L["tasks"]["o/r:dep:pip:c"]["status"], "blocked")
 
+    def test_blocked_alert_without_a_patch_reopens_once_every_fix_is_released(self):
+        def seen(first, second, always):
+            return cands(
+                repo(
+                    alerts=[
+                        {**alert("a"), "first_patched": first},
+                        {**alert("a"), "first_patched": second},
+                        {**alert("b"), "first_patched": always},
+                    ]
+                )
+            )
+
+        a, b = "o/r:dep:pip:a", "o/r:dep:pip:b"
+        dispatched = empty()
+        self.assertEqual(keys(plan(seen(None, None, "3.0"), dispatched, NOW)), [a, b])
+        recorded_before_the_rule = empty()
+        for key in [a, b]:
+            start(recorded_before_the_rule, key, "t", NOW)
+        for L in [dispatched, recorded_before_the_rule]:
+            for key in [a, b]:
+                finish(L, key, "blocked", "", NOW)
+            self.assertEqual(keys(plan(seen(None, None, "3.0"), L, NOW)), [])
+            self.assertEqual(keys(plan(seen("3.0", None, "3.0"), L, NOW)), [])
+            reopened = plan(seen("3.0", "3.0", "3.0"), L, NOW)
+            self.assertEqual(keys(reopened), [a])
+            self.assertEqual(reopened["dispatch"][0]["attempt"], 1)
+            finish(L, a, "blocked", "", NOW)
+            self.assertEqual(keys(plan(seen("3.0", "3.0", "3.0"), L, NOW)), [])
+
+    def test_fix_released_while_the_child_ran_reopens_its_blocked_alert(self):
+        L, key = empty(), "o/r:dep:pip:a"
+        plan(cands(repo(alerts=[{**alert("a"), "first_patched": None}])), L, NOW)
+        finish(L, key, "blocked", "", NOW)
+        self.assertEqual(keys(plan(cands(repo(alerts=[alert("a")])), L, NOW)), [key])
+
     def test_done_item_still_open_but_not_a_task_is_not_resolved(self):
         L = empty()
         for key in ["o/r#1", "o/r:dep:pip:urllib3"]:
