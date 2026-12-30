@@ -747,30 +747,31 @@ whether work is moving.
   or the board has a card for that issue, since the same text can name a pull
   request: until 2026-12-30 any mention counted, and homelab#80, open since
   2026-12-13, had no card, because its body names the merged nix-config#180 as
-  the source of its firmware. `plan` also creates a card, with
-  `kind: dependency`, for dependency work that ended blocked (Needs info) or in
-  the review lane (In Review). A pull request that dependency work opened gets
-  only that card, since `plan` skips one named in the note of a task that ended
-  done or blocked. While the task still runs there is no note yet, so a run that
-  plans then makes a `kind: pr` card too, and nothing drops it as a duplicate:
-  on 2026-12-22 my-job-search#9 got JGA-571 that way and then JGA-579. When
-  `plan` blocks a done task, because its PR is still red after 2h or its item
-  still open after 48h, it adds its own line below the child's note (since
-  f8440a4), so the pull request's URL stays and the skip holds. On 2026-12-24
-  the 11:24 run blocked my-job-search's css-what and cron-parser tasks at 48h:
-  their notes still name #8 and #9, #8 got no second card, and both dependency
-  cards stayed in In Review. The owner merged my-job-search#7 to #10 on
-  2026-12-28, and the 15:28 UTC run closed their five cards, both of #9's among
-  them. Before f8440a4 `plan` overwrote the note, so three tasks blocked earlier
-  have lost theirs: my-job-search#7, nonpareil-flake#1 and rich-card#71, whose
-  card (JGA-621) said only `still red 2h after agent finished` until it closed.
-  `plan` closes these cards once GitHub shows the item resolved, to Done from
-  whichever open lane the card is in, so a `kind: pr` card the owner moved out
-  of In Review still closes when its pull request merges or closes. A dependency
-  card's title starts with its ledger key, which is how `plan` finds it again,
-  because an alert, a red default branch or missing CI has no GitHub URL to
-  link. Only a Dependabot pull request's card is linked. A dependency card the
-  owner closed by hand comes back while the work still needs the owner.
+  the source of its firmware. The 09:28 UTC run that day gave it JGA-677. `plan`
+  also creates a card, with `kind: dependency`, for dependency work that ended
+  blocked (Needs info) or in the review lane (In Review). A pull request that
+  dependency work opened gets only that card, since `plan` skips one named in
+  the note of a task that ended done or blocked. While the task still runs there
+  is no note yet, so a run that plans then makes a `kind: pr` card too, and
+  nothing drops it as a duplicate: on 2026-12-22 my-job-search#9 got JGA-571
+  that way and then JGA-579. When `plan` blocks a done task, because its PR is
+  still red after 2h or its item still open after 48h, it adds its own line
+  below the child's note (since f8440a4), so the pull request's URL stays and
+  the skip holds. On 2026-12-24 the 11:24 run blocked my-job-search's css-what
+  and cron-parser tasks at 48h: their notes still name #8 and #9, #8 got no
+  second card, and both dependency cards stayed in In Review. The owner merged
+  my-job-search#7 to #10 on 2026-12-28, and the 15:28 UTC run closed their five
+  cards, both of #9's among them. Before f8440a4 `plan` overwrote the note, so
+  three tasks blocked earlier have lost theirs: my-job-search#7,
+  nonpareil-flake#1 and rich-card#71, whose card (JGA-621) said only
+  `still red 2h after agent finished` until it closed. `plan` closes these cards
+  once GitHub shows the item resolved, to Done from whichever open lane the card
+  is in, so a `kind: pr` card the owner moved out of In Review still closes when
+  its pull request merges or closes. A dependency card's title starts with its
+  ledger key, which is how `plan` finds it again, because an alert, a red
+  default branch or missing CI has no GitHub URL to link. Only a Dependabot pull
+  request's card is linked. A dependency card the owner closed by hand comes
+  back while the work still needs the owner.
 - **A card for every backlog issue.** `plan` creates a Backlog card, with
   `kind: backlog` and its `repo` label, for every open issue in an in-scope repo
   that no card links, once the issue is an hour old. The sync only creates cards
@@ -827,17 +828,27 @@ whether work is moving.
   axon-take-home#6, so 5 count and the cap is full again. It keeps back
   axon-take-home#1, #3, #4, #7 and #8, which put check 1 at 5. The 23:28 UTC run
   then put rich-card#77 in the review lane. The cap keeps back only work in
-  repos without CI, but it counts pull requests in every repo, so 6 count. The
-  next of the five starts once the owner has merged or closed two of those 6:
+  repos without CI, but it counts pull requests in every repo, so 6 counted:
   my-job-search#11, nix-config#187, axon-take-home#2, #5 and #6, and
-  rich-card#77.
+  rich-card#77. On the morning of 2026-12-30 the owner merged nix-config#187,
+  rich-card#77 and axon-take-home#9, which held all eight Dependabot bumps of
+  that repo and closed their pull requests, the five waiting ones among them.
+  That left 1 counting, my-job-search#11, and nothing for the cap to keep back:
+  check 1 stood at 0 in the 09:28 UTC run. That run then put my-job-search#13 in
+  the review lane, so 2 count.
 
   An open Dependabot pull request covers an alert when it bumps the alert's
   package and changes a file in the folder of the alert's lockfile
   (`covering_pr`). Until 2026-12-28 the package alone was enough.
   my-job-search#7 changed only `nix/npm/package-lock.json`, but it also covered
   the high ws alert on `nix/openwiki/package-lock.json`, open since 2026-12-09.
-  So that alert got no task until #7 had merged, 19 days later.
+  So that alert got no task until #7 had merged, 19 days later. The rule does
+  not look the other way: a Dependabot pull request gets its own `pr` task even
+  when the agent already has one open for the same package. On 2026-12-30
+  Dependabot opened my-job-search#13 for ws while the agent's #11, open since
+  2026-12-28, still waited for the owner. #11 went from ws 8.23.0 to 8.23.4 a
+  minute after that run had planned #13, so the two now make the same change,
+  and the owner merges only one.
 
   A default branch reads pending while any required check has not reported on
   its newest commit, and some never do. A merge made by a repo's auto-merge
@@ -870,20 +881,23 @@ whether work is moving.
   both repos had newer commits, merged by their auto-merge workflows, so both
   read pending for the first reason above, and the 11:25 UTC snapshot counted 6
   pending: these two, bank-focus, br18, Canvas-Code-Correction and pacify. The
-  one red branch was nix-config, on SonarCloud, whose fix #187 still waits for
-  the owner. The owner's merge of Canvas-Code-Correction#256 that afternoon
-  started `Test` on `main` and turned it green, so the 17:25 UTC snapshot
-  counted 5 pending. On 2026-12-26 the 15:26 UTC snapshot counted 7: homelab and
-  opigen had joined for the first reason, when their workflows merged homelab#82
-  and opigen#46. The owner's merges of opigen#47 and #48 that afternoon started
-  `CI` on `main` and turned opigen green, so the 17:26 UTC snapshot counted 6.
-  On 2026-12-27 the 12:28 UTC snapshot counted 4: homelab, pacify,
-  fast-anything-flake and nonpareil-flake. The owner's merges of br18#72 and
-  bank-focus#29 that day started the checks on `main` and turned both green. On
-  2026-12-28 the 13:29 UTC snapshot counted 5: Canvas-Code-Correction had joined
-  again for the first reason, when its workflow merged #262 to #265. The 23:28
-  UTC snapshot counted 6: rich-card had joined for the same reason, when its
-  workflow merged #76.
+  one red branch was nix-config, on SonarCloud, whose fix #187 waited for the
+  owner until 2026-12-30. The owner's merge of Canvas-Code-Correction#256 that
+  afternoon started `Test` on `main` and turned it green, so the 17:25 UTC
+  snapshot counted 5 pending. On 2026-12-26 the 15:26 UTC snapshot counted 7:
+  homelab and opigen had joined for the first reason, when their workflows
+  merged homelab#82 and opigen#46. The owner's merges of opigen#47 and #48 that
+  afternoon started `CI` on `main` and turned opigen green, so the 17:26 UTC
+  snapshot counted 6. On 2026-12-27 the 12:28 UTC snapshot counted 4: homelab,
+  pacify, fast-anything-flake and nonpareil-flake. The owner's merges of br18#72
+  and bank-focus#29 that day started the checks on `main` and turned both green.
+  On 2026-12-28 the 13:29 UTC snapshot counted 5: Canvas-Code-Correction had
+  joined again for the first reason, when its workflow merged #262 to #265. The
+  23:28 UTC snapshot counted 6: rich-card had joined for the same reason, when
+  its workflow merged #76. On 2026-12-30 the owner's merges of rich-card#77 and
+  nix-config#187 started the checks on `main` and left both green, so the 09:28
+  UTC snapshot counted no red branch and 5 pending: Canvas-Code-Correction,
+  homelab, pacify, fast-anything-flake and nonpareil-flake.
 
   `plan` drops a `fix-main` entry when the default branch reads green, or when
   it reads pending on a commit newer than the end of a blocked task. The entry
@@ -893,7 +907,8 @@ whether work is moving.
   That day's 18:28 UTC run was the first with the second rule: it dropped both
   entries and moved both cards to Done, while both branches still read pending.
   An entry whose note names a pull request stays, because that pull request is
-  still the fix (nix-config#187).
+  still the fix, as nix-config#187 was until its merge turned `main` green and
+  the next run closed the card, JGA-580.
 
 - **Timing.** Everything happens on the existing hourly run, with no webhooks
   and no server.
