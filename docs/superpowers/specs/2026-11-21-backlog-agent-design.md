@@ -851,7 +851,8 @@ whether work is moving.
   that repo and closed their pull requests, the five waiting ones among them.
   That left 1 counting, my-job-search#11, and nothing for the cap to keep back:
   check 1 stood at 0 in the 09:28 UTC run. That run then put my-job-search#13 in
-  the review lane, so 2 count.
+  the review lane, so 2 counted. The owner merged it at 12:47 UTC and closed
+  #11, so the 13:28 UTC snapshot counted none.
 
   An open Dependabot pull request covers an alert when it bumps the alert's
   package and changes a file in the folder of the alert's lockfile
@@ -863,8 +864,8 @@ whether work is moving.
   when the agent already has one open for the same package. On 2026-12-30
   Dependabot opened my-job-search#13 for ws while the agent's #11, open since
   2026-12-28, still waited for the owner. #11 went from ws 8.23.0 to 8.23.4 a
-  minute after that run had planned #13, so the two now make the same change,
-  and the owner merges only one.
+  minute after that run had planned #13, so the two made the same change. The
+  owner merged #13 at 12:47 UTC and closed #11 three seconds later.
 
   A default branch reads pending while any required check has not reported on
   its newest commit, and some never do. A merge made by a repo's auto-merge
