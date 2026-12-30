@@ -319,13 +319,15 @@ whether work is moving.
     downloads are whatever the machine has.
 - **Board.** The JGA team's statuses are Backlog, Needs triage, Needs approval,
   Approved, In Progress, In Review, Needs info, Done, Canceled and Duplicate.
-  Needs triage, Needs approval, Approved and Needs info are new. In Review means
-  at least one pull request is open, which the owner merges or, when the land
-  gate clears it, the agent lands. Canceled means not actionable. Labels: the
-  existing single-select `repo` group, a new single-select `kind` group
-  (`dependency`, `backlog`, `pr`), and the Needs info reasons `needs-repro`,
-  `unable-to-fix`, `failed`, plus `draft`. Only cards linked to an in-scope repo
-  are ever touched.
+  Needs triage, Needs approval, Approved and Needs info are new. The team also
+  has Todo, which no rule in `backlog.py` names: on 2026-12-30 it holds six
+  cards, all br18's and none with a GitHub link. In Review means at least one
+  pull request is open, which the owner merges or, when the land gate clears it,
+  the agent lands. Canceled means not actionable. Labels: the existing
+  single-select `repo` group, a new single-select `kind` group (`dependency`,
+  `backlog`, `pr`), and the Needs info reasons `needs-repro`, `unable-to-fix`,
+  `failed`, plus `draft`. Only cards linked to an in-scope repo are ever
+  touched.
 - **State machine.** These moves are the contract, and `plan` enforces them:
 
   | From           | To             | Made by             | When                                                    |
