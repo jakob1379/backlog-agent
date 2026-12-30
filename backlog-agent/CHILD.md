@@ -330,7 +330,7 @@ other Dependabot PR when you add nothing to it.
   `gh pr view <n> --json autoMergeRequest`: a repo's Dependabot auto-merge
   workflow can skip your own pushes, but it may have turned auto-merge on at
   Dependabot's earlier push, and that merges the PR unreviewed as soon as your
-  push turns the checks green . If it isn't null, run
+  push turns the checks green. If it isn't null, run
   `gh pr merge <n> --disable-auto` first, then push.
 
 **Merge in any order.** This is for a PR from a `triage`, `build` or `review`
@@ -419,7 +419,7 @@ default branch has the update.
   older than the default branch's head: a merge by `app/github-actions` (a
   Dependabot auto-merge workflow) starts no push workflows. When the run's
   `headSha` isn't the head, run the check on the default branch locally, from a
-  `git worktree add` of the clone . A job stops at its first failing step, so a
+  `git worktree add` of the clone. A job stops at its first failing step, so a
   step already red on the default branch (e.g. a typecheck) hides every step
   after it: run those later steps (e.g. the tests) locally on both the PR head
   and the default branch. In a uv repo, give the default branch its own
@@ -537,7 +537,7 @@ default branch has the update.
    exists from an earlier attempt, continue on it. When another open PR changes
    the same lockfile, run `git merge-tree --write-tree HEAD origin/<its branch>`
    after you commit: it leaves the checkout alone and exits 1 on a conflict. Say
-   in the PR body what it showed .
+   in the PR body what it showed.
 4. Open one PR titled `fix(deps): bump <package> to <version> (<GHSA ids>)`.
    Write the body with `mattpocock-skills:pr`, and list each GHSA, its severity,
    the vulnerable range and the fixed version.
@@ -551,10 +551,10 @@ watch it with `gh run watch <id> --exit-status --interval 20 >/dev/null` in the
 foreground (`timeout: 600000`). If every required check is green, open nothing
 and end `done`. A red check that isn't required doesn't make the branch red.
 
-If the red required check never got a runner (Setup step 4) and its annotation
-blames GitHub's runners, not the workflow, there is nothing to reproduce or fix:
-open no PR, and end `blocked`, asking the owner to click "Re-run failed jobs" on
-the run, with its URL.
+If the red required check never got a runner (**Checks** in Setup) and its
+annotation blames GitHub's runners, not the workflow, there is nothing to
+reproduce or fix: open no PR, and end `blocked`, asking the owner to click
+"Re-run failed jobs" on the run, with its URL.
 
 Otherwise follow `mattpocock-skills:diagnosing-bugs` on the failing required
 check. Fix it on branch `backlog-agent/<key slug>`, open a PR with a
@@ -916,7 +916,7 @@ answered and the fixes still pushed.
      under **Out of scope**. Don't make that fix, even when the pull request is
      what makes the bug reachable: the finding stays open, so the review has not
      converged. Name in the report's Why the bug and, when another issue's plan
-     fixes it, that issue .
+     fixes it, that issue.
    - Another open pull request of the agent's can change the same files. List
      them with
      `gh pr list --repo <repo> --author app/jgalabs-backlog-agent --json number,headRefName,files --jq '.[] | "\(.number) \(.headRefName) \([.files[].path] | join(" "))"'`.
@@ -1103,7 +1103,7 @@ sandbox, including any analyzer you try for a stack that has no profile.
    - Graphify's code pass needs no subagents. Run `graphify.extract.extract`,
      `graphify.build.build` and `graphify.cluster.cluster` with the interpreter
      in the first line of the `graphify` script, with `LD_LIBRARY_PATH` set as
-     in Setup step 4, since `build` imports numpy.
+     under **Running a repo's checks**, since `build` imports numpy.
 4. Save the scan under the repo's name, replacing the last one, because `$CLONE`
    is deleted when you finish:
    `mkdir -p /home/jsg/Documents/jsg/backlog-agent/work/.scans && cp "$CLONE/.scanner-report-artifacts/findings.json" "/home/jsg/Documents/jsg/backlog-agent/work/.scans/<repo name>.json" && cp "$CLONE/scanner-aggregate-report.html" "/home/jsg/Documents/jsg/backlog-agent/work/.scans/<repo name>.html"`.
