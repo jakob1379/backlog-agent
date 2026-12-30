@@ -1028,7 +1028,8 @@ whether work is moving.
   the run ended `needs-repro`. Whether comments in a card's synced thread reach
   GitHub has not been seen. The sync makes no cards for issues that existed
   before a repo was linked, which is why `plan` creates them. Linear also posts
-  link-back comments on GitHub issues in private repos; they are not the
+  link-back comments on GitHub issues and pull requests in private repos
+  (my-job-search#13 and #14 each got one on 2026-12-30); they are not the
   owner's, so the trust rule ignores them. Still unverified: whom a card's
   history names when someone other than the owner closes the issue. By
   2026-11-23 the sync had made no card and no move on JGA. It made its first on
