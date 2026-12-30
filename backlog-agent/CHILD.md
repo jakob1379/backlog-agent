@@ -730,14 +730,15 @@ When `has_ci` is false, the PR always goes to the review lane, because a repo
 with no required checks merges the moment auto-merge is on. Its workflows may
 still run on the PR: run their steps locally, and before you finish, watch each
 run on your final head commit (`gh run list --commit <sha>`, then
-`gh run watch <id> --exit-status` in the foreground, `timeout: 600000`). That
-command also exits 1 for a run that was skipped, such as `Dependabot auto-merge`
-on a PR that isn't Dependabot's: a skipped run isn't red
-(Canvas-Code-Correction#256). `gh run list` leaves out app checks such as
-SonarCloud's, so a green `gh run watch` says nothing about them: read them on
-the same commit with `gh api repos/<repo>/commits/<sha>/check-runs` too
-(Canvas-Code-Correction#259). Fix a red job as you would a red required check,
-unless it fails the same way on the default branch; then name it in a PR
+`gh run watch <id> --exit-status` in the foreground, `timeout: 600000`). The
+list can be empty for a short while after a push: query it again before you
+conclude that no workflow runs. `gh run watch` also exits 1 for a run that was
+skipped, such as `Dependabot auto-merge` on a PR that isn't Dependabot's: a
+skipped run isn't red (Canvas-Code-Correction#256). `gh run list` leaves out app
+checks such as SonarCloud's, so a green `gh run watch` says nothing about them:
+read them on the same commit with `gh api repos/<repo>/commits/<sha>/check-runs`
+too (Canvas-Code-Correction#259). Fix a red job as you would a red required
+check, unless it fails the same way on the default branch; then name it in a PR
 comment. ai-job-search#34 was handed to review with CI still running, and four
 `bun run typecheck` jobs then went red.
 
