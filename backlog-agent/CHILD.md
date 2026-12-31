@@ -74,7 +74,8 @@ never send that read in the same batch as the read of this file.
 ### The sandbox
 
 - **Caches.** The caches in `~` are read-only, so start every package-tool and
-  `gh` command with
+  `gh` command, and every run of a repo's tests or scripts, since one can start
+  a package tool itself (`Could not acquire lock`), with
   `export UV_CACHE_DIR=$TMPDIR/<slug>-uv-cache UV_PYTHON_INSTALL_DIR=$TMPDIR/uv-python UV_TOOL_DIR=$TMPDIR/uv-tools npm_config_cache=$TMPDIR/npm-cache XDG_CACHE_HOME=$TMPDIR/xdg-cache MPLCONFIGDIR=$TMPDIR/mpl;`.
   The uv cache is per task because a shared one got corrupted. A Python in
   `$TMPDIR/uv-python` can be a broken install (an empty `bin/`,
