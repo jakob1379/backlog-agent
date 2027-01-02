@@ -3579,6 +3579,46 @@ class CliTest(unittest.TestCase):
             )
             self.assertFalse(lock.exists())
 
+    def refuse_late_result(self, path, key):
+        before = path.read_text()
+        with self.assertRaises(subprocess.CalledProcessError) as refused:
+            cli(path, "finish", key, "--task", "task-1", "blocked", "late")
+        self.assertIn(
+            f"{key} is run by another task, so this result is dropped",
+            refused.exception.stderr,
+        )
+        self.assertEqual(path.read_text(), before)
+
+    def test_a_result_from_a_replaced_task_is_refused_for_every_kind(self):
+        triage = [
+            snap(backlog_repo(issue(5)), cards=[c])
+            for c in (asked(5), working(asked(5)))
+        ]
+        for key, snapshots, status in [
+            ("o/r#1", [cands(repo(prs=[pr(1)]))] * 2, "done"),
+            ("o/r#5:triage", triage, "needs-approval"),
+            ("o/r:scan", [cands(active())] * 2, "done"),
+        ]:
+            with self.subTest(key), tempfile.TemporaryDirectory() as d:
+                path, cpath = Path(d, "ledger.json"), Path(d, "c.json")
+                for task, snapshot in zip(("task-1", "task-2"), snapshots):
+                    cpath.write_text(json.dumps(taken(snapshot, datetime.now(UTC))))
+                    out = json.loads(cli(path, "plan", str(cpath), "th"))
+                    self.assertEqual(keys(out), [key])
+                    cli(path, "start", key, task)
+                    if task == "task-1":
+                        cli(path, "finish", key, "--task", task, "failed", "lost task")
+                lock = backlog.lock_path(Path(d, "work"), key)
+                clone = lock.with_suffix("")
+                clone.mkdir()
+
+                self.refuse_late_result(path, key)
+                self.assertTrue(lock.exists() and clone.exists())
+                done = cli(path, "finish", key, "--task", "task-2", status, "note")
+                self.assertEqual(done.strip(), status)
+                self.assertFalse(lock.exists() or clone.exists())
+                self.refuse_late_result(path, key)
+
     def test_plan_prints_the_findings_record(self):
         with tempfile.TemporaryDirectory() as d:
             path, cpath = Path(d, "ledger.json"), Path(d, "c.json")

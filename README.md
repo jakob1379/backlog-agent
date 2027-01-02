@@ -190,6 +190,9 @@ conventional commits.
 | `backlog.py board`                        | prints the board as JSON                                     |
 | `backlog.py setup`                        | one-off: adds statuses and labels, marks imported duplicates |
 
+`finish` takes the child's task id as `--task`, for every key, and drops the
+result of a task that a newer attempt has replaced.
+
 A run is one prompt: "Read and follow `backlog-agent/PROMPT.md` exactly." What
 starts it is up to you. Mine is an hourly T3 Code scheduled task, and nothing
 else has to run in between.

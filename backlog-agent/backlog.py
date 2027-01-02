@@ -2454,10 +2454,9 @@ def locked(args: argparse.Namespace) -> list[str]:
     else:
         entry = ledger["tasks"].get(args.key)
         if (
-            review_pr(args.key)
-            and entry
-            and entry["status"] == "running"
+            entry
             and entry["task_id"] != args.task
+            and (entry["status"] == "running" if review_pr(args.key) else args.task)
         ):
             raise SystemExit(
                 f"{args.key} is run by another task, so this result is dropped"
