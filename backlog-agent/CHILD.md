@@ -1324,6 +1324,20 @@ it would be `off_plan`, or would take a PR out of the auto-merge lane. Otherwise
 name it in the handoff for the owner, one bullet each:
 `- For the owner: <repo> <file it belongs in>: <the fact>`.
 
+A bug you find outside your task needs a ticket, not a line for the owner. In a
+`triage`, `build`, `review` or `pr` task, when you have reproduced it and it is
+in the repo you work on:
+
+- Look first: `gh issue list --repo <repo> --state all --search "<words>"` and
+  the open pull requests. When one covers it, name that one in the handoff and
+  file nothing.
+- Otherwise file it as step 6 of `scan` says, with the same body. `Low` is
+  allowed here, and the `**Id:**` line is `found:<path>:<name or line>`. File at
+  most 2 per task, and put the rest in the handoff for the owner.
+- Never file a security problem on a public repo, or anything about a private
+  repo in another one: name it in the handoff for the owner instead.
+- Never fix it in your own pull request, unless your task needs the fix.
+
 End with exactly one line, as your final line. For dependency work or a scan:
 
 `RESULT: done|blocked|failed — <PR URL or what happened, one line>`
