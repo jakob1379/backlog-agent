@@ -13,11 +13,11 @@ import tempfile
 import time
 from collections import Counter
 from datetime import UTC, datetime, timedelta
-from http.client import HTTPException
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import linear
+from linear import UNREAD
 
 MAX_RUNNING = 3
 DAILY_CAP = 100
@@ -69,15 +69,6 @@ LAND_RECORD = timedelta(days=60)
 FINDING_RECORD = 5
 HOLD_LABEL = "agent:hold"
 COMMIT = r"\b[0-9a-f]{40}\b"
-UNREAD = (
-    RuntimeError,
-    ValueError,
-    LookupError,
-    TypeError,
-    AttributeError,
-    OSError,
-    HTTPException,
-)
 PROTECTED_NAMES = """
 .github .gitlab-ci.yml .pre-commit-config.yaml CODEOWNERS
 .claude .agents .cursor* .mcp.json CLAUDE.md CLAUDE.local.md AGENTS.md GEMINI.md
@@ -2347,7 +2338,7 @@ def main() -> None:
         if linear.CLIENT.exists():
             try:
                 snapshot["board"] = linear.board()
-            except (RuntimeError, SystemExit) as e:
+            except (*UNREAD, SystemExit) as e:
                 print(
                     f"board not read, so no card moves this run: {e}", file=sys.stderr
                 )

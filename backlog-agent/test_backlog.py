@@ -3780,6 +3780,8 @@ class LinearApplyTest(unittest.TestCase):
             urllib.error.HTTPError(
                 linear.API, 502, "bad gateway", Message(), io.BytesIO(b"bad gateway")
             ),
+            http.client.IncompleteRead(b""),
+            json.JSONDecodeError("Expecting value", "<html>", 0),
         ):
             fake = FakeLinear()
             replies = iter([None, failure])
@@ -4620,6 +4622,33 @@ class CollectTest(unittest.TestCase):
             ):
                 backlog.main()
         self.assertEqual(json.loads(out.getvalue())["repos"][0]["reverted"], [12])
+
+    def test_the_collect_command_goes_on_without_a_board_it_cannot_read(self):
+        for read in (
+            {"side_effect": http.client.IncompleteRead(b"")},
+            {"return_value": b"<html>"},
+        ):
+            reply = mock.MagicMock()
+            reply.__enter__.return_value.read.configure_mock(**read)
+            patched, _ = fake_gh(installed(repo_node()))
+            with self.subTest(read), tempfile.TemporaryDirectory() as d:
+                client = Path(d, "linear-client")
+                client.touch()
+                with (
+                    patched,
+                    mock.patch.object(backlog, "LEDGER", Path(d, "ledger.json")),
+                    mock.patch.object(linear, "CLIENT", client),
+                    mock.patch.object(linear, "_token", "t"),
+                    mock.patch("urllib.request.urlopen", return_value=reply),
+                    mock.patch.object(sys, "argv", ["backlog.py", "collect"]),
+                    mock.patch("sys.stdout", new_callable=io.StringIO) as out,
+                    mock.patch("sys.stderr", new_callable=io.StringIO) as err,
+                ):
+                    backlog.main()
+                snapshot = json.loads(out.getvalue())
+                self.assertEqual([r["repo"] for r in snapshot["repos"]], ["o/r"])
+                self.assertNotIn("board", snapshot)
+                self.assertIn("board not read", err.getvalue())
 
     def test_a_strangers_marker_comment_does_not_hide_the_owners_reply(self):
         marked = "\n <!-- backlog-agent -->\nhi"
