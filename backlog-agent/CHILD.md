@@ -930,12 +930,15 @@ answered and the fixes still pushed.
      that skill's override block, verbatim. Each prompt then names that file,
      the seat's skill and its scratch folder. Never put a finding in the file.
      Seats that share a venv call its `bin/`, never `uv run`, which would
-     rewrite it. Build and test the head, the merged tree and the old source
-     before you start the seats, and put the paths of what you built in that
-     file. `ocr delegate preview` accepts `.nix` files but leaves out Markdown
-     files (`unsupported_ext`), so when the patch changes one, say in the shared
-     file that the `delegate-review` seat reads those changes in the patch
-     itself. It also refuses a folder without `.git`
+     rewrite it. In a compiled repo, copy the build folder you filled (such as
+     `target/`) into each seat's own tree, and let the seats share one filled
+     package cache with the tool set to offline (`CARGO_NET_OFFLINE=true`): they
+     can then build in the sandbox without `nix`. Build and test the head, the
+     merged tree and the old source before you start the seats, and put the
+     paths of what you built in that file. `ocr delegate preview` accepts `.nix`
+     files but leaves out Markdown files (`unsupported_ext`), so when the patch
+     changes one, say in the shared file that the `delegate-review` seat reads
+     those changes in the patch itself. It also refuses a folder without `.git`
      (`is not a git repository`), so point that seat at the clone, not at an
      unpacked tree.
    - Any new defect a re-review reports in a fix diff, even a cosmetic Minor,
