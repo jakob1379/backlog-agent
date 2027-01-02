@@ -3419,6 +3419,46 @@ class CliTest(unittest.TestCase):
                 json.loads(Path(work, "o-r-2.lock").read_text())["thread_id"], "th"
             )
 
+    def test_plan_survives_an_unreadable_lock_and_clears_it_after_the_time_out(self):
+        for content in ("", '{\n  "key": "o/r#1",\n  "thr'):
+            with self.subTest(content), tempfile.TemporaryDirectory() as d:
+                path, cpath = Path(d, "ledger.json"), Path(d, "c.json")
+                cpath.write_text(json.dumps(cands(repo(prs=[pr(1)]))))
+                cli(path, "plan", str(cpath), "th")
+                cli(path, "start", "o/r#1", "task-1")
+                lock, clone = Path(d, "work", "o-r-1.lock"), Path(d, "work", "o-r-1")
+                lock.write_text(content)
+                clone.mkdir()
+                out = json.loads(cli(path, "plan", str(cpath), "th"))
+                self.assertEqual((out["dispatch"], out["stale_locks"]), ([], []))
+                self.assertTrue(lock.exists() and clone.exists())
+                old = (datetime.now(UTC) - timedelta(hours=7)).timestamp()
+                os.utime(lock, (old, old))
+                out = json.loads(cli(path, "plan", str(cpath), "th"))
+                self.assertEqual((out["dispatch"], out["stale_locks"]), ([], ["o-r-1"]))
+                self.assertFalse(lock.exists() or clone.exists())
+
+    def test_a_plan_whose_write_fails_leaves_no_lockfile(self):
+        with tempfile.TemporaryDirectory() as d:
+            path, cpath = Path(d, "ledger.json"), Path(d, "c.json")
+            cpath.write_text(json.dumps(cands(repo(prs=[pr(1)]))))
+
+            def full_disk(file, *_, **__):
+                file.touch()
+                raise OSError("full")
+
+            with (
+                mock.patch.object(backlog, "LEDGER", path),
+                mock.patch.object(backlog, "WORK", Path(d, "work")),
+                mock.patch.object(Path, "write_text", full_disk),
+                mock.patch.object(sys, "argv", ["backlog.py", "plan", str(cpath), "t"]),
+                self.assertRaises(OSError),
+            ):
+                backlog.main()
+            self.assertEqual(list(Path(d, "work").glob("*.lock")), [])
+            out = json.loads(cli(path, "plan", str(cpath), "th"))
+            self.assertEqual(keys(out), ["o/r#1"])
+
     def test_plan_prints_result_and_saves_ledger(self):
         with tempfile.TemporaryDirectory() as d:
             path, cpath = Path(d, "ledger.json"), Path(d, "c.json")
