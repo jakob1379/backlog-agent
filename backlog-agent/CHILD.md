@@ -963,9 +963,11 @@ answered and the fixes still pushed.
    - A fix for a side effect the spec never mentions makes the verdict
      `off_plan`, even when the pull request itself caused that side effect. So
      does a fix that departs from what the plan says to do, also when the review
-     showed that the plan's way does not work. Make the fix anyway, and name it
-     in the report's Why, so the owner knows what to approve. You set this
-     verdict here, so step 7 starts no verdict reviewer.
+     showed that the plan's way does not work. So does text a fix adds to a docs
+     page on something the plan doesn't ask that page to say, also when it
+     corrects wrong advice the pull request itself added. Make the fix anyway,
+     and name it in the report's Why, so the owner knows what to approve. You
+     set this verdict here, so step 7 starts no verdict reviewer.
    - A Critical or Important finding can need a fix that the approved plan puts
      under **Out of scope**. Don't make that fix, even when the pull request is
      what makes the bug reachable: the finding stays open, so the review has not
