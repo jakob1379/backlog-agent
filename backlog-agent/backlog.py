@@ -113,10 +113,14 @@ def load_ledger(path: Path) -> dict:
     return json.loads(path.read_text())
 
 
-def save_ledger(path: Path, ledger: dict) -> None:
+def write_json(path: Path, data: dict) -> None:
     tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(ledger, indent=2, sort_keys=True) + "\n")
+    tmp.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
     os.replace(tmp, path)
+
+
+def save_ledger(path: Path, ledger: dict) -> None:
+    write_json(path, ledger)
 
 
 def start(
@@ -574,7 +578,7 @@ def write_lock(work: Path, key: str, entry: dict) -> None:
     work.mkdir(exist_ok=True)
     fields = ("thread_id", "task_id", "started")
     lock = {"key": key, **{f: entry[f] for f in fields}}
-    lock_path(work, key).write_text(json.dumps(lock, indent=2) + "\n")
+    write_json(lock_path(work, key), lock)
 
 
 def release(work: Path, key: str) -> None:
@@ -586,12 +590,16 @@ def release(work: Path, key: str) -> None:
 def sweep_locks(work: Path, now: datetime) -> tuple[set[str], list[str]]:
     busy, stale = set(), []
     for f in sorted(work.glob("*.lock")):
-        lock = json.loads(f.read_text())
-        if now - datetime.fromisoformat(lock["started"]) >= OVERDUE_AFTER:
-            release(work, lock["key"])
-            stale.append(lock["key"])
+        try:
+            lock = json.loads(f.read_text())
+            key, started = lock["key"], datetime.fromisoformat(lock["started"])
+        except ValueError:
+            key, started = f.stem, datetime.fromtimestamp(f.stat().st_mtime, UTC)
+        if now - started >= OVERDUE_AFTER:
+            release(work, key)
+            stale.append(key)
         else:
-            busy.add(lock["key"])
+            busy.add(key)
     for d in work.glob("[!.]*"):
         if d.is_dir() and not d.with_name(d.name + ".lock").exists():
             shutil.rmtree(d, ignore_errors=True)
