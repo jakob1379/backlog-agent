@@ -108,21 +108,35 @@ never send that read in the same batch as the read of this file.
   unchanged. When the auto mode classifier gives no verdict on a command sent
   alongside other calls, resend it alone, unchanged.
 - **No Unix sockets.** `dbus-daemon`, a headless compositor or any other Wayland
-  program can't run there: don't build a GUI test harness. A Chromium that stops
-  with `process_singleton_posix.cc: socket() failed` needs the repo's own check
+  program can't run there, only in a VM (below): don't build a GUI test harness
+  in the sandbox. A Chromium that stops with
+  `process_singleton_posix.cc: socket() failed` needs the repo's own check
   command under `nix develop -c`. Python's `multiprocessing.Pool` fails too:
   start separate processes. A terminal program does run, as
   `script -qec "stty cols 120 rows 30; <program>" /dev/null`; one that queries
   its terminal needs a pty that answers.
 - **No namespaces.** `unshare` and `bwrap` are refused, so PID 1 behaviour and a
-  size-limited tmpfs can't be reproduced; `RLIMIT_FSIZE` on the child process is
-  the closest to a full disk. `/dev/shm` is a tmpfs that starts empty in each
-  command: read `os.statvfs` there to measure temporary space, since `du` misses
-  unlinked files.
-- **Local servers** and their clients go in one command. To test against real
-  Docker without the owner's daemon, build a `pkgs.testers.runNixOSTest` VM with
-  `virtualisation.docker.enable` from a scratch `.nix` file, and give Docker
-  volumes names of at least two characters.
+  size-limited tmpfs need a VM (below). Without one, `RLIMIT_FSIZE` on the child
+  process is the closest to a full disk. `/dev/shm` is a tmpfs that starts empty
+  in each command: read `os.statvfs` there to measure temporary space, since
+  `du` misses unlinked files.
+- **Local servers** and their clients go in one command.
+- **A VM for what the sandbox can't run.** Build a `pkgs.testers.runNixOSTest`
+  from a scratch `.nix` file, with the old and the new version as two nodes or
+  two tests, so one run shows before and after.
+  - Real Docker, without the owner's daemon: `virtualisation.docker.enable`.
+    Give Docker volumes names of at least two characters.
+  - A systemd user service: a user with `linger = true`, and commands through
+    `su - <user> -c` with `XDG_RUNTIME_DIR=/run/user/<uid>` set.
+  - A full disk: a tmpfs in `virtualisation.fileSystems` with `size=64k`.
+  - A Wayland client: start sway with `WLR_BACKENDS=headless`,
+    `WLR_RENDERER=pixman` and `WLR_LIBINPUT_NO_DEVICES=1`.
+  - A memory limit: run `sysctl -w vm.panic_on_oom=0` in the test script first.
+    The test driver's default makes the VM panic on any out-of-memory kill, also
+    one inside a container.
+  - A repo's Python tests: import the venv's `site-packages` with
+    `builtins.path`, and run nixpkgs' Python of the same minor version with it
+    on `PYTHONPATH` and `LD_LIBRARY_PATH=${pkgs.stdenv.cc.cc.lib}/lib`.
 - **Host processes are hidden**, so `pgrep` finds nothing. For a program the
   owner is running, read `memory.current`, `memory.peak` and
   `memory.swap.current` in
