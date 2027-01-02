@@ -5669,6 +5669,13 @@ class StatusCommentTest(unittest.TestCase):
         self.assertEqual(len(calls), 1)
         self.assertEqual(thread["comment"], 9)
 
+    def test_a_comment_on_an_archived_repo_is_not_tried_again(self):
+        thread = {"comment": 3, "runs": [status_run("pr", "running")], "report": None}
+        gone = "gh: Repository was archived so is read-only. (HTTP 403)"
+        patched, _ = fake_gh({"comments/3": gh_error(gone)})
+        with patched, mock.patch("sys.stderr", new_callable=io.StringIO):
+            self.assertTrue(backlog.upsert_status("o/r", 7, thread, NOW))
+
     def test_start_and_finish_post_then_edit_the_status_and_keep_the_report(self):
         with tempfile.TemporaryDirectory() as d:
             path, cpath = Path(d, "ledger.json"), Path(d, "c.json")

@@ -565,7 +565,9 @@ def upsert_status(repo: str, number: int, thread: dict, now: datetime) -> bool:
             f"status comment for {repo}#{number} not updated: {short(str(e), 300)}",
             file=sys.stderr,
         )
-        return bool(re.search("HTTP (404|410)|not accessible|not resolve", str(e)))
+        return bool(
+            re.search("HTTP (404|410)|not accessible|not resolve|was archived", str(e))
+        )
 
 
 def write_lock(work: Path, key: str, entry: dict) -> None:
