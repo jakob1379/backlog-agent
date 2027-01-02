@@ -217,7 +217,9 @@ never send that read in the same batch as the read of this file.
   `requires-python`. Use `uv run --python <ver>` with
   `UV_PROJECT_ENVIRONMENT=$TMPDIR/<slug>-venv`, both exported, because a task
   runner can start uv itself. Run a type checker through that environment too:
-  alone it checks against the system's Python. A wheel that fails to import with
+  alone it checks against the system's Python. When you call one from the venv
+  without `uv run`, put the venv's `bin` first on PATH and set `VIRTUAL_ENV`, or
+  it can report false errors. A wheel that fails to import with
   `libstdc++.so.6: cannot open shared object file` imports with
   `LD_LIBRARY_PATH=$(ls -d /nix/store/*-gcc-*-lib/lib | head -1)` in front of
   the command.
