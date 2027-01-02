@@ -998,12 +998,14 @@ whether work is moving.
   Commit statuses read, Dependabot alerts read, Contents read and write (clone,
   push, merge, the backup push), Issues read and write (comments, labels), Pull
   requests read and write (open, label, review, auto-merge) and Workflows read
-  and write (`add-ci` and action pin bumps). No account permissions and no
-  Administration. Git in the main checkout mints its token the same way, so T3's
-  fetch before each run doesn't depend on the owner's keyring. Review runs and
-  the land gate need no new permission: the gate's merge uses Contents write,
-  and replying to a review thread and resolving one use Pull requests write with
-  Contents write. Resolving a thread with this token is still unverified.
+  and write (`add-ci` and action pin bumps). No account permissions, no
+  Administration and no Code scanning alerts, so a child can't tell whether a
+  CodeQL alert closed. Git in the main checkout mints its token the same way, so
+  T3's fetch before each run doesn't depend on the owner's keyring. Review runs
+  and the land gate need no new permission: the gate's merge uses Contents
+  write, and replying to a review thread and resolving one use Pull requests
+  write with Contents write. Resolving a thread with this token is still
+  unverified.
 - **Top-up order is only as good as the labels.** Many issues have no labels.
   The owner labelling a few `security` or `Bug` is the cheapest way to steer the
   top-up.

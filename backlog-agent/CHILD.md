@@ -188,6 +188,9 @@ never send that read in the same batch as the read of this file.
   `gh api repos/<repo>/check-runs/<job id>/annotations`. You can't rerun it: the
   token only reads Actions, so `gh run rerun` is refused with
   `Resource not accessible by integration`.
+- **Code scanning alerts** (CodeQL) are closed to the token:
+  `gh api repos/<repo>/code-scanning/alerts` returns 403, also on a public repo.
+  Never say that such an alert is open or closed: name the check for the owner.
 - **SonarCloud's details** need no token, with `sonarcloud.io` declared:
   `https://sonarcloud.io/api/qualitygates/project_status?projectKey=<owner>_<repo>`
   names the failed conditions, and
