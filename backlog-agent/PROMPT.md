@@ -26,7 +26,10 @@ the ledger and `work/` live in `$W` on `main`, and every command below names
 every edit and commit goes to `$W` directly and there is nothing to merge.
 
 Call `t3_thread_configure` with no arguments and keep its `threadId` as
-`<thread>`.
+`<thread>`. Run `date -u +%Y%m%dT%H%M%SZ` once and keep what it prints as
+`<run>`. It goes into every `clientRequestId` below: hourly runs share one
+thread, and `delegate_task` answers an id it has seen before with the earlier
+child's result and starts nothing.
 
 Runs may overlap. Each task in progress has a lockfile, `$W/work/<slug>.lock`,
 with its `key`, `thread_id`, `task_id` and `started`, next to the child's
@@ -203,7 +206,7 @@ To start a task:
    - `target: {"providerInstanceId": "claudeAgent", "model": "claude-opus-5-6", "options": {"effort": "high"}}`
    - `mode: "async"`, `isolation: "shared"`, `role: "implementation"`
    - `title: "backlog: <key>"`
-   - `clientRequestId: "<key>#<attempt>"`
+   - `clientRequestId: "<key>#<attempt>#<run>"`
    - `task: "Read /home/jsg/Documents/jsg/backlog-agent/backlog-agent/CHILD.md on its own, before any other call, and follow it exactly. Task: <the task object as JSON>"`,
      followed by `Handoff from earlier agents in this run:` and every `HANDOFF:`
      block collected so far this run, when there is one.
@@ -220,7 +223,7 @@ When `dispatch` is empty, go straight to step 4.
 When there is something to report (step 5), start the steward once the queue is
 done, with `delegate_task`: the same `target`, `mode` and `isolation`,
 `role: "general"`, `title: "backlog: steward"`,
-`clientRequestId: "steward#<thread>"`, and
+`clientRequestId: "steward#<run>"`, and
 `task: "Read and follow /home/jsg/Documents/jsg/backlog-agent/backlog-agent/STEWARD.md exactly. Run summary:"`
 followed by this run's `finish` lines, the `plan` output, the `land` output, the
 failed starts and every `HANDOFF:` block. Then end your turn; its wake-up posts
