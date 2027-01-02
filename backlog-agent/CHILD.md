@@ -120,7 +120,10 @@ never send that read in the same batch as the read of this file.
   process is the closest to a full disk. `/dev/shm` is a tmpfs that starts empty
   in each command: read `os.statvfs` there to measure temporary space, since
   `du` misses unlinked files.
-- **Local servers** and their clients go in one command.
+- **Local servers** and their clients go in one command. A server that also
+  opens a Unix socket needs it turned off and a client that connects to
+  `127.0.0.1`: for Postgres, start `postgres` with
+  `-c unix_socket_directories=`.
 - **A VM for what the sandbox can't run.** Build a `pkgs.testers.runNixOSTest`
   from a scratch `.nix` file, with the old and the new version as two nodes or
   two tests, so one run shows before and after.
