@@ -536,13 +536,14 @@ whether work is moving.
     verdict that is not `land`, given for an entry that already holds a `land`,
     turns it into `no-land`: a late run can take a landing back, never give one.
     `finish` takes an optional `--task <task id>`, and the dispatcher passes it
-    for every review key. For a review key whose entry is running, `finish`
-    exits non-zero with
-    `<key> is run by another task, so this result is dropped` when that id is
-    not the entry's task id, before the entry changes and before the lock is
-    released: a newer review run owns the key, and the result of the run it
-    replaced is dropped. A missing `--task` counts as the empty id, which
-    matches a claim that was never started.
+    for every key. For a review key whose entry is running, `finish` exits
+    non-zero with `<key> is run by another task, so this result is dropped` when
+    that id is not the entry's task id, before the entry changes and before the
+    lock is released: a newer review run owns the key, and the result of the run
+    it replaced is dropped. A missing `--task` counts as the empty id, which
+    matches a claim that was never started. Any other key is refused the same
+    way when `--task` is given and is not the entry's task id, whether or not
+    the entry is still running. Without `--task` its result is recorded.
 - **The land gate.** The land gate is the rule in `plan` that decides which
   agent pull requests land, and `backlog.py land` makes the merge (ADR 0004).
   `land_block` checks the rules below in this order and returns the first one

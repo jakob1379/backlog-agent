@@ -64,15 +64,8 @@ while it waits behind that run's current child, so skip it unless it is
 - `overdue` is true, whoever owns it: call `task_cancel` and ignore any error it
   returns, then record `failed`, with the note `lost or hung task`.
 
-Record the outcome by passing the note on stdin, so no quoting is involved:
-
-```
-export GH_TOKEN=$(~/.local/state/backlog-agent/mint-token/bin/mint-token); $B finish '<key>' <status> - <<'NOTE_END'
-<note>
-NOTE_END
-```
-
-For a `review` key, add the child's task id, in step 1 and in every wake-up:
+Record the outcome with the child's task id, for every key, in step 1 and in
+every wake-up. Pass the note on stdin, so no quoting is involved:
 
 ```
 export GH_TOKEN=$(~/.local/state/backlog-agent/mint-token/bin/mint-token); $B finish '<key>' --task <task id> <status> - <<'NOTE_END'
@@ -104,10 +97,12 @@ whose last `RESULT:` line does not say `land`: the land gate merges on that
 status. Keep the status `finish` prints here too, because it stores a `land` it
 can't tie to the reason `clean` and a head commit as `no-land`. `finish` refuses
 a review key whose entry is not running: when it does, show its message as that
-key's status in the report and go on. It also refuses with
+key's status in the report and go on.
+
+For every key, `finish` also refuses with
 `<key> is run by another task, so this result is dropped` when the task id is
-not the entry's: a newer review run owns the key. Drop this child's result,
-never record it again without `--task`, show the message the same way and go on.
+not the entry's: a newer attempt owns the key. Drop this child's result, never
+record it again without `--task`, show the message the same way and go on.
 
 Done when no ledger entry is `running` with a terminal task behind it.
 
