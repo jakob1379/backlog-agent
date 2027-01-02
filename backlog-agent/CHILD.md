@@ -393,6 +393,13 @@ that conflict isn't yours. For each other one, run
   another kind of task gets no review run: say in the PR body that its conflict
   waits for the owner.
 
+`git merge-tree` shows only conflicts in the text. When your change removes or
+changes behaviour, also search the source and tests of each of those branches
+for what relies on the old behaviour (`git grep <name> origin/<its branch>`).
+When one does, name that PR in the PR body, with what has to change in whichever
+merges second: without a text conflict, the first merge starts no review run on
+it.
+
 Never open a PR on another PR's branch: the land gate and a review run only
 accept the default branch as the base.
 
