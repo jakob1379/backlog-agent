@@ -80,7 +80,11 @@ never send that read in the same batch as the read of this file.
   The uv cache is per task because a shared one got corrupted. A Python in
   `$TMPDIR/uv-python` can be a broken install (an empty `bin/`,
   `missing _sysconfigdata_`): use another of its versions. Once you have synced
-  a venv, call that venv's `bin/python`.
+  a venv, call that venv's `bin/python`. A Python program that stops with
+  `PermissionError: /tmp, owned by uid 65534` uses a `platformdirs` that checks
+  who owns each parent folder, and in the sandbox `/tmp` is not yours. For that
+  command only, point the `XDG_*_HOME` variables it uses at folders in
+  `/dev/shm`, which passes the check.
 - **`$TMPDIR` is shared** with every earlier task and keeps their files, so put
   your slug and the task's kind in every name you create there: uv refuses a
   half-made venv left under the same name (`not a valid Python environment`).
