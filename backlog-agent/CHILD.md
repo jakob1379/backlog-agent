@@ -233,6 +233,12 @@ never send that read in the same batch as the read of this file.
   under a hard-coded `/tmp` fail in the sandbox on every branch. For a Nix
   check, compare `nix eval --raw .#checks.<system>.<name>.drvPath` at both
   commits: when it is the same, the failure isn't the PR's.
+- **The dev shell's tools in the sandbox.** To run a compiler or test runner
+  many times, save the dev shell's build variables once and source that file in
+  each sandboxed command, instead of a `nix develop` for each run:
+  `nix develop -c bash -c 'unset NIX_CONFIG; declare -p PATH CC LD_LIBRARY_PATH ${!PKG_CONFIG@} ${!NIX_@} 2>/dev/null' > <literal path>/dev-env`.
+  Name the variables: a plain `export -p` also saves any token in the
+  environment, and `NIX_CONFIG` can hold one.
 - **The old source.** To show that a test fails without the change, unpack
   `git archive` of the base into a folder under `$TMPDIR` and run the test there
   with the same environment (`PYTHONPATH=<that folder>/src` for a Python
