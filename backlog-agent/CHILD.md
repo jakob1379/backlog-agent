@@ -164,7 +164,10 @@ never send that read in the same batch as the read of this file.
   `job<TAB>step<TAB>timestamp `; strip that with
   `sed 's/^[^\t]*\t[^\t]*\t[^ ]* //'` before matching on a line's start.
   Teardown output can bury the error, so grep for it
-  (`-iE 'GHSA|vulnerab|exit code'`).
+  (`-iE 'GHSA|vulnerab|exit code'`). When `gh run view --log` prints nothing for
+  a job that did run, read its log with
+  `gh api --allow-escape-sequences repos/<repo>/actions/jobs/<job id>/logs`:
+  without that flag `gh` refuses a log that holds colour codes.
 - **A job that never ran.** One cancelled or failed with no steps
   (`.jobs[]|select(.steps|length==0)`) never got a runner: no code ran, and
   `--log-failed` prints nothing. Its reason is in
