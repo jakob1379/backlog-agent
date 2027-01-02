@@ -1732,7 +1732,7 @@ def plan(
             continue
         if key not in present:
             del ledger["tasks"][key]
-            if e["status"] == "done":
+            if e["status"] == "done" and re.split("[#:]", key)[0] in heads:
                 resolved.append(key)
         elif (
             # A child only saw the alerts collected before it started.

@@ -373,6 +373,14 @@ class PlanTest(unittest.TestCase):
         finish(L, key, "blocked", "", NOW)
         self.assertEqual(keys(plan(cands(repo(alerts=[alert("a")])), L, NOW)), [key])
 
+    def test_done_task_of_a_repo_out_of_scope_is_dropped_but_not_resolved(self):
+        L = empty()
+        for key in ["gone/repo#9", "gone/repo#8:build", "gone/repo:dep:pip:urllib3"]:
+            start(L, key, "t", NOW)
+            finish(L, key, "done", "", NOW)
+        self.assertEqual(plan(cands(repo()), L, NOW)["resolved"], [])
+        self.assertEqual(L["tasks"], {})
+
     def test_done_item_still_open_but_not_a_task_is_not_resolved(self):
         L = empty()
         for key in ["o/r#1", "o/r:dep:pip:urllib3"]:
@@ -3416,12 +3424,12 @@ class CliTest(unittest.TestCase):
             path, cpath = Path(d, "ledger.json"), Path(d, "c.json")
             cpath.write_text(json.dumps(cands(repo(prs=[pr(1)]))))
             L = empty()
-            start(L, "gone/repo#9", "t", NOW)
-            finish(L, "gone/repo#9", "done", "", NOW)
+            start(L, "o/r#9", "t", NOW)
+            finish(L, "o/r#9", "done", "", NOW)
             path.write_text(json.dumps(L))
             out = json.loads(cli(path, "plan", str(cpath), "th"))
             self.assertEqual([t["key"] for t in out["dispatch"]], ["o/r#1"])
-            self.assertEqual(out["resolved"], ["gone/repo#9"])
+            self.assertEqual(out["resolved"], ["o/r#9"])
             self.assertEqual(list(json.loads(path.read_text())["tasks"]), ["o/r#1"])
 
     def test_start_rejects_a_key_that_is_not_claimed(self):
