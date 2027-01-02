@@ -157,9 +157,12 @@ never send that read in the same batch as the read of this file.
   `$(ls -d /nix/store/*-<tool>-<ver>*/bin | head -1)` in front of PATH, with the
   version CI pins. A link in `~/.nix-profile/bin` can vanish mid-command while
   the owner's profile switches, so use the directory its `readlink -f` names.
-  `zip` and `unzip` are missing: use Python's `zipfile`. `bun` runs in the
-  sandbox with `registry.npmjs.org` declared, so a bun repo needs no
-  `nix develop`.
+  `zip` and `unzip` are missing: use Python's `zipfile`. `grep` is a shell
+  function that runs `ugrep`: a recursive search skips every file a `.gitignore`
+  covers, such as `node_modules/` or `.venv/`, without a word. Name the ignored
+  folder itself, or use `command grep`, before you say that nothing matches.
+  `bun` runs in the sandbox with `registry.npmjs.org` declared, so a bun repo
+  needs no `nix develop`.
 
 ### Checks
 
