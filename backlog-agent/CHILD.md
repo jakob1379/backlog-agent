@@ -659,8 +659,9 @@ Never close, edit or relabel the issue; the card's move does the rest.
 Read `CONTRIBUTING.md` too: when it says a change must also update other files,
 list each of them under the plan's **Changes**, or in the diagnosis comment for
 a fix. List a tracked copy of a file you change too, such as an archive. A file
-the plan leaves out makes the verdict `off_plan` once a review run adds it. When
-you build an older plan that leaves some out, name them in the PR body.
+the plan leaves out makes the verdict `off_plan`, whether the build run or a
+review run changed it, and also when the PR body names it. When you build an
+older plan that leaves some out, still name them in the PR body, for the owner.
 
 **Plan format.** A plan is one comment:
 
