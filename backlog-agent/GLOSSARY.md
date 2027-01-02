@@ -104,15 +104,17 @@ scan reviews everything; later ones review what changed since. Forks are never
 scanned. _Avoid_: audit, review, quality run
 
 **Finding**: One problem a scan found, with an id that survives edits to the
-code. A scan files its worst findings as backlog issues, and no id is filed
-twice. A filed finding starts with the agent's marker, so it never takes the
-path of a new issue the owner wrote: it waits in Backlog for the top-up or for
-the owner. Its pull request lands only after an act by the owner on its card
-(approving its plan, asking for its triage by moving the card to Needs triage,
-or moving the card into In Review), or when a top-up triage run fixed it while
-the findings record was earned and it still is. The act counts only while it is
-the owner's newest move of the card, and no one else and no top-up has moved the
-card since. At most three wait at a time; one stops counting when its issue
+code, or a bug another run reproduced outside its own task. A scan files its
+worst findings as backlog issues, and never an id that is already filed. A
+triage, build, review or dependency `pr` run files at most two such bugs. A
+filed finding starts with the agent's marker, so it never takes the path of a
+new issue the owner wrote: it waits in Backlog for the top-up or for the owner.
+Its pull request lands only after an act by the owner on its card (approving its
+plan, asking for its triage by moving the card to Needs triage, or moving the
+card into In Review), or when a top-up triage run fixed it while the findings
+record was earned and it still is. The act counts only while it is the owner's
+newest move of the card, and no one else and no top-up has moved the card since.
+No scan starts while three or more wait; one stops counting when its issue
 closes or its card is Canceled. _Avoid_: proposal, suggestion, scan issue
 
 **Skills repo**: `jakob1379/nix-config`, the owner's repo that holds the skills

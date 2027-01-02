@@ -16,6 +16,9 @@ Since ADR 0005 the agent posts as its own App, so `plan` knows its new issues by
 their author too. The marker still tells the ones filed before that apart from
 the owner's.
 
+A run that is not a scan also files a bug it reproduced outside its own task, as
+the same kind of issue. `plan` treats it as a finding in every rule.
+
 ## Considered Options
 
 - **Cards with no issue.** A plan is a comment on an issue and a build run's
@@ -37,6 +40,9 @@ the owner's.
   the limit of three or mark an issue as the agent's.
 - Findings on a public repo are public. A scan child keeps security findings out
   of issues there and ends blocked.
+- The limit of three only holds back scans. Other runs file without looking at
+  it, so their issues can keep scans from starting until the owner has dealt
+  with enough of them.
 - A finding the owner rejects stops counting when its card is Canceled. Linear's
   sync then closes the GitHub issue, when the repo is linked and the card has
   its GitHub link attached.

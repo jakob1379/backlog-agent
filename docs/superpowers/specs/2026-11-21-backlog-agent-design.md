@@ -239,13 +239,20 @@ whether work is moving.
     fix for one of its findings is. Until then the findings its one scan did not
     file stay in its report. One scan runs at a time and it is appended after
     every other task, though once running it holds one of the three slots.
-  - **Limit.** At most three findings wait for the owner. The task carries
-    `limit`: three minus the open issues a scan filed whose card is not
-    Canceled. No scan starts at zero, nor on a repo whose open issues would pass
-    the 100 that `collect` reads. A scan entry that finished after the snapshot
-    was taken waits for the next run's snapshot. No scan starts, and no
-    remembered issue is forgotten, from a snapshot older than any scan's finish.
-  - **Whose issue.** An issue is a scan's when the agent's App is its author,
+  - **Limit.** A scan files findings only until three wait for the owner. The
+    task carries `limit`: three minus the open findings, in all repos, whose
+    card is not Canceled. No scan starts at zero or below, nor on a repo whose
+    open issues would pass the 100 that `collect` reads. A scan entry that
+    finished after the snapshot was taken waits for the next run's snapshot. No
+    scan starts, and no remembered issue is forgotten, from a snapshot older
+    than any scan's finish.
+  - **Findings from other runs.** A triage, build, review or dependency `pr` run
+    that reproduces a bug outside its own task files it as an issue in the repo
+    it works on, at most two per run. Security problems on a public repo go to
+    the owner instead. `plan` can't tell such an issue from a scan's, so every
+    rule for a finding applies to it, the limit of three included: these issues
+    can pass three, and no scan starts until fewer than three wait.
+  - **Whose issue.** An issue is a finding when the agent's App is its author,
     when the owner is its author and its body starts with the marker, or when
     the owner is its author and it was created in that repo while a scan of it
     ran. The last two cover issues filed while the agent still posted as the
@@ -571,7 +578,7 @@ whether work is moving.
   red job holds the pull request. Rule 4 holds a pull request whose base is
   missing or is another branch: a review run judged it against that base, while
   rule 11 and the pause after a revert read the default branch. Rule 6 counts a
-  finding, an issue a scan filed, like an issue the owner wrote, on one more
+  finding, an issue the agent filed, like an issue the owner wrote, on one more
   condition: an act by the owner in the history of a card of that issue that is
   In Review. The owner's acts are three: approving the plan, asking for the
   triage by moving the card to Needs triage, and moving the card into In Review
