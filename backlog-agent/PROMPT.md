@@ -244,7 +244,10 @@ repo:
   without listing it, and only the `close` op of its card shows it. A blocked
   `fix-main` task whose note names no pull request goes the same way once a
   newer commit on the default branch reads pending, so never report that `Done`
-  as a default branch that turned green.
+  as a default branch that turned green. `resolved` also lists a `done` task
+  whose repo left the snapshot's `repos`, as when the owner archives it, though
+  its PR can still be open: for that key, write
+  `<repo> is no longer in scope, so the agent stopped tracking this PR` instead.
 - **Landed**: each PR in the `land` command's `landed`, with its link
   `https://github.com/<repo>/pull/<pr>`.
 - **Lands next**: the plan's `greenlit` entries, each with its `why` (for
