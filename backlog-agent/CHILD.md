@@ -746,7 +746,9 @@ without it no-land `insufficient_tests`, whatever the plan says.
    against the plan before you use it. Try a script the plan spells out on empty
    arguments first: an approved script can still lose data and exit 0. The
    review rubric calls anything outside the plan `off_plan`, so name each
-   addition in the PR body and in the issue comment.
+   addition in the PR body and in the issue comment. Before you repeat what the
+   plan says about another issue, such as one that blocks this one, read that
+   issue's state: it can have been closed since, with its fix in another PR.
 2. Change only in-scope repos: owned by `jakob1379`, not archived, and not a
    fork unless it has the `backlog-agent` topic
    (`gh repo view <repo> --json owner,isArchived,isFork,repositoryTopics`).
