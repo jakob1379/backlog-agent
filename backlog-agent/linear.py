@@ -4,6 +4,7 @@ import re
 import time
 import urllib.error
 import urllib.request
+from http.client import HTTPException
 from operator import itemgetter
 from pathlib import Path
 
@@ -14,6 +15,15 @@ SCOPES = "read,write"
 _token = None
 TEAM = "JGA"
 APPLY_BUDGET = 240.0
+UNREAD = (
+    RuntimeError,
+    ValueError,
+    LookupError,
+    TypeError,
+    AttributeError,
+    OSError,
+    HTTPException,
+)
 STATUSES = {
     "Backlog": "backlog",
     "Needs triage": "unstarted",
@@ -329,7 +339,7 @@ def apply(card_ops: list[dict], budget: float | None = None) -> dict:
             break
         try:
             result["applied"].append(apply_op(ctx, op))
-        except RuntimeError as e:
+        except UNREAD as e:
             result["pending"], result["error"] = ops[i:], str(e)
             break
     result["missing_labels"] = ctx["missing"]
