@@ -239,7 +239,11 @@ never send that read in the same batch as the read of this file.
 - **The dev shell.** Read its `shellHook` before you open it: it can change
   files under the real home, and build tools write to `~/.gradle` and
   `~/.android` even when only `HOME` is moved. Set `HOME` and each tool's own
-  home variable to folders under one literal path in `/tmp/claude-1000/`.
+  home variable to folders under one literal path in `/tmp/claude-1000/`. It can
+  also install git hooks in your clone. They then run on each commit you make in
+  the sandbox, where a hook fails when its tool is not on PATH: put the store
+  directories of the tools it names in front of PATH, as **Tools** above says,
+  and set `PREK_HOME=$TMPDIR/<slug>-prek`.
 - **Slow CI.** Post the comment while a long job runs. To show a test failing
   first when only CI can run it, push it in its own commit, then push the fix.
 - **An unexposed derivation**, one bound in the flake's `let`, builds with
