@@ -33,9 +33,9 @@ Compare what the files say with what is true:
   means the file is wrong. A lesson about one project is not such a case: see
   **Keep it generic**.
 - Open owner actions: `blocked` entries in the ledger, and
-  `gh search prs --owner jakob1379 --state open --label needs-review`. You never
-  read or write the tracker (Linear); the board's owner actions reach the owner
-  as cards.
+  `gh search prs --owner jakob1379 --state open --label needs-review --archived=false --limit 100`
+  (an archived repo is out of scope). You never read or write the tracker
+  (Linear); the board's owner actions reach the owner as cards.
 
 ## 2. Keep it generic
 
