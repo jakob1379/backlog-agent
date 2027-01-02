@@ -111,12 +111,14 @@ id or the PATCH 404s. Upserts take a separate status lock and render from the
 ledger's latest state, so overlapping runs on one thread edit one comment in
 order. A change sets `unsent` in the same save, and only a successful write of
 that same state clears it, so after a failure or a crash the next command that
-changes the ledger tries again. A 404 or 410 ends the attempts. With no id, or
-an id that 404s, the upsert first looks for the App's status comment among the
-thread's last 100 comments, since an earlier run may have posted it and never
-learned its id. It posts only when there is none, and tries that once. A failure
-prints one line to stderr and moves on. A report that is not a single-link
-regular file is skipped.
+changes the ledger tries again. An error that won't pass ends the attempts: a
+404 or 410, a repo the App can't access, a thread GitHub can't resolve, or an
+archived repo, where the comment keeps its last text. With no id, or an id that
+404s, the upsert first looks for the App's status comment among the thread's
+last 100 comments, since an earlier run may have posted it and never learned its
+id. It posts only when there is none, and tries that once. A failure prints one
+line to stderr and moves on. A report that is not a single-link regular file is
+skipped.
 
 **Layout.** Badge, a one-line headline, a "Your move" quote when waiting, the
 progress line in a code span, the latest report in an open `<details>`, history
